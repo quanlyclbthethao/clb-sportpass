@@ -135,6 +135,7 @@ function mount(container, ...nodes) {
 let waterRippleBound = false;
 
 function handleDelegatedWaterRipple(e) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const target = e.target && e.target.closest ? e.target.closest('.water-ripple-target') : null;
   if (!target || target.disabled) return;
   const rect = target.getBoundingClientRect();

@@ -116,7 +116,8 @@ class TestSportPassV88Architecture(unittest.TestCase):
         for action in (
             'login', 'syncAll', 'updateProfile', 'createTask', 'claimTask', 'withdrawTask',
             'checkinMember', 'updateMemberRole', 'adjustMemberShifts',
-            'registerMember', 'addMember', 'deleteMember', 'updatePassword'
+            'registerMember', 'addMember', 'deleteMember', 'updatePassword',
+            'createSwap', 'createLeave', 'resolveSwap', 'resolveLeave'
         ):
             self.assertIn(action, self.html)
             self.assertIn(action, self.gas_multi)

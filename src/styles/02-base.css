@@ -41,8 +41,7 @@ body {
   border: 0;
 }
 
-.font-mono,
-.mono-num {
+.font-mono {
   font-family: var(--sp-font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -55,10 +54,6 @@ body {
 
 .pt-safe {
   padding-top: max(env(safe-area-inset-top, 0px), 12px);
-}
-
-.pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
 }
 
 button,
@@ -146,7 +141,7 @@ textarea:focus-visible,
 
 @media (forced-colors: active) {
   .hero-card-aquamorphic,
-  .glass-card,
+  .bento-card,
   .sheet-panel,
   button {
     border: 1px solid ButtonText;

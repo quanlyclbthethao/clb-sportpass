@@ -4,7 +4,9 @@ SportPass V8.8 — Fast Login, ID/MSSV Separation, Phone/MSSV Login, Register, A
 """
 
 import json
+import os
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -17,7 +19,7 @@ if sys.platform == 'win32':
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_URL = (BASE_DIR / 'index.html').as_uri()
 AUDITOR_DIR = Path(r'C:\Users\Admin\.gemini\config\skills\omni-app-studio\scripts')
-SHOTS_DIR = Path(r'C:\Users\Admin\.gemini\antigravity\brain\f504c5bf-4fbe-4426-a4f4-b601c663d25d\shots_v88')
+SHOTS_DIR = Path(os.environ.get('SPORTPASS_SHOTS_DIR', os.path.join(tempfile.gettempdir(), 'sportpass_e2e_shots')))
 
 sys.path.insert(0, str(AUDITOR_DIR))
 from live_dom_auditor import DOM_PROBE_JS, VIEWPORTS  # noqa: E402
@@ -70,7 +72,7 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
                     }));
                 }''')
                 for mc in modal_close_counts:
-                    expected = 0 if mc['id'] == 'success-celebration-modal' else 1
+                    expected = 0 if mc['id'] == 'success-celebration-modal' else (2 if mc['id'] == 'confirm-delete-modal' else 1)
                     self.assertEqual(mc['closes'], expected, f"Modal {mc['id']} has duplicate close buttons: {mc}")
 
             page.fill('#iptUser', 'DMC0806')
@@ -149,8 +151,9 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.select_option('#input-role', 'Trưởng ban')
         page.fill('#input-studentId', '2210990407')
         page.screenshot(path=str(SHOTS_DIR / '03_edit_profile_dropdowns.png'))
-        page.click('#edit-modal-save')
+        page.press('#input-studentId', 'Enter')
         page.wait_for_timeout(360)
+        self.assertTrue(page.eval_on_selector('#success-celebration-modal', 'el => el.open'), 'Enter submit failed on #profile-form!')
         page.click('#celebration-confirm-btn')
         page.wait_for_timeout(220)
         self.assertFalse(page.evaluate('isAuthorizedScanner(currentUser)'), 'Editing chucVu illegally elevated scanner privilege!')
@@ -353,6 +356,95 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.evaluate('syncRealtimeData()')
         page.wait_for_timeout(200)
         self.assertTrue(page.is_visible('#viewLoginContainer'))
+
+        self.assertEqual(errors, [], f'Browser runtime errors: {errors}')
+        ctx.close()
+
+    def test_04_v89_popover_toast_modals_theme_and_swap_leave_sync(self):
+        ctx = self.browser.new_context(viewport={'width': 1280, 'height': 680})
+        recorded_actions = []
+
+        def sync_route(route):
+            qs = parse_qs(urlparse(route.request.url).query)
+            act = qs.get('action', [''])[0]
+            recorded_actions.append(act)
+            route.fulfill(status=200, content_type='application/json', body='{"success":true}')
+
+        ctx.route('**/*script.google.com/**', sync_route)
+        ctx.route('**/*script.googleusercontent.com/**', sync_route)
+        page = ctx.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+
+        page.goto(INDEX_URL, wait_until='domcontentloaded')
+
+        # 1. Popover toast renders above open <dialog> with .is-error class
+        page.click('#btnOpenRegisterModal')
+        page.wait_for_timeout(160)
+        page.click('#btnSubmitRegister')
+        page.wait_for_timeout(120)
+        toast_state = page.evaluate('''() => {
+            const host = document.getElementById('toast-host');
+            const circle = document.getElementById('toast-icon-circle');
+            const pill = document.getElementById('toast-notification');
+            return {
+                popoverOpen: host && host.matches(':popover-open'),
+                active: pill && pill.classList.contains('active'),
+                isError: circle && circle.classList.contains('is-error'),
+                rectTop: pill ? pill.getBoundingClientRect().top : -1
+            };
+        }''')
+        self.assertTrue(toast_state['popoverOpen'], f'Toast host not in top layer popover: {toast_state}')
+        self.assertTrue(toast_state['active'])
+        self.assertTrue(toast_state['isError'], f'Validation toast missing is-error state: {toast_state}')
+        self.assertGreater(toast_state['rectTop'], 0)
+        page.click('#register-modal-close')
+        page.wait_for_timeout(300)
+
+        # 2. Admin login -> check Create Shift leader selector, Notification banner, Settings single active theme
+        page.fill('#iptUser', 'DMC0806')
+        page.fill('#iptPass', '123456')
+        page.click('#btnLoginSubmit')
+        page.wait_for_selector('#viewMainAppContainer:not(.hidden)')
+        page.wait_for_timeout(200)
+
+        page.click('#admin-create-shift-btn')
+        page.wait_for_timeout(180)
+        leader_opts = page.eval_on_selector_all('#selTaskLeader option', 'opts => opts.map(o => o.textContent)')
+        self.assertTrue(any('(DMC0806)' in o for o in leader_opts), f'Missing DMC0806 ID in leader opts: {leader_opts}')
+        self.assertFalse(any('()' in o for o in leader_opts), f'Empty parens found in leader opts: {leader_opts}')
+        page.click('#create-shift-close')
+        page.wait_for_timeout(300)
+
+        page.click('#notification-trigger')
+        page.wait_for_timeout(180)
+        self.assertTrue(page.eval_on_selector('#notification-modal', 'el => el.open'))
+        page.click('#notification-modal-close')
+        page.wait_for_timeout(300)
+
+        page.click('#settings-trigger')
+        page.wait_for_timeout(180)
+        page.click('#theme-btn-dark')
+        page.wait_for_timeout(180)
+        active_theme_btns = page.eval_on_selector_all('.theme-seg-btn.active', 'bs => bs.map(b => b.id)')
+        self.assertEqual(active_theme_btns, ['theme-btn-dark'], f'Theme active mismatch: {active_theme_btns}')
+        page.click('#settings-modal-close')
+        page.wait_for_timeout(300)
+
+        # 3. Verify swap resolution dispatches resolveSwap to GAS & empty-tasks QR scanner has placeholder option
+        page.evaluate('() => { currentTasks = []; renderDispatchHub(); }')
+        page.click('#admin-approve-btn')
+        page.wait_for_timeout(180)
+        page.locator('#approve-cards-container .btn-card-approve').first.click()
+        page.wait_for_timeout(260)
+        self.assertIn('resolveSwap', recorded_actions, f'resolveSwap not dispatched: {recorded_actions}')
+        page.click('#approve-tab-scanner')
+        page.wait_for_timeout(140)
+        scan_opts = page.eval_on_selector_all('#selScanTaskId option', 'opts => opts.map(o => o.textContent)')
+        self.assertGreaterEqual(len(scan_opts), 1)
+        page.click('#approve-shift-close')
+        page.wait_for_timeout(320)
 
         self.assertEqual(errors, [], f'Browser runtime errors: {errors}')
         ctx.close()

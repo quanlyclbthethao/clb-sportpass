@@ -182,7 +182,6 @@ function activateAuthenticatedSession() {
   renderProfileData();
   updatePendingBadges();
   updateNotificationDotOnly();
-  autoEnableBackgroundNotifications();
   restartAdaptivePolling();
   setTimeout(() => {
     if (currentUser && navigator.onLine) syncRealtimeData();

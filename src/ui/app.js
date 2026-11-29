@@ -5,6 +5,15 @@ function bindUiListeners() {
     const node = document.getElementById(id);
     if (node) node.addEventListener(ev, fn);
   };
+  const bindFormSubmit = (formId, handler) => {
+    on(formId, 'submit', handler);
+    on(formId, 'keydown', (e) => {
+      if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        handler(e);
+      }
+    });
+  };
 
   // Login Gateway & Registration
   on('login-form', 'submit', handleLoginSubmit);
@@ -13,7 +22,7 @@ function bindUiListeners() {
   on('register-modal-close', 'click', closeRegisterModal);
   on('reg-fullname', 'input', updateRegisterPreviewId);
   on('reg-dob', 'input', updateRegisterPreviewId);
-  on('register-form', 'submit', submitSelfRegisterAction);
+  bindFormSubmit('register-form', submitSelfRegisterAction);
   on('btnSubmitRegister', 'click', submitSelfRegisterAction);
 
   // Header Controls
@@ -70,29 +79,32 @@ function bindUiListeners() {
   on('add-fullname', 'input', updateAddMemberAutoId);
   on('add-dob', 'input', updateAddMemberAutoId);
   on('add-memberId', 'input', () => { isAddMemberIdManual = true; });
-  on('add-member-form', 'submit', submitAddMemberAction);
+  bindFormSubmit('add-member-form', submitAddMemberAction);
   on('btnSubmitAddMember', 'click', submitAddMemberAction);
   on('confirm-delete-close', 'click', closeConfirmDeleteMemberModal);
+  on('btnCancelDeleteMember', 'click', closeConfirmDeleteMemberModal);
   on('btnConfirmDeleteMember', 'click', confirmDeleteMemberAction);
 
   // Edit Profile Modal
   on('edit-profile-trigger', 'click', () => openEditProfileModal());
   on('edit-modal-close', 'click', closeEditProfileModal);
+  bindFormSubmit('profile-form', saveEditProfileAction);
   on('edit-modal-save', 'click', saveEditProfileAction);
 
   // Notifications & Slim Settings Modals
   on('notification-modal-close', 'click', closeNotificationModal);
+  on('btnEnablePushNotif', 'click', requestBrowserNotificationPermission);
+  on('btnTestPushNotif', 'click', sendTestBrowserNotification);
   on('settings-modal-close', 'click', closeSettingsModal);
   on('theme-btn-light', 'click', (e) => { e.stopPropagation(); setColorScheme('light', true); });
   on('theme-btn-dark', 'click', (e) => { e.stopPropagation(); setColorScheme('dark', true); });
   on('theme-btn-system', 'click', (e) => { e.stopPropagation(); setColorScheme('system', true); });
-  on('theme-toggle-row', 'click', cycleThemeMode);
   on('security-password-row', 'click', openChangePasswordModal);
   on('logout-btn', 'click', executeLogoutAction);
 
   // Change Password Modal
   on('password-modal-close', 'click', closeChangePasswordModal);
-  on('password-form', 'submit', submitChangePassword);
+  bindFormSubmit('password-form', submitChangePassword);
   on('btnSavePassword', 'click', submitChangePassword);
 
   // Create Shift Modal

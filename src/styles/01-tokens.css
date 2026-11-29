@@ -1,12 +1,6 @@
 /* Core Design Tokens Light + Dark Aquamorphic */
 :root {
   color-scheme: light dark;
-  --sp-canvas-light: #f4f6fb;
-  --sp-surface-light: #ffffff;
-  --sp-text-light: #0f172a;
-  --sp-canvas-dark: #0b1120;
-  --sp-surface-dark: #131c2e;
-  --sp-text-dark: #f8fafc;
 
   --bg-canvas: #f4f6fb;
   --text-primary: #0f172a;
@@ -21,9 +15,7 @@
   --border-subtle: rgba(226, 232, 240, 0.72);
   --border-input: #e2e8f0;
   --accent: #0369a1;
-  --accent-bright: #0284c7;
   --accent-sky: #0ea5e9;
-  --accent-fg: #ffffff;
 
   --sp-font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --sp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;

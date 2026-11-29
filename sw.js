@@ -1,10 +1,11 @@
 /**
- * CLB Thể Thao PWA Service Worker (v8.0.0-varsity)
+ * CLB Thể Thao PWA Service Worker (v8.9.0-varsity)
  * Trường Đại học Hải Dương (UHD) - SportPass PWA
  * Hỗ trợ: Push Notifications, Offline Caching, Background Sync, Auto Cache Cleanup
  */
 
-const CACHE_VERSION = 'clb-sportpass-v8.8.1-varsity';
+const CACHE_VERSION = 'clb-sportpass-v8.9.0-varsity';
+const META_CACHE = 'clb-sportpass-meta';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -29,7 +30,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_VERSION) {
+          if (key !== CACHE_VERSION && key !== META_CACHE) {
             return caches.delete(key);
           }
         })
@@ -55,12 +56,12 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
       fetch(req).then((networkRes) => {
-        return caches.open(CACHE_VERSION).then((cache) => {
-          cache.put(req, networkRes.clone());
-          return networkRes;
-        });
+        if (networkRes && networkRes.ok) {
+          caches.open(CACHE_VERSION).then((cache) => cache.put(req, networkRes.clone())).catch(() => {});
+        }
+        return networkRes;
       }).catch(() => {
-        return caches.match(req) || caches.match('./index.html');
+        return caches.match(req).then((cached) => cached || caches.match('./index.html'));
       })
     );
     return;
@@ -69,10 +70,12 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req).then((cachedRes) => {
       return cachedRes || fetch(req).then((networkRes) => {
-        return caches.open(CACHE_VERSION).then((cache) => {
-          cache.put(req, networkRes.clone());
-          return networkRes;
-        });
+        if (networkRes && networkRes.ok && url.protocol.startsWith('http')) {
+          caches.open(CACHE_VERSION).then((cache) => cache.put(req, networkRes.clone())).catch(() => {});
+        }
+        return networkRes;
+      }).catch(() => {
+        return req.mode === 'navigate' ? caches.match('./index.html') : Response.error();
       });
     })
   );
@@ -82,8 +85,8 @@ self.addEventListener('push', (event) => {
   let title = 'CLB Thể Thao • Trường Đại học Hải Dương';
   let options = {
     body: 'Bạn có nhiệm vụ / ca trực mới cần điều động hoặc phê duyệt!',
-    icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"%3E%3Crect width="512" height="512" rx="128" fill="%230058bc"/%3E%3Cpath d="M256 120 L360 160 L360 260 C360 330 256 390 256 390 C256 390 152 330 152 260 L152 160 Z" fill="%23ffffff"/%3E%3C/svg%3E',
-    badge: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"%3E%3Ccircle cx="48" cy="48" r="48" fill="%230058bc"/%3E%3C/svg%3E',
+    icon: './icon.svg',
+    badge: './icon.svg',
     vibrate: [120, 60, 120, 60, 240],
     data: {
       dateOfArrival: Date.now(),
@@ -132,14 +135,23 @@ self.addEventListener('notificationclick', (event) => {
 
 async function checkNewTasksBackground() {
   try {
+    if (typeof self.Notification === 'undefined' || self.Notification.permission !== 'granted') return;
     const res = await fetch('https://script.google.com/macros/s/AKfycbwyVjhtQAk_6zr0crOKjJOje40z8Pcnl1dTdmDbW0E9DH5DD12jW3dtoq8zLSSth9Qw/exec?action=syncAll');
     const data = await res.json();
     if (data && data.success && Array.isArray(data.tasks) && data.tasks.length > 0) {
       const latest = data.tasks[0];
+      const latestId = String(latest && latest.id ? latest.id : '');
+      if (!latestId) return;
+      const metaCache = await caches.open(META_CACHE);
+      const prevRes = await metaCache.match('/last-notified-task-id');
+      const prevId = prevRes ? await prevRes.text() : '';
+      if (prevId === latestId) return;
+      await metaCache.put('/last-notified-task-id', new Response(latestId));
       await self.registration.showNotification('Nhiệm vụ mới: ' + (latest.title || 'CLB Thể Thao UHD'), {
         body: `Thời gian: ${latest.time || 'Xem chi tiết'} • Địa điểm: ${latest.location || 'Tại trường'}${latest.notes ? ' • Ghi chú: ' + latest.notes : ''}`,
-        icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"%3E%3Crect width="512" height="512" rx="128" fill="%230058bc"/%3E%3Cpath d="M256 120 L360 160 L360 260 C360 330 256 390 256 390 C256 390 152 330 152 260 L152 160 Z" fill="%23ffffff"/%3E%3C/svg%3E',
-        badge: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"%3E%3Ccircle cx="48" cy="48" r="48" fill="%230058bc"/%3E%3C/svg%3E',
+        icon: './icon.svg',
+        badge: './icon.svg',
+        tag: `task-${latestId}`,
         vibrate: [150, 80, 150],
         data: { url: './' }
       });

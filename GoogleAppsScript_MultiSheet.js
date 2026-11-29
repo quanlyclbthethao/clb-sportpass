@@ -11,8 +11,8 @@
  * 6. Ban Cầu Lông (2 thành viên)
  * 7. Ban Truyền Thông (11 thành viên)
  * + Tasks (Ca trực)
- * + Swaps (Đổi/Rút ca)
- * + Posts (Diễn đàn & Thông báo)
+ * + Swaps (Đổi ca)
+ * + Leaves (Xin vắng / Chi viện)
  *
  * CẤU TRÚC 8 CỘT CHUẨN XÁC TRONG TỪNG SHEET BAN:
  * Cột 1 (A): Mã ID           ([Initials][DDMM], ví dụ: DMC0806, LDH0912, DDH1011)
@@ -44,7 +44,7 @@ var DEPARTMENT_SHEETS = [
   'Ban Truyền Thông'
 ];
 
-var APP_SHEETS = ['Tasks', 'Swaps', 'Posts', 'AdminRoles', 'DeletedTombstones', 'AuthCredentials', 'ArchivedMembers'];
+var APP_SHEETS = ['Tasks', 'Swaps', 'Leaves', 'AdminRoles', 'DeletedTombstones', 'AuthCredentials', 'ArchivedMembers'];
 var DEFAULT_PASS_HASH_HEX = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92';
 
 function sha256HexServer(str) {
@@ -1518,7 +1518,7 @@ function handleRequest(e) {
 
       var tasksList = getTasksList(ss);
       var swapsList = getSwapsList(ss);
-      var postsList = getPostsList(ss);
+      var leavesList = getLeavesList(ss);
       var tombstones = getDeletedTombstones(ss);
 
       responseData = {
@@ -1527,9 +1527,8 @@ function handleRequest(e) {
         membersList: membersList,
         tasks: tasksList,
         swaps: swapsList,
-        posts: postsList,
+        leaves: leavesList,
         deletedTaskIds: tombstones.taskIds,
-        deletedPostIds: tombstones.postIds,
         deletedMemberIds: tombstones.memberIds
       };
     }
@@ -1554,45 +1553,34 @@ function handleRequest(e) {
       var adminId = params.adminId;
       responseData = handleCheckinMember(ss, taskId, memberId, adminId);
     }
-    // 6. TẠO CA TRỰC MỚI (createTask) HOẶC ĐỒNG BỘ CA TRỰC (syncTasks)
+    // 6. TẠO CA TRỰC MỚI (createTask)
     else if (action === 'createTask') {
       var taskObj = params.task ? parseJsonSafe(params.task, null) : params;
       responseData = handleCreateTask(ss, taskObj);
     }
-    else if (action === 'syncTasks') {
-      if (params.tasks) {
-        var tasksArr = parseJsonSafe(params.tasks, []);
-        if (Array.isArray(tasksArr)) {
-          var syncCount = 0;
-          for (var tIdx = 0; tIdx < tasksArr.length; tIdx++) {
-            if (tasksArr[tIdx]) {
-              handleCreateTask(ss, tasksArr[tIdx]);
-              syncCount++;
-            }
-          }
-          responseData = { success: true, message: 'Đã đồng bộ ' + syncCount + ' ca trực thành công!', count: syncCount };
-        } else {
-          responseData = handleCreateTask(ss, tasksArr);
-        }
-      } else {
-        var singleTask = params.task ? parseJsonSafe(params.task, null) : params;
-        responseData = handleCreateTask(ss, singleTask);
-      }
-    }
-    // 7. ĐĂNG BÀI DIỄN ĐÀN (createPost)
-    else if (action === 'createPost') {
-      var postObj = params.post ? parseJsonSafe(params.post, null) : params;
-      responseData = handleCreatePost(ss, postObj);
-    }
-    // 8. XÓA LỆNH ĐIỀU ĐỘNG (deleteTask)
+    // 7. XÓA LỆNH ĐIỀU ĐỘNG (deleteTask)
     else if (action === 'deleteTask') {
       var taskId = params.taskId;
       responseData = handleDeleteTask(ss, taskId);
     }
-    // 9. XÓA BÀI VIẾT DIỄN ĐÀN (deletePost)
-    else if (action === 'deletePost') {
-      var postId = params.postId;
-      responseData = handleDeletePost(ss, postId);
+    // 8. ĐỒNG BỘ ĐƠN ĐỔI CA & XIN VẮNG (createSwap / createLeave / resolveSwap / resolveLeave)
+    else if (action === 'createSwap') {
+      var swapObj = params.swap ? parseJsonSafe(params.swap, null) : params;
+      responseData = withScriptLock_(function() { return handleCreateSwap(ss, swapObj); });
+    }
+    else if (action === 'createLeave') {
+      var leaveObj = params.leave ? parseJsonSafe(params.leave, null) : params;
+      responseData = withScriptLock_(function() { return handleCreateLeave(ss, leaveObj); });
+    }
+    else if (action === 'resolveSwap') {
+      responseData = withScriptLock_(function() {
+        return handleResolveSwap(ss, params.swapId || params.id, params.status, params.resolvedBy);
+      });
+    }
+    else if (action === 'resolveLeave') {
+      responseData = withScriptLock_(function() {
+        return handleResolveLeave(ss, params.leaveId || params.id, params.status, params.resolvedBy);
+      });
     }
     // 10. CẬP NHẬT HỒ SƠ THÀNH VIÊN VÀ ĐỒNG BỘ GOOGLE SHEET (updateProfile)
     else if (action === 'updateProfile') {
@@ -1943,24 +1931,176 @@ function getSwapsList(ss) {
 }
 
 /**
- * Lấy danh sách Bài Viết Diễn Đàn
+ * Lấy danh sách Xin Vắng / Chi Viện
  */
-function getPostsList(ss) {
-  var sheet = ss.getSheetByName('Posts');
+function getLeavesList(ss) {
+  var sheet = ss.getSheetByName('Leaves');
   if (!sheet) return [];
   var rows = sheet.getDataRange().getValues();
   if (rows.length <= 1) return [];
   var headers = rows[0];
-  var posts = [];
+  var leaves = [];
   for (var i = 1; i < rows.length; i++) {
-    var p = rowToObject(headers, rows[i]);
-    p.likes = Number(p.likes) || 0;
-    p.likedBy = parseJsonSafe(p.likedBy, []);
-    p.comments = parseJsonSafe(p.comments, []);
-    p.isAnonymous = (p.isAnonymous === true || String(p.isAnonymous).toLowerCase() === 'true');
-    posts.push(p);
+    var l = rowToObject(headers, rows[i]);
+    if (!l || !l.id) continue;
+    l.urgent = (l.urgent === true || String(l.urgent || '').toLowerCase() === 'true');
+    leaves.push(l);
   }
-  return posts;
+  return leaves;
+}
+
+function withScriptLock_(fn) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    return fn();
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function ensureAppSheetWithHeaders_(ss, sheetName, requiredHeaders, bgColor) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(requiredHeaders);
+    sheet.getRange(1, 1, 1, requiredHeaders.length).setBackground(bgColor || '#0f172a').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+    return { sheet: sheet, headers: requiredHeaders.slice() };
+  }
+  var lastCol = Math.max(1, sheet.getLastColumn());
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h || '').trim(); });
+  for (var i = 0; i < requiredHeaders.length; i++) {
+    if (headers.indexOf(requiredHeaders[i]) === -1) {
+      headers.push(requiredHeaders[i]);
+      sheet.getRange(1, headers.length).setValue(requiredHeaders[i]).setBackground(bgColor || '#0f172a').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
+    }
+  }
+  return { sheet: sheet, headers: headers };
+}
+
+function upsertRequestRowByMap_(sheet, headers, idValue, rowMap) {
+  var idCol = headers.indexOf('id');
+  if (idCol === -1) idCol = 0;
+  var rows = sheet.getDataRange().getValues();
+  var rowIndex = -1;
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][idCol] || '').trim() === String(idValue).trim()) {
+      rowIndex = i + 1;
+      break;
+    }
+  }
+  var rowData = [];
+  for (var h = 0; h < headers.length; h++) {
+    var hk = headers[h];
+    rowData.push(rowMap[hk] !== undefined ? rowMap[hk] : '');
+  }
+  if (rowIndex !== -1) {
+    sheet.getRange(rowIndex, 1, 1, rowData.length).setValues([rowData]);
+  } else {
+    sheet.appendRow(rowData);
+  }
+  SpreadsheetApp.flush();
+}
+
+function handleCreateSwap(ss, swapObj) {
+  if (!swapObj || !swapObj.taskId) return { success: false, message: 'Thiếu thông tin đơn đổi ca.' };
+  var reqHeaders = ['id', 'taskId', 'taskTitle', 'fromId', 'fromName', 'fromClass', 'toId', 'toName', 'currentShift', 'reason', 'type', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'];
+  var info = ensureAppSheetWithHeaders_(ss, 'Swaps', reqHeaders, '#78350f');
+  var id = String(swapObj.id || ('SWAP_' + Date.now())).trim();
+  var fromId = String(swapObj.fromId || swapObj.fromMemberId || '').trim();
+  var fromName = String(swapObj.fromName || swapObj.fromMemberName || fromId).trim();
+  var toId = String(swapObj.toId || swapObj.toMemberId || 'CA_DIEU_PHOI').trim();
+  var rowMap = {
+    id: id,
+    taskId: String(swapObj.taskId || '').trim(),
+    taskTitle: String(swapObj.taskTitle || swapObj.currentShift || '').trim(),
+    fromId: fromId,
+    fromMemberId: fromId,
+    fromName: fromName,
+    fromMemberName: fromName,
+    fromClass: String(swapObj.fromClass || '').trim(),
+    toId: toId,
+    toMemberId: toId,
+    toName: String(swapObj.toName || '').trim(),
+    currentShift: String(swapObj.currentShift || swapObj.taskTitle || '').trim(),
+    reason: String(swapObj.reason || '').trim(),
+    type: String(swapObj.type || (toId.indexOf('CA_') === 0 ? 'transfer' : 'swap')).trim(),
+    status: String(swapObj.status || 'pending').trim(),
+    createdAt: String(swapObj.createdAt || new Date().toISOString()).trim(),
+    resolvedBy: '',
+    resolvedAt: ''
+  };
+  upsertRequestRowByMap_(info.sheet, info.headers, id, rowMap);
+  return { success: true, message: 'Đã lưu đơn đổi ca lên Google Sheet.', swapId: id };
+}
+
+function handleCreateLeave(ss, leaveObj) {
+  if (!leaveObj || !leaveObj.taskId) return { success: false, message: 'Thiếu thông tin đơn xin vắng.' };
+  var reqHeaders = ['id', 'taskId', 'taskTitle', 'memberId', 'memberName', 'dept', 'timeLabel', 'reason', 'urgent', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'];
+  var info = ensureAppSheetWithHeaders_(ss, 'Leaves', reqHeaders, '#92400e');
+  var id = String(leaveObj.id || ('LEAVE_' + Date.now())).trim();
+  var rowMap = {
+    id: id,
+    taskId: String(leaveObj.taskId || '').trim(),
+    taskTitle: String(leaveObj.taskTitle || '').trim(),
+    memberId: String(leaveObj.memberId || '').trim(),
+    memberName: String(leaveObj.memberName || '').trim(),
+    dept: String(leaveObj.dept || '').trim(),
+    timeLabel: String(leaveObj.timeLabel || '').trim(),
+    reason: String(leaveObj.reason || '').trim(),
+    urgent: leaveObj.urgent ? 'TRUE' : 'FALSE',
+    status: String(leaveObj.status || 'pending').trim(),
+    createdAt: String(leaveObj.createdAt || new Date().toISOString()).trim(),
+    resolvedBy: '',
+    resolvedAt: ''
+  };
+  upsertRequestRowByMap_(info.sheet, info.headers, id, rowMap);
+  return { success: true, message: 'Đã lưu đơn xin vắng lên Google Sheet.', leaveId: id };
+}
+
+function updateRequestStatusById_(ss, sheetName, reqId, status, resolvedBy) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return { success: false, message: 'Chưa có sheet ' + sheetName };
+  var rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return { success: false, message: 'Không tìm thấy đơn ' + reqId };
+  var headers = rows[0].map(function(h) { return String(h || '').trim(); });
+  var idCol = headers.indexOf('id');
+  var statusCol = headers.indexOf('status');
+  if (idCol === -1 || statusCol === -1) return { success: false, message: 'Thiếu cột id/status trong ' + sheetName };
+
+  var resolvedByCol = headers.indexOf('resolvedBy');
+  if (resolvedByCol === -1) {
+    headers.push('resolvedBy');
+    resolvedByCol = headers.length - 1;
+    sheet.getRange(1, resolvedByCol + 1).setValue('resolvedBy').setFontWeight('bold');
+  }
+  var resolvedAtCol = headers.indexOf('resolvedAt');
+  if (resolvedAtCol === -1) {
+    headers.push('resolvedAt');
+    resolvedAtCol = headers.length - 1;
+    sheet.getRange(1, resolvedAtCol + 1).setValue('resolvedAt').setFontWeight('bold');
+  }
+
+  var nextStatus = String(status || 'approved').trim();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][idCol] || '').trim() === String(reqId || '').trim()) {
+      sheet.getRange(i + 1, statusCol + 1).setValue(nextStatus);
+      sheet.getRange(i + 1, resolvedByCol + 1).setValue(String(resolvedBy || '').trim());
+      sheet.getRange(i + 1, resolvedAtCol + 1).setValue(new Date().toISOString());
+      SpreadsheetApp.flush();
+      return { success: true, id: reqId, status: nextStatus };
+    }
+  }
+  return { success: false, message: 'Không tìm thấy đơn ' + reqId };
+}
+
+function handleResolveSwap(ss, swapId, status, resolvedBy) {
+  return updateRequestStatusById_(ss, 'Swaps', swapId, status, resolvedBy);
+}
+
+function handleResolveLeave(ss, leaveId, status, resolvedBy) {
+  return updateRequestStatusById_(ss, 'Leaves', leaveId, status, resolvedBy);
 }
 
 function rowToObject(headers, row) {
@@ -2355,7 +2495,7 @@ function recordDeletedTombstone(ss, id, type) {
  * Lấy danh sách ID các ca trực và bài đăng đã bị xóa khỏi hệ thống
  */
 function getDeletedTombstones(ss) {
-  var result = { taskIds: [], postIds: [], memberIds: [] };
+  var result = { taskIds: [], memberIds: [] };
   try {
     var sheet = ss.getSheetByName('DeletedTombstones');
     if (!sheet) return result;
@@ -2366,8 +2506,6 @@ function getDeletedTombstones(ss) {
       if (!id) continue;
       if (type === 'task') {
         if (result.taskIds.indexOf(id) === -1) result.taskIds.push(id);
-      } else if (type === 'post') {
-        if (result.postIds.indexOf(id) === -1) result.postIds.push(id);
       } else if (type === 'member') {
         if (result.memberIds.indexOf(id) === -1) result.memberIds.push(id);
       }
@@ -2393,23 +2531,6 @@ function handleDeleteTask(ss, taskId) {
     }
   }
   return { success: true, message: 'Lệnh không tồn tại hoặc đã được xóa trước đó', taskId: taskId };
-}
-
-/**
- * Xóa vĩnh viễn bài đăng khỏi sheet Posts và ghi nhận tombstone
- */
-function handleDeletePost(ss, postId) {
-  var sheet = ss.getSheetByName('Posts');
-  if (!sheet) return { success: false, message: 'Chưa có sheet Posts' };
-  recordDeletedTombstone(ss, postId, 'post');
-  var rows = sheet.getDataRange().getValues();
-  for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === String(postId).trim()) {
-      sheet.deleteRow(i + 1);
-      return { success: true, message: 'Đã xóa bài viết diễn đàn thành công', postId: postId };
-    }
-  }
-  return { success: true, message: 'Bài viết không tồn tại hoặc đã được xóa trước đó', postId: postId };
 }
 
 /**
@@ -2756,32 +2877,6 @@ function handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActor
 }
 
 /**
- * Xử lý tạo bài viết diễn đàn mới
- */
-function handleCreatePost(ss, postObj) {
-  var sheet = ss.getSheetByName('Posts');
-  if (!sheet) return { success: false, message: 'Chưa có sheet Posts' };
-
-  var id = postObj.id || ('POST_' + Date.now());
-  sheet.appendRow([
-    id,
-    postObj.authorId || '',
-    postObj.authorName || 'Thành viên',
-    postObj.authorRole || '',
-    postObj.authorAvatar || '',
-    postObj.content || '',
-    postObj.image || '',
-    new Date().toISOString(),
-    0,
-    '[]',
-    '[]',
-    postObj.isAnonymous ? 'TRUE' : 'FALSE'
-  ]);
-
-  return { success: true, message: 'Đăng bài viết thành công!', postId: id };
-}
-
-/**
  * ==============================================================================
  * HÀM KHỞI TẠO VÀ DỌN DẸP TOÀN BỘ CƠ SỞ DỮ LIỆU MULTI-SHEET CHUẨN 8 CỘT
  * Chạy hàm này một lần duy nhất từ menu Trình chỉnh sửa Apps Script
@@ -2866,7 +2961,7 @@ function setupMultiSheetDatabase() {
     sheet.setColumnWidth(8, 150); // Liên hệ khẩn cấp
   }
 
-  // 2. Khởi tạo 3 Sheet Nghiệp vụ App (Tasks, Swaps, Posts)
+  // 2. Khởi tạo 3 Sheet Nghiệp vụ App (Tasks, Swaps, Leaves)
   var taskSheet = ss.getSheetByName('Tasks');
   if (!taskSheet) taskSheet = ss.insertSheet('Tasks');
   taskSheet.clear();
@@ -2914,32 +3009,18 @@ function setupMultiSheetDatabase() {
   var swapSheet = ss.getSheetByName('Swaps');
   if (!swapSheet) swapSheet = ss.insertSheet('Swaps');
   swapSheet.clear();
-  var swapHeaders = ['id', 'taskId', 'taskTitle', 'fromMemberId', 'fromMemberName', 'toMemberId', 'createdAt', 'status'];
+  var swapHeaders = ['id', 'taskId', 'taskTitle', 'fromId', 'fromName', 'fromClass', 'toId', 'toName', 'currentShift', 'reason', 'type', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'];
   swapSheet.appendRow(swapHeaders);
   swapSheet.getRange(1, 1, 1, swapHeaders.length).setBackground('#78350f').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
   swapSheet.setFrozenRows(1);
 
-  var postSheet = ss.getSheetByName('Posts');
-  if (!postSheet) postSheet = ss.insertSheet('Posts');
-  postSheet.clear();
-  var postHeaders = ['id', 'authorId', 'authorName', 'authorRole', 'authorAvatar', 'content', 'image', 'createdAt', 'likes', 'likedBy', 'comments', 'isAnonymous'];
-  postSheet.appendRow(postHeaders);
-  postSheet.getRange(1, 1, 1, postHeaders.length).setBackground('#064e3b').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
-  postSheet.setFrozenRows(1);
-  postSheet.appendRow([
-    'POST_01',
-    'DMC0806',
-    'Đỗ Mạnh Cường',
-    'Trưởng ban nhân sự',
-    '',
-    'Chào mừng các bạn đến với hệ thống điều phối thẻ số CLB Thể Thao ĐH Hải Dương! Toàn bộ Mã ID đã được đồng bộ chuẩn hóa theo tên và ngày sinh DDMM.',
-    '',
-    new Date().toISOString(),
-    12,
-    JSON.stringify(['LDH0912', 'DDH1011', 'TCT0803']),
-    JSON.stringify([{ id: 'CMT_01', authorId: 'LDH0912', authorName: 'Lương Đình Hiếu', text: 'Ban Cầu Lông đã sẵn sàng cho giải đấu sắp tới rồi anh Cường ơi!', time: '10:15', replies: [] }]),
-    'FALSE'
-  ]);
+  var leaveSheet = ss.getSheetByName('Leaves');
+  if (!leaveSheet) leaveSheet = ss.insertSheet('Leaves');
+  leaveSheet.clear();
+  var leaveHeaders = ['id', 'taskId', 'taskTitle', 'memberId', 'memberName', 'dept', 'timeLabel', 'reason', 'urgent', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'];
+  leaveSheet.appendRow(leaveHeaders);
+  leaveSheet.getRange(1, 1, 1, leaveHeaders.length).setBackground('#92400e').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
+  leaveSheet.setFrozenRows(1);
 
   // 3. Xóa bỏ sheet mặc định 'Trang tính1' hoặc 'Sheet1' nếu còn tồn tại
   var allSheets = ss.getSheets();

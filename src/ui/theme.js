@@ -66,9 +66,9 @@ function setColorScheme(mode = 'system', animate = true) {
   };
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (animate && document.startViewTransition && !reduce) {
+  if (animate && typeof document.startViewTransition === 'function' && !reduce) {
     try {
-      document.startViewTransition({ update: apply, types: ['theme'] });
+      document.startViewTransition(() => apply());
       return;
     } catch (e) {}
   }

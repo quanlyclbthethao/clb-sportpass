@@ -120,8 +120,8 @@ body:has(dialog[open]) .hero-card-aquamorphic .ping-ring {
 }
 
 @keyframes qrHoloGlow {
-  0%, 100% { box-shadow: 0 0 25px rgba(56, 189, 248, 0.3), inset 0 0 15px rgba(14, 165, 233, 0.2); }
-  50% { box-shadow: 0 0 35px rgba(14, 165, 233, 0.5), inset 0 0 22px rgba(56, 189, 248, 0.35); }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
 @keyframes pingHalo {
@@ -160,14 +160,25 @@ body:has(dialog[open]) .hero-card-aquamorphic .ping-ring {
 .stat-anim-2 { animation: statBounce 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 280ms both; }
 
 .qr-holo-card {
+  position: relative;
+}
+
+.qr-holo-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 34px rgba(14, 165, 233, 0.48), inset 0 0 20px rgba(56, 189, 248, 0.32);
   animation: qrHoloGlow 3.5s ease-in-out infinite;
+  will-change: opacity;
 }
 
 /* ==================== TOP-LAYER <dialog> ENTRY & EXIT (@starting-style + allow-discrete) ==================== */
 dialog.sp-sheet-dialog {
   opacity: 0;
   transition-property: opacity, display, overlay;
-  transition-duration: 240ms;
+  transition-duration: 260ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
@@ -178,19 +189,20 @@ dialog.sp-sheet-dialog[open]:where(:not([data-closing])) {
 
 dialog.sp-sheet-dialog::backdrop {
   background-color: rgba(15, 23, 42, 0);
-  backdrop-filter: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 240ms;
+  transition-property: opacity, background-color, display, overlay;
+  transition-duration: 260ms;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 }
 
 dialog.sp-sheet-dialog[open]:where(:not([data-closing]))::backdrop {
   background-color: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  opacity: 1;
 }
 
 @starting-style {
@@ -199,6 +211,7 @@ dialog.sp-sheet-dialog[open]:where(:not([data-closing]))::backdrop {
   }
   dialog.sp-sheet-dialog[open]::backdrop {
     background-color: rgba(15, 23, 42, 0);
+    opacity: 0;
   }
 }
 
@@ -206,23 +219,25 @@ dialog.sp-sheet-dialog[open]:where(:not([data-closing]))::backdrop {
   dialog.sp-sheet-dialog .sheet-panel {
     transform: translate3d(0, 36px, 0);
     transition-property: transform;
-    transition-duration: 280ms;
+    transition-duration: 220ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   dialog.sp-sheet-dialog[open]:where(:not([data-closing])) .sheet-panel {
     transform: translate3d(0, 0, 0);
+    transition-duration: 280ms;
   }
 
   dialog.sp-sheet-dialog.sp-center-dialog .celebration-panel {
     transform: scale(0.9) translate3d(0, 12px, 0);
     transition-property: transform;
-    transition-duration: 300ms;
+    transition-duration: 220ms;
     transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   dialog.sp-sheet-dialog.sp-center-dialog[open]:where(:not([data-closing])) .celebration-panel {
     transform: scale(1) translate3d(0, 0, 0);
+    transition-duration: 280ms;
   }
 
   .tab-pane-anim {
@@ -264,11 +279,16 @@ dialog.sp-center-dialog[open] .check-draw-path {
   .stat-anim-1,
   .stat-anim-2,
   .qr-holo-card,
+  .qr-holo-card::before,
   .ping-ring,
+  .water-ripple,
   .tab-pane-anim,
   dialog.sp-center-dialog[open] .check-draw-path {
     animation: none !important;
     transform: none !important;
+  }
+  .water-ripple {
+    display: none !important;
   }
   .spring-press,
   .toast-pill,

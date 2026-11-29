@@ -257,7 +257,7 @@ function normalizeLeave(raw) {
   copy.memberName = String(copy.memberName || copy.memberId);
   copy.timeLabel = String(copy.timeLabel || `Ca ${copy.taskId}`);
   copy.reason = String(copy.reason || '');
-  copy.urgent = Boolean(copy.urgent);
+  copy.urgent = (copy.urgent === true || String(copy.urgent || '').toLowerCase() === 'true');
   copy.status = copy.status || 'pending';
   return copy;
 }

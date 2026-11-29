@@ -160,7 +160,7 @@ function populateTaskLeaderSelector(preferredId) {
   const fallbackId = currentUser ? currentUser.id : candidates[0].id;
   selectedShiftLeaderId = candidates.some(m => m.id === preferredId) ? preferredId : fallbackId;
   if (sel) {
-    mount(sel, candidates.map(m => el('option', { value: m.id, selected: m.id === selectedShiftLeaderId }, `${m.hoTen} (${getDisplayStudentCode(m)})`)));
+    mount(sel, candidates.map(m => el('option', { value: m.id, selected: m.id === selectedShiftLeaderId }, `${m.hoTen} (${getDisplayStudentCode(m) || m.id})`)));
     sel.value = selectedShiftLeaderId;
   }
   updateSelectedLeaderCard();
@@ -187,7 +187,7 @@ function setTaskCategoryUI(category) {
   if (bAct) bAct.classList.toggle('active', cat === 'activity');
 }
 
-function openCreateShiftModal(taskId = null) {
+function openCreateShiftModal(taskId = null, skipOpen = false) {
   if (!currentUser || !currentUser.isAdmin) {
     showToast('Chỉ Admin mới có quyền tạo hoặc chỉnh sửa ca trực.');
     return;
@@ -231,7 +231,7 @@ function openCreateShiftModal(taskId = null) {
 
   const preferredLeader = (existing && existing.leaderId) ? existing.leaderId : (currentUser ? currentUser.id : 'DMC0806');
   populateTaskLeaderSelector(preferredLeader);
-  openSheetDialog('create-shift-modal');
+  if (!skipOpen) openSheetDialog('create-shift-modal');
 }
 
 function closeCreateShiftModal() {
@@ -310,7 +310,7 @@ async function submitCreateShiftAction() {
   saveLocalState();
   syncTaskToBackend(savedTask);
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeCreateShiftModal();
 
   openSuccessCelebration({
@@ -482,7 +482,7 @@ function renderDispatchHub() {
     if (isAdmin) {
       actions.push(
         el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => runSmartRotationForTask(t.id) }, 'Xoay tua'),
-        el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('approve-shift-modal', 'create-shift-modal', () => openCreateShiftModal(t.id)) }, 'Sửa'),
+        el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('approve-shift-modal', 'create-shift-modal', () => openCreateShiftModal(t.id, true)) }, 'Sửa'),
         el('button', { type: 'button', className: 'btn-mini btn-mini-rose', onClick: () => deleteShiftDirect(t.id) }, 'Xóa')
       );
     }
@@ -581,10 +581,15 @@ function resolveSwapAction(swapId, isApproved) {
   if (!swap) return;
   if (isApproved) applySwapApproval(swap);
   else swap.status = 'rejected';
+  dispatchBackendMutation('RESOLVE_SWAP', {
+    id: swap.id,
+    status: isApproved ? 'approved' : 'rejected',
+    resolvedBy: currentUser.id
+  });
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt đổi ca cho ${swap.fromName}.` : `Đã từ chối đơn của ${swap.fromName}.`);
 }
 
@@ -594,10 +599,15 @@ function resolveLeaveAction(leaveId, isApproved) {
   if (!leave) return;
   if (isApproved) applyLeaveApproval(leave);
   else leave.status = 'rejected';
+  dispatchBackendMutation('RESOLVE_LEAVE', {
+    id: leave.id,
+    status: isApproved ? 'approved' : 'rejected',
+    resolvedBy: currentUser.id
+  });
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt yêu cầu của ${leave.memberName}.` : 'Đã từ chối yêu cầu.');
 }
 
@@ -608,13 +618,19 @@ async function approveAllPendingRequests() {
   const count = pendingSwaps.length + pendingLeaves.length;
   if (count === 0) return;
 
-  pendingSwaps.forEach(s => applySwapApproval(s));
-  pendingLeaves.forEach(l => applyLeaveApproval(l));
+  pendingSwaps.forEach((s) => {
+    applySwapApproval(s);
+    dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
+  });
+  pendingLeaves.forEach((l) => {
+    applyLeaveApproval(l);
+    dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
+  });
 
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeApproveShiftModal();
 
   openSuccessCelebration({
@@ -650,7 +666,7 @@ function handleClaimTask(taskId, asWaitlist = false) {
     task.waitlist.push(uid);
     saveLocalState();
     renderDispatchHub();
-    renderNotificationsModalList();
+    syncNotificationsUI();
     dispatchBackendMutation('CLAIM_TASK', { taskId, memberId: uid, waitlist: true });
     showToast(`Đã đăng ký dự bị ca: ${task.title}`);
     return;
@@ -666,7 +682,7 @@ function handleClaimTask(taskId, asWaitlist = false) {
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   dispatchBackendMutation('CLAIM_TASK', { taskId, memberId: uid, waitlist: false });
   showToast(`Đã đăng ký ca: ${task.title}`);
 }
@@ -689,7 +705,7 @@ function deleteShiftDirect(taskId) {
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   dispatchBackendMutation('DELETE_TASK', { taskId });
   showToast('Đã xóa ca trực thành công.');
 }
@@ -699,11 +715,18 @@ function populateScanTaskSelector() {
   if (!sel) return;
   const preferred = currentScanTargetTaskId || sel.value;
   const activeTasks = deduplicateTasks(currentTasks || []);
+  if (activeTasks.length === 0) {
+    currentScanTargetTaskId = '';
+    mount(sel, el('option', { value: '', disabled: true, selected: true }, 'Chưa có ca trực nào — tạo ca trước khi quét'));
+    return;
+  }
   const opts = activeTasks.map(t => el('option', { value: t.id }, `${t.id} — ${t.title}`));
   mount(sel, opts);
   if (preferred && activeTasks.some(t => t.id === preferred)) {
     sel.value = preferred;
+    currentScanTargetTaskId = preferred;
   } else if (sel.options.length > 0) {
+    sel.value = sel.options[0].value;
     currentScanTargetTaskId = sel.options[0].value;
   }
 }
@@ -744,9 +767,14 @@ function cancelMemberRequest(kind, reqId) {
   } else {
     currentLeaves = (currentLeaves || []).filter(l => !(l.id === reqId && l.memberId === currentUser.id && l.status === 'pending'));
   }
+  dispatchBackendMutation(kind === 'swap' ? 'RESOLVE_SWAP' : 'RESOLVE_LEAVE', {
+    id: reqId,
+    status: 'cancelled',
+    resolvedBy: currentUser.id
+  });
   saveLocalState();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   showToast('Đã hủy yêu cầu chờ duyệt.');
 }
 
@@ -893,9 +921,10 @@ async function submitMemberSwapRequest() {
   const task = (currentTasks || []).find(t => t.id === taskId);
   const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
 
-  currentSwaps.unshift({
+  const swapObj = {
     id: 'SWAP_' + Date.now(),
     taskId,
+    taskTitle: task ? task.title : taskId,
     fromId: currentUser.id,
     fromName: currentUser.hoTen,
     fromClass: currentUser.lop,
@@ -904,13 +933,16 @@ async function submitMemberSwapRequest() {
     currentShift: task ? `${task.location} (${task.time})` : taskId,
     reason,
     type: target ? 'swap' : 'transfer',
-    status: 'pending'
-  });
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  };
+  currentSwaps.unshift(swapObj);
 
   safeSetValue('iptMissionReason', '');
+  dispatchBackendMutation('CREATE_SWAP', swapObj);
   saveLocalState();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeTaskMissionModal();
   showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
 }
@@ -925,21 +957,26 @@ async function submitMemberLeaveRequest() {
   const task = (currentTasks || []).find(t => t.id === taskId);
   const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
 
-  currentLeaves.unshift({
+  const leaveObj = {
     id: 'LEAVE_' + Date.now(),
     taskId,
+    taskTitle: task ? task.title : taskId,
     memberId: currentUser.id,
     memberName: currentUser.hoTen,
+    dept: currentUser.boMon || '',
     timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
     reason,
     urgent: false,
-    status: 'pending'
-  });
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  };
+  currentLeaves.unshift(leaveObj);
 
   safeSetValue('iptMissionReason', '');
+  dispatchBackendMutation('CREATE_LEAVE', leaveObj);
   saveLocalState();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeTaskMissionModal();
   showToast('Đã gửi đơn xin rút ca chờ duyệt!');
 }

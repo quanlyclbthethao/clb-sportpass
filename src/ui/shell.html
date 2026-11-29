@@ -36,9 +36,9 @@
   </div>
 
   <!-- Floating Top Pill Toast -->
-  <div class="toast-host" aria-live="polite" role="status">
+  <div id="toast-host" class="toast-host" popover="manual" aria-live="polite" role="status">
     <div id="toast-notification" class="toast-pill">
-      <div class="toast-icon-circle" aria-hidden="true">
+      <div id="toast-icon-circle" class="toast-icon-circle is-success" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
       </div>
       <span id="toast-text" class="toast-msg-text">Sẵn sàng điều phối ca trực!</span>
@@ -459,6 +459,16 @@
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
+      <div id="notif-push-banner" class="notif-push-banner hidden" style="margin-top:12px;">
+        <div style="min-width:0;flex:1;">
+          <div id="notif-push-title" style="font-size:12.5px;font-weight:700;color:var(--text-primary);">Thông báo đẩy trình duyệt</div>
+          <p id="notif-push-desc" style="margin:2px 0 0;font-size:11px;color:var(--text-muted);line-height:1.4;">Bật thông báo để nhận nhắc ca trực và đơn duyệt mới.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="btnEnablePushNotif" type="button" class="btn-mini btn-mini-sky">Bật thông báo</button>
+          <button id="btnTestPushNotif" type="button" class="btn-mini btn-mini-soft hidden">Gửi thử</button>
+        </div>
+      </div>
       <div id="notification-list" class="sheet-scroll-body"></div>
     </div>
   </dialog>
@@ -511,7 +521,7 @@
           <div style="flex:1;min-width:0;">
             <div id="settings-role-kicker" class="font-mono" style="font-size:9.5px;color:#bae6fd;letter-spacing:0.06em;">ĐIỀU PHỐI VIÊN</div>
             <div id="settings-name" style="font-size:14.5px;font-weight:700;color:#ffffff;line-height:1.38;padding-top:2px;overflow-wrap:break-word;">Đỗ Mạnh Cường</div>
-            <div id="settings-submeta" class="font-mono settings-submeta">MSSV: DMC0806 • K13.GDTC</div>
+            <div id="settings-submeta" class="font-mono settings-submeta">ID: DMC0806 • K13.GDTC</div>
           </div>
           <span id="settings-grade-badge" class="settings-grade-badge">0 ca</span>
         </div>
@@ -784,7 +794,7 @@
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </div>
           <h3 id="approve-shift-title" class="sheet-title-h3">Phê duyệt điều động</h3>
-          <span id="approve-header-count" class="mint-count-pill">3 đơn mới</span>
+          <span id="approve-header-count" class="mint-count-pill">0 đơn mới</span>
         </div>
         <button id="approve-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -792,8 +802,8 @@
       </div>
 
       <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active">Đổi ca <span id="tab-count-swap">2</span></button>
-        <button id="approve-tab-leave" type="button" class="sheet-seg-btn">Xin vắng / Chi viện <span id="tab-count-leave">1</span></button>
+        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active">Đổi ca <span id="tab-count-swap">0</span></button>
+        <button id="approve-tab-leave" type="button" class="sheet-seg-btn">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
         <button id="approve-tab-shifts" type="button" class="sheet-seg-btn">Ca trực</button>
         <button id="approve-tab-scanner" type="button" class="sheet-seg-btn">Quét QR</button>
       </div>
@@ -829,7 +839,7 @@
       </div>
 
       <div id="approve-sheet-footer" class="sheet-footer">
-        <button id="btnApproveAllRequests" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Duyệt tất cả (3 yêu cầu)</button>
+        <button id="btnApproveAllRequests" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Duyệt tất cả (0 yêu cầu)</button>
       </div>
     </div>
   </dialog>
@@ -1101,9 +1111,12 @@
       <h3 id="confirm-delete-title" class="celebration-title">Xóa thành viên?</h3>
       <p id="confirm-delete-desc" class="celebration-desc">Thành viên sẽ bị gỡ khỏi toàn bộ Sheet Ban, đồng thời lưu 1 bản sao dự phòng vào sheet ArchivedMembers.</p>
 
-      <button id="btnConfirmDeleteMember" type="button" class="btn-sheet-danger water-ripple-target spring-press" style="margin-top:0;border-radius:9999px;">
-        <span>Xóa vĩnh viễn khỏi CLB</span>
-      </button>
+      <div class="confirm-actions-row">
+        <button id="btnCancelDeleteMember" type="button" class="btn-sheet-muted water-ripple-target spring-press" style="border-radius:9999px;">Hủy</button>
+        <button id="btnConfirmDeleteMember" type="button" class="btn-sheet-danger water-ripple-target spring-press" style="border-radius:9999px;">
+          <span>Xóa vĩnh viễn</span>
+        </button>
+      </div>
     </div>
   </dialog>
 

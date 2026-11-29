@@ -398,7 +398,7 @@ function handleQrCheckinAction(taskId, memberId) {
     renderDispatchHub();
     renderScannerCheckedInList();
     renderMembersModalList();
-    renderNotificationsModalList();
+    syncNotificationsUI();
     safeSetValue('iptManualCheckinId', '');
     triggerHaptic('success');
     showToast(`Điểm danh QR thành công: ${targetMember.hoTen} (${canonicalId})`);

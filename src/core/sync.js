@@ -119,6 +119,10 @@ function buildMutationUrl(mut) {
   if (mut.type === 'ADD_MEMBER') return `${GAS_API_URL}?action=addMember&member=${encodeURIComponent(JSON.stringify(p))}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'DELETE_MEMBER') return `${GAS_API_URL}?action=deleteMember&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'UPDATE_PASSWORD') return `${GAS_API_URL}?action=updatePassword&memberId=${encodeURIComponent(p.memberId || '')}&oldPasswordHash=${encodeURIComponent(p.oldPasswordHash || '')}&newPasswordHash=${encodeURIComponent(p.newPasswordHash || '')}`;
+  if (mut.type === 'CREATE_SWAP') return `${GAS_API_URL}?action=createSwap&swap=${encodeURIComponent(JSON.stringify(p))}`;
+  if (mut.type === 'CREATE_LEAVE') return `${GAS_API_URL}?action=createLeave&leave=${encodeURIComponent(JSON.stringify(p))}`;
+  if (mut.type === 'RESOLVE_SWAP') return `${GAS_API_URL}?action=resolveSwap&swapId=${encodeURIComponent(p.id || '')}&status=${encodeURIComponent(p.status || 'approved')}&resolvedBy=${encodeURIComponent(p.resolvedBy || '')}`;
+  if (mut.type === 'RESOLVE_LEAVE') return `${GAS_API_URL}?action=resolveLeave&leaveId=${encodeURIComponent(p.id || '')}&status=${encodeURIComponent(p.status || 'approved')}&resolvedBy=${encodeURIComponent(p.resolvedBy || '')}`;
   return null;
 }
 
@@ -284,28 +288,27 @@ async function syncRealtimeData() {
       if (Array.isArray(data.swaps) && data.swaps.length > 0) {
         const serverSwaps = data.swaps.map(normalizeSwap).filter(Boolean);
         const serverIds = new Set(serverSwaps.map(s => s.id));
+        const activeServerSwaps = serverSwaps.filter(s => s.status !== 'cancelled');
         const preservedLocal = (currentSwaps || []).filter(s => s && s.id && !serverIds.has(s.id));
-        currentSwaps = [...serverSwaps, ...preservedLocal];
+        currentSwaps = [...activeServerSwaps, ...preservedLocal];
       }
       if (Array.isArray(data.leaves) && data.leaves.length > 0) {
         const serverLeaves = data.leaves.map(normalizeLeave).filter(Boolean);
         const serverIds = new Set(serverLeaves.map(l => l.id));
+        const activeServerLeaves = serverLeaves.filter(l => l.status !== 'cancelled');
         const preservedLocal = (currentLeaves || []).filter(l => l && l.id && !serverIds.has(l.id));
-        currentLeaves = [...serverLeaves, ...preservedLocal];
+        currentLeaves = [...activeServerLeaves, ...preservedLocal];
       }
 
       saveLocalState();
       renderProfileData();
       updatePendingBadges();
-      updateNotificationDotOnly();
+      syncNotificationsUI();
       if (document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) {
         renderDispatchHub();
       }
       if (document.getElementById('members-modal')?.open) {
         renderMembersModalList();
-      }
-      if (document.getElementById('notification-modal')?.open) {
-        renderNotificationsModalList();
       }
     } catch (err) {
       // Stay resilient offline

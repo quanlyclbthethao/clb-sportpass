@@ -525,6 +525,7 @@ function closeSettingsModal() {
 }
 
 function openNotificationModal() {
+  if (typeof renderPushPermissionBanner === 'function') renderPushPermissionBanner();
   renderNotificationsModalList();
   markNotificationsRead();
   openSheetDialog('notification-modal');
@@ -727,6 +728,8 @@ function openAddMemberModal() {
   safeSetValue('add-password', '123456');
   populateSelectOptions('add-department', ALL_DEPARTMENTS, 'Ban Nhân Sự');
   populateSelectOptions('add-role', STANDARD_ROLES, 'Thành viên');
+  const addDlg = document.getElementById('add-member-modal');
+  if (addDlg) addDlg.classList.toggle('sp-nested-dialog', Boolean(document.getElementById('members-modal')?.open));
   openSheetDialog('add-member-modal');
 }
 
@@ -833,6 +836,8 @@ function openConfirmDeleteMemberModal(memberId) {
       '? Dữ liệu sẽ được lưu dự phòng vào ArchivedMembers.'
     ]);
   }
+  const delDlg = document.getElementById('confirm-delete-modal');
+  if (delDlg) delDlg.classList.toggle('sp-nested-dialog', Boolean(document.getElementById('members-modal')?.open));
   openSheetDialog('confirm-delete-modal');
 }
 

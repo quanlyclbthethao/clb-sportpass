@@ -1,16 +1,58 @@
-// SportPass V8.6 — Interactive Role-Aware Notifications, Unread Indicator & Haptics
+// SportPass V8.9 — Top-Layer Popover Toasts, Push Notifications, Unread Indicator & Haptics
 
 let toastHideTimer = null;
+let toastPopoverTimer = null;
 
-function showToast(message) {
+function classifyToastType(message, explicitType = 'auto') {
+  if (explicitType && explicitType !== 'auto') return explicitType;
+  const text = String(message || '');
+  if (/lỗi|chưa chính xác|chưa khớp|không thể|thất bại|vui lòng|cần tối thiểu|đã tồn tại|đã được dùng|không tìm thấy|chỉ quản trị viên|chỉ admin|bắt buộc|hết hạn|không hợp lệ|bị chặn/i.test(text)) {
+    return 'error';
+  }
+  if (/cảnh báo|trùng|chờ duyệt|được bảo vệ|trước đó|cần cài/i.test(text)) {
+    return 'warning';
+  }
+  if (/chưa có|tạm nghỉ|đang bận/i.test(text)) {
+    return 'info';
+  }
+  return 'success';
+}
+
+function showToast(message, type = 'auto') {
+  const host = document.getElementById('toast-host');
   const toast = document.getElementById('toast-notification');
   const toastText = document.getElementById('toast-text');
+  const iconCircle = document.getElementById('toast-icon-circle');
   if (!toast) return;
+
+  const resolvedType = classifyToastType(message, type);
+  if (iconCircle) {
+    iconCircle.className = `toast-icon-circle is-${resolvedType}`;
+    const iconName = (resolvedType === 'error' || resolvedType === 'warning') ? 'alert' : (resolvedType === 'info' ? 'zap' : 'check');
+    iconCircle.replaceChildren(spIconNode(iconName, 14));
+  }
   if (message && toastText) toastText.textContent = String(message);
-  toast.classList.add('active');
+
   if (toastHideTimer) clearTimeout(toastHideTimer);
+  if (toastPopoverTimer) clearTimeout(toastPopoverTimer);
+
+  if (host && typeof host.showPopover === 'function') {
+    try {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.showPopover();
+    } catch (e) {}
+  }
+
+  requestAnimationFrame(() => toast.classList.add('active'));
   toastHideTimer = setTimeout(() => {
     toast.classList.remove('active');
+    toastPopoverTimer = setTimeout(() => {
+      if (!toast.classList.contains('active') && host && typeof host.hidePopover === 'function') {
+        try {
+          if (host.matches(':popover-open')) host.hidePopover();
+        } catch (e) {}
+      }
+    }, 260);
   }, 3000);
 }
 
@@ -23,13 +65,135 @@ function triggerHaptic(type = 'light') {
   } catch (e) {}
 }
 
+function registerPeriodicTaskSync(reg) {
+  if (!reg) return;
+  if ('sync' in reg) reg.sync.register('check-tasks').catch(() => {});
+  if ('periodicSync' in reg && typeof reg.periodicSync.register === 'function') {
+    reg.periodicSync.register('check-tasks-periodic', { minInterval: 12 * 60 * 60 * 1000 }).catch(() => {});
+  }
+}
+
 function autoEnableBackgroundNotifications() {
   if (navigator && navigator.serviceWorker && window.location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
-      if ('sync' in reg) reg.sync.register('check-tasks').catch(() => {});
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        registerPeriodicTaskSync(reg);
+      }
     }).catch(() => {});
   }
+}
+
+function renderPushPermissionBanner() {
+  const banner = document.getElementById('notif-push-banner');
+  const titleEl = document.getElementById('notif-push-title');
+  const descEl = document.getElementById('notif-push-desc');
+  const btnEnable = document.getElementById('btnEnablePushNotif');
+  const btnTest = document.getElementById('btnTestPushNotif');
+  if (!banner || !titleEl || !descEl || !btnEnable || !btnTest) return;
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !window.MSStream;
+  const isStandalone = (window.navigator && window.navigator.standalone === true) ||
+    Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  if (typeof Notification === 'undefined') {
+    if (isIOS && !isStandalone) {
+      banner.classList.remove('hidden');
+      titleEl.textContent = 'Cài PWA để nhận thông báo iOS';
+      descEl.textContent = 'Mở Chia sẻ → Thêm vào MH chính để Safari hỗ trợ thông báo đẩy.';
+      btnEnable.classList.add('hidden');
+      btnTest.classList.add('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+    return;
+  }
+
+  banner.classList.remove('hidden');
+  if (Notification.permission === 'granted') {
+    titleEl.textContent = 'Thông báo trình duyệt đang bật';
+    descEl.textContent = 'Nhận nhắc nhở ca trực mới và đơn điều động.';
+    btnEnable.classList.add('hidden');
+    btnTest.classList.remove('hidden');
+  } else if (Notification.permission === 'denied') {
+    titleEl.textContent = 'Thông báo đang bị chặn';
+    descEl.textContent = 'Hãy cấp lại quyền Thông báo trong cài đặt trình duyệt cho trang này.';
+    btnEnable.classList.add('hidden');
+    btnTest.classList.add('hidden');
+  } else {
+    titleEl.textContent = 'Bật thông báo đẩy';
+    descEl.textContent = 'Nhận cảnh báo khi có ca trực mới hoặc đơn đổi ca.';
+    btnEnable.classList.remove('hidden');
+    btnTest.classList.add('hidden');
+  }
+}
+
+async function requestBrowserNotificationPermission() {
+  if (typeof Notification === 'undefined') {
+    showToast('Trình duyệt hiện tại chưa hỗ trợ Web Notification.', 'warning');
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    renderPushPermissionBanner();
+    if (perm === 'granted') {
+      if (navigator.serviceWorker && window.location.protocol !== 'file:') {
+        navigator.serviceWorker.ready.then(registerPeriodicTaskSync).catch(() => {});
+      }
+      showToast('Đã bật thông báo đẩy trình duyệt thành công!', 'success');
+    } else if (perm === 'denied') {
+      showToast('Quyền thông báo đã bị từ chối trong trình duyệt.', 'warning');
+    }
+  } catch (e) {
+    showToast('Không thể yêu cầu quyền thông báo.', 'error');
+  }
+}
+
+async function sendTestBrowserNotification() {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+    showToast('Vui lòng bật quyền thông báo trước khi gửi thử.', 'warning');
+    return;
+  }
+  const title = 'SportPass • CLB Thể Thao UHD';
+  const opts = {
+    body: 'Thông báo đẩy đang hoạt động ổn định trên thiết bị này.',
+    icon: './icon.svg',
+    badge: './icon.svg',
+    tag: 'sportpass-test-notif'
+  };
+  try {
+    if (navigator.serviceWorker && window.location.protocol !== 'file:') {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, opts);
+        showToast('Đã gửi thông báo thử nghiệm.', 'success');
+        return;
+      }
+    }
+    new Notification(title, opts);
+    showToast('Đã gửi thông báo thử nghiệm.', 'success');
+  } catch (e) {
+    showToast('Không thể hiển thị thông báo trên thiết bị này.', 'error');
+  }
+}
+
+function computeUnreadNotifSignature() {
+  const uid = currentUser ? currentUser.id : '';
+  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
+  const tasks = deduplicateTasks(currentTasks || []);
+  const taskDigest = tasks.map((t) => {
+    const mine = Boolean(uid && ([...(t.joinedMembers || []), ...(t.assignedMembers || [])].includes(uid)));
+    const checked = Boolean(uid && Array.isArray(t.checkedInMembers) && t.checkedInMembers.includes(uid));
+    return `${t.id}:${mine ? 1 : 0}:${checked ? 1 : 0}:${(t.checkedInMembers || []).length}`;
+  }).join(';');
+  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
+  const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
+  return [
+    taskDigest || 'NONE',
+    isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
+    (currentSwaps || []).filter(s => s.fromId === uid).map(s => `${s.id}:${s.status}`).join(','),
+    (currentLeaves || []).filter(l => l.memberId === uid).map(l => `${l.id}:${l.status}`).join(',')
+  ].join('|');
 }
 
 function markNotificationsRead() {
@@ -43,20 +207,18 @@ function markNotificationsRead() {
 
 function updateNotificationDotOnly() {
   const uid = currentUser ? currentUser.id : '';
-  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
-  const nextShift = deduplicateTasks(currentTasks || [])[0];
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
-  const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
-  unreadNotifSignature = [
-    nextShift ? nextShift.id : 'NONE',
-    isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
-    (currentSwaps || []).filter(s => s.fromId === uid).map(s => s.status).join(','),
-    (currentLeaves || []).filter(l => l.memberId === uid).map(l => l.status).join(',')
-  ].join('|');
+  unreadNotifSignature = computeUnreadNotifSignature();
   let readSig = '';
   try { readSig = localStorage.getItem('CLB_READ_NOTIF_SIG_' + (uid || 'GUEST')) || ''; } catch (e) {}
   const dot = document.getElementById('notification-dot');
   if (dot) dot.classList.toggle('hidden', !unreadNotifSignature || unreadNotifSignature === readSig);
+}
+
+function syncNotificationsUI() {
+  updateNotificationDotOnly();
+  if (document.getElementById('notification-modal')?.open) {
+    renderNotificationsModalList();
+  }
 }
 
 function renderNotificationsModalList() {
@@ -147,17 +309,7 @@ function renderNotificationsModalList() {
     }
   });
 
-  unreadNotifSignature = [
-    nextShift ? nextShift.id : 'NONE',
-    isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
-    (currentSwaps || []).filter(s => s.fromId === uid).map(s => s.status).join(','),
-    (currentLeaves || []).filter(l => l.memberId === uid).map(l => l.status).join(',')
-  ].join('|');
-
-  let readSig = '';
-  try { readSig = localStorage.getItem('CLB_READ_NOTIF_SIG_' + (uid || 'GUEST')) || ''; } catch (e) {}
-  const dot = document.getElementById('notification-dot');
-  if (dot) dot.classList.toggle('hidden', !unreadNotifSignature || unreadNotifSignature === readSig);
+  updateNotificationDotOnly();
 
   if (!listEl) return;
   const nodes = items.map(it =>

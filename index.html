@@ -26,12 +26,6 @@
 /* Core Design Tokens Light + Dark Aquamorphic */
 :root {
   color-scheme: light dark;
-  --sp-canvas-light: #f4f6fb;
-  --sp-surface-light: #ffffff;
-  --sp-text-light: #0f172a;
-  --sp-canvas-dark: #0b1120;
-  --sp-surface-dark: #131c2e;
-  --sp-text-dark: #f8fafc;
 
   --bg-canvas: #f4f6fb;
   --text-primary: #0f172a;
@@ -46,9 +40,7 @@
   --border-subtle: rgba(226, 232, 240, 0.72);
   --border-input: #e2e8f0;
   --accent: #0369a1;
-  --accent-bright: #0284c7;
   --accent-sky: #0ea5e9;
-  --accent-fg: #ffffff;
 
   --sp-font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --sp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -122,8 +114,7 @@ body {
   border: 0;
 }
 
-.font-mono,
-.mono-num {
+.font-mono {
   font-family: var(--sp-font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -136,10 +127,6 @@ body {
 
 .pt-safe {
   padding-top: max(env(safe-area-inset-top, 0px), 12px);
-}
-
-.pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
 }
 
 button,
@@ -227,7 +214,7 @@ textarea:focus-visible,
 
 @media (forced-colors: active) {
   .hero-card-aquamorphic,
-  .glass-card,
+  .bento-card,
   .sheet-panel,
   button {
     border: 1px solid ButtonText;
@@ -434,7 +421,7 @@ html[data-theme="dark"] .notif-dot {
   box-shadow: 0 20px 45px -10px rgba(2, 132, 199, 0.35), 0 6px 20px rgba(15, 23, 42, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.4);
   overflow: hidden;
   transform-style: preserve-3d;
-  will-change: transform, box-shadow;
+  will-change: transform;
   transition: transform 180ms cubic-bezier(0.2, 0, 0.2, 1), box-shadow 300ms ease;
 }
 
@@ -504,6 +491,7 @@ html[data-theme="dark"] .notif-dot {
   padding: 2px 8px;
   border-radius: 9999px;
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   white-space: nowrap;
 }
 
@@ -517,6 +505,7 @@ html[data-theme="dark"] .notif-dot {
   background-color: rgba(16, 185, 129, 0.24);
   border: 1px solid rgba(110, 231, 183, 0.45);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: #d1fae5;
   font-size: 10px;
   font-weight: 600;
@@ -661,6 +650,7 @@ html[data-theme="dark"] .notif-dot {
   padding: 1px 7px;
   border-radius: 6px;
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .qr-cta-btn {
@@ -791,6 +781,7 @@ html[data-theme="dark"] .stat-val-teal { color: #2dd4bf; }
   background-color: #ffffff;
   background-color: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(186, 230, 253, 0.85);
   box-shadow: 0 4px 16px rgba(14, 165, 233, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.9);
   color: #0c4a6e;
@@ -1265,17 +1256,31 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   box-shadow: 0 0 0 3px rgba(186, 230, 253, 0.55);
 }
 
-/* ==================== TOAST PILL (CENTER VIA FLEX) ==================== */
+/* ==================== TOAST PILL (CENTER VIA FLEX / TOP-LAYER POPOVER) ==================== */
 .toast-host {
   position: fixed;
   top: 66px;
   left: 0;
   right: 0;
   z-index: 95;
-  display: flex;
-  justify-content: center;
   padding: 0 16px;
   pointer-events: none;
+}
+
+.toast-host[popover] {
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0 16px;
+  width: 100%;
+  max-width: none;
+  overflow: visible;
+  inset: 66px 0 auto 0;
+}
+
+:where(.toast-host:not([popover]), .toast-host:popover-open) {
+  display: flex;
+  justify-content: center;
 }
 
 .toast-pill {
@@ -1287,6 +1292,7 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   background-color: #0f172a;
   background-color: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   color: #ffffff;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1313,6 +1319,11 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   flex-shrink: 0;
 }
 
+.toast-icon-circle.is-success { background-color: #059669; }
+.toast-icon-circle.is-error { background-color: #e11d48; }
+.toast-icon-circle.is-warning { background-color: #d97706; }
+.toast-icon-circle.is-info { background-color: #0284c7; }
+
 .toast-msg-text {
   font-size: 13px;
   font-weight: 500;
@@ -1333,18 +1344,25 @@ dialog.sp-sheet-dialog {
   max-width: 100%;
   max-height: 100%;
   inset: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
 }
 
 dialog.sp-sheet-dialog[open] {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
 }
 
-dialog.sp-sheet-dialog.sp-center-dialog[open] {
+dialog.sp-sheet-dialog.sp-center-dialog {
   justify-content: center;
   padding: 20px;
+}
+
+dialog.sp-sheet-dialog.sp-nested-dialog::backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: rgba(15, 23, 42, 0.58);
 }
 
 dialog.sp-sheet-dialog:modal {
@@ -1354,6 +1372,7 @@ dialog.sp-sheet-dialog:modal {
 .sheet-panel {
   width: 100%;
   max-width: 420px;
+  margin: 0 auto;
   background-color: var(--surface);
   background-color: var(--surface-glass-strong);
   backdrop-filter: blur(28px);
@@ -1372,19 +1391,15 @@ html[data-theme="dark"] .sheet-panel {
   border-top-color: rgba(56, 189, 248, 0.25);
 }
 
-.sheet-panel-centered {
-  align-items: center;
-  text-align: center;
-  padding: 20px 24px max(env(safe-area-inset-bottom, 0px), 24px);
-}
-
 /* Centered Celebration Card (Screenshots 3, 4, 13) */
 .celebration-panel {
   width: 100%;
   max-width: 348px;
+  margin: 0 auto;
   background-color: var(--surface);
   background-color: var(--surface-glass-strong);
   backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
   border-radius: 28px;
   padding: 26px 22px 22px;
   box-shadow: 0 24px 60px rgba(2, 132, 199, 0.24), 0 8px 24px rgba(15, 23, 42, 0.16);
@@ -1737,9 +1752,9 @@ html[data-theme="dark"] .btn-sheet-danger {
 }
 
 .theme-seg-btn {
-  min-width: 28px;
-  min-height: 30px;
-  padding: 4px 6px;
+  min-width: 34px;
+  min-height: 32px;
+  padding: 5px 9px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -2378,11 +2393,51 @@ html[data-theme="dark"] .btn-mini-rose { background-color: rgba(225, 29, 72, 0.1
 
 .qr-video-box {
   width: 100%;
+  max-width: 220px;
+  max-height: 210px;
   aspect-ratio: 1 / 1;
+  margin: 0 auto;
   border-radius: 16px;
   background-color: #0f172a;
   overflow: hidden;
   position: relative;
+}
+
+.notif-push-banner {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.confirm-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.confirm-actions-row > button {
+  margin-top: 0;
+  flex: 1 1 0;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+#add-member-modal .sheet-panel {
+  max-height: 95dvh;
+}
+
+#add-member-modal .sheet-scroll-body {
+  max-height: 76dvh;
+  padding: 10px 4px 12px;
+  gap: 8px;
 }
 
 .qr-video-box video {
@@ -2515,8 +2570,8 @@ body:has(dialog[open]) .hero-card-aquamorphic .ping-ring {
 }
 
 @keyframes qrHoloGlow {
-  0%, 100% { box-shadow: 0 0 25px rgba(56, 189, 248, 0.3), inset 0 0 15px rgba(14, 165, 233, 0.2); }
-  50% { box-shadow: 0 0 35px rgba(14, 165, 233, 0.5), inset 0 0 22px rgba(56, 189, 248, 0.35); }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
 @keyframes pingHalo {
@@ -2555,14 +2610,25 @@ body:has(dialog[open]) .hero-card-aquamorphic .ping-ring {
 .stat-anim-2 { animation: statBounce 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 280ms both; }
 
 .qr-holo-card {
+  position: relative;
+}
+
+.qr-holo-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 34px rgba(14, 165, 233, 0.48), inset 0 0 20px rgba(56, 189, 248, 0.32);
   animation: qrHoloGlow 3.5s ease-in-out infinite;
+  will-change: opacity;
 }
 
 /* ==================== TOP-LAYER <dialog> ENTRY & EXIT (@starting-style + allow-discrete) ==================== */
 dialog.sp-sheet-dialog {
   opacity: 0;
   transition-property: opacity, display, overlay;
-  transition-duration: 240ms;
+  transition-duration: 260ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
@@ -2573,19 +2639,20 @@ dialog.sp-sheet-dialog[open]:where(:not([data-closing])) {
 
 dialog.sp-sheet-dialog::backdrop {
   background-color: rgba(15, 23, 42, 0);
-  backdrop-filter: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 240ms;
+  transition-property: opacity, background-color, display, overlay;
+  transition-duration: 260ms;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 }
 
 dialog.sp-sheet-dialog[open]:where(:not([data-closing]))::backdrop {
   background-color: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  opacity: 1;
 }
 
 @starting-style {
@@ -2594,6 +2661,7 @@ dialog.sp-sheet-dialog[open]:where(:not([data-closing]))::backdrop {
   }
   dialog.sp-sheet-dialog[open]::backdrop {
     background-color: rgba(15, 23, 42, 0);
+    opacity: 0;
   }
 }
 
@@ -2601,23 +2669,25 @@ dialog.sp-sheet-dialog[open]:where(:not([data-closing]))::backdrop {
   dialog.sp-sheet-dialog .sheet-panel {
     transform: translate3d(0, 36px, 0);
     transition-property: transform;
-    transition-duration: 280ms;
+    transition-duration: 220ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   dialog.sp-sheet-dialog[open]:where(:not([data-closing])) .sheet-panel {
     transform: translate3d(0, 0, 0);
+    transition-duration: 280ms;
   }
 
   dialog.sp-sheet-dialog.sp-center-dialog .celebration-panel {
     transform: scale(0.9) translate3d(0, 12px, 0);
     transition-property: transform;
-    transition-duration: 300ms;
+    transition-duration: 220ms;
     transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   dialog.sp-sheet-dialog.sp-center-dialog[open]:where(:not([data-closing])) .celebration-panel {
     transform: scale(1) translate3d(0, 0, 0);
+    transition-duration: 280ms;
   }
 
   .tab-pane-anim {
@@ -2659,11 +2729,16 @@ dialog.sp-center-dialog[open] .check-draw-path {
   .stat-anim-1,
   .stat-anim-2,
   .qr-holo-card,
+  .qr-holo-card::before,
   .ping-ring,
+  .water-ripple,
   .tab-pane-anim,
   dialog.sp-center-dialog[open] .check-draw-path {
     animation: none !important;
     transform: none !important;
+  }
+  .water-ripple {
+    display: none !important;
   }
   .spring-press,
   .toast-pill,
@@ -2684,9 +2759,9 @@ dialog.sp-center-dialog[open] .check-draw-path {
   </div>
 
   <!-- Floating Top Pill Toast -->
-  <div class="toast-host" aria-live="polite" role="status">
+  <div id="toast-host" class="toast-host" popover="manual" aria-live="polite" role="status">
     <div id="toast-notification" class="toast-pill">
-      <div class="toast-icon-circle" aria-hidden="true">
+      <div id="toast-icon-circle" class="toast-icon-circle is-success" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
       </div>
       <span id="toast-text" class="toast-msg-text">Sẵn sàng điều phối ca trực!</span>
@@ -3107,6 +3182,16 @@ dialog.sp-center-dialog[open] .check-draw-path {
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
+      <div id="notif-push-banner" class="notif-push-banner hidden" style="margin-top:12px;">
+        <div style="min-width:0;flex:1;">
+          <div id="notif-push-title" style="font-size:12.5px;font-weight:700;color:var(--text-primary);">Thông báo đẩy trình duyệt</div>
+          <p id="notif-push-desc" style="margin:2px 0 0;font-size:11px;color:var(--text-muted);line-height:1.4;">Bật thông báo để nhận nhắc ca trực và đơn duyệt mới.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="btnEnablePushNotif" type="button" class="btn-mini btn-mini-sky">Bật thông báo</button>
+          <button id="btnTestPushNotif" type="button" class="btn-mini btn-mini-soft hidden">Gửi thử</button>
+        </div>
+      </div>
       <div id="notification-list" class="sheet-scroll-body"></div>
     </div>
   </dialog>
@@ -3159,7 +3244,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
           <div style="flex:1;min-width:0;">
             <div id="settings-role-kicker" class="font-mono" style="font-size:9.5px;color:#bae6fd;letter-spacing:0.06em;">ĐIỀU PHỐI VIÊN</div>
             <div id="settings-name" style="font-size:14.5px;font-weight:700;color:#ffffff;line-height:1.38;padding-top:2px;overflow-wrap:break-word;">Đỗ Mạnh Cường</div>
-            <div id="settings-submeta" class="font-mono settings-submeta">MSSV: DMC0806 • K13.GDTC</div>
+            <div id="settings-submeta" class="font-mono settings-submeta">ID: DMC0806 • K13.GDTC</div>
           </div>
           <span id="settings-grade-badge" class="settings-grade-badge">0 ca</span>
         </div>
@@ -3432,7 +3517,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </div>
           <h3 id="approve-shift-title" class="sheet-title-h3">Phê duyệt điều động</h3>
-          <span id="approve-header-count" class="mint-count-pill">3 đơn mới</span>
+          <span id="approve-header-count" class="mint-count-pill">0 đơn mới</span>
         </div>
         <button id="approve-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -3440,8 +3525,8 @@ dialog.sp-center-dialog[open] .check-draw-path {
       </div>
 
       <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active">Đổi ca <span id="tab-count-swap">2</span></button>
-        <button id="approve-tab-leave" type="button" class="sheet-seg-btn">Xin vắng / Chi viện <span id="tab-count-leave">1</span></button>
+        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active">Đổi ca <span id="tab-count-swap">0</span></button>
+        <button id="approve-tab-leave" type="button" class="sheet-seg-btn">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
         <button id="approve-tab-shifts" type="button" class="sheet-seg-btn">Ca trực</button>
         <button id="approve-tab-scanner" type="button" class="sheet-seg-btn">Quét QR</button>
       </div>
@@ -3477,7 +3562,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
       </div>
 
       <div id="approve-sheet-footer" class="sheet-footer">
-        <button id="btnApproveAllRequests" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Duyệt tất cả (3 yêu cầu)</button>
+        <button id="btnApproveAllRequests" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Duyệt tất cả (0 yêu cầu)</button>
       </div>
     </div>
   </dialog>
@@ -3749,9 +3834,12 @@ dialog.sp-center-dialog[open] .check-draw-path {
       <h3 id="confirm-delete-title" class="celebration-title">Xóa thành viên?</h3>
       <p id="confirm-delete-desc" class="celebration-desc">Thành viên sẽ bị gỡ khỏi toàn bộ Sheet Ban, đồng thời lưu 1 bản sao dự phòng vào sheet ArchivedMembers.</p>
 
-      <button id="btnConfirmDeleteMember" type="button" class="btn-sheet-danger water-ripple-target spring-press" style="margin-top:0;border-radius:9999px;">
-        <span>Xóa vĩnh viễn khỏi CLB</span>
-      </button>
+      <div class="confirm-actions-row">
+        <button id="btnCancelDeleteMember" type="button" class="btn-sheet-muted water-ripple-target spring-press" style="border-radius:9999px;">Hủy</button>
+        <button id="btnConfirmDeleteMember" type="button" class="btn-sheet-danger water-ripple-target spring-press" style="border-radius:9999px;">
+          <span>Xóa vĩnh viễn</span>
+        </button>
+      </div>
     </div>
   </dialog>
 
@@ -4016,6 +4104,7 @@ function mount(container, ...nodes) {
 let waterRippleBound = false;
 
 function handleDelegatedWaterRipple(e) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const target = e.target && e.target.closest ? e.target.closest('.water-ripple-target') : null;
   if (!target || target.disabled) return;
   const rect = target.getBoundingClientRect();
@@ -4380,7 +4469,7 @@ function normalizeLeave(raw) {
   copy.memberName = String(copy.memberName || copy.memberId);
   copy.timeLabel = String(copy.timeLabel || `Ca ${copy.taskId}`);
   copy.reason = String(copy.reason || '');
-  copy.urgent = Boolean(copy.urgent);
+  copy.urgent = (copy.urgent === true || String(copy.urgent || '').toLowerCase() === 'true');
   copy.status = copy.status || 'pending';
   return copy;
 }
@@ -5001,7 +5090,6 @@ function activateAuthenticatedSession() {
   renderProfileData();
   updatePendingBadges();
   updateNotificationDotOnly();
-  autoEnableBackgroundNotifications();
   restartAdaptivePolling();
   setTimeout(() => {
     if (currentUser && navigator.onLine) syncRealtimeData();
@@ -5302,6 +5390,10 @@ function buildMutationUrl(mut) {
   if (mut.type === 'ADD_MEMBER') return `${GAS_API_URL}?action=addMember&member=${encodeURIComponent(JSON.stringify(p))}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'DELETE_MEMBER') return `${GAS_API_URL}?action=deleteMember&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'UPDATE_PASSWORD') return `${GAS_API_URL}?action=updatePassword&memberId=${encodeURIComponent(p.memberId || '')}&oldPasswordHash=${encodeURIComponent(p.oldPasswordHash || '')}&newPasswordHash=${encodeURIComponent(p.newPasswordHash || '')}`;
+  if (mut.type === 'CREATE_SWAP') return `${GAS_API_URL}?action=createSwap&swap=${encodeURIComponent(JSON.stringify(p))}`;
+  if (mut.type === 'CREATE_LEAVE') return `${GAS_API_URL}?action=createLeave&leave=${encodeURIComponent(JSON.stringify(p))}`;
+  if (mut.type === 'RESOLVE_SWAP') return `${GAS_API_URL}?action=resolveSwap&swapId=${encodeURIComponent(p.id || '')}&status=${encodeURIComponent(p.status || 'approved')}&resolvedBy=${encodeURIComponent(p.resolvedBy || '')}`;
+  if (mut.type === 'RESOLVE_LEAVE') return `${GAS_API_URL}?action=resolveLeave&leaveId=${encodeURIComponent(p.id || '')}&status=${encodeURIComponent(p.status || 'approved')}&resolvedBy=${encodeURIComponent(p.resolvedBy || '')}`;
   return null;
 }
 
@@ -5467,28 +5559,27 @@ async function syncRealtimeData() {
       if (Array.isArray(data.swaps) && data.swaps.length > 0) {
         const serverSwaps = data.swaps.map(normalizeSwap).filter(Boolean);
         const serverIds = new Set(serverSwaps.map(s => s.id));
+        const activeServerSwaps = serverSwaps.filter(s => s.status !== 'cancelled');
         const preservedLocal = (currentSwaps || []).filter(s => s && s.id && !serverIds.has(s.id));
-        currentSwaps = [...serverSwaps, ...preservedLocal];
+        currentSwaps = [...activeServerSwaps, ...preservedLocal];
       }
       if (Array.isArray(data.leaves) && data.leaves.length > 0) {
         const serverLeaves = data.leaves.map(normalizeLeave).filter(Boolean);
         const serverIds = new Set(serverLeaves.map(l => l.id));
+        const activeServerLeaves = serverLeaves.filter(l => l.status !== 'cancelled');
         const preservedLocal = (currentLeaves || []).filter(l => l && l.id && !serverIds.has(l.id));
-        currentLeaves = [...serverLeaves, ...preservedLocal];
+        currentLeaves = [...activeServerLeaves, ...preservedLocal];
       }
 
       saveLocalState();
       renderProfileData();
       updatePendingBadges();
-      updateNotificationDotOnly();
+      syncNotificationsUI();
       if (document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) {
         renderDispatchHub();
       }
       if (document.getElementById('members-modal')?.open) {
         renderMembersModalList();
-      }
-      if (document.getElementById('notification-modal')?.open) {
-        renderNotificationsModalList();
       }
     } catch (err) {
       // Stay resilient offline
@@ -6050,7 +6141,7 @@ function handleQrCheckinAction(taskId, memberId) {
     renderDispatchHub();
     renderScannerCheckedInList();
     renderMembersModalList();
-    renderNotificationsModalList();
+    syncNotificationsUI();
     safeSetValue('iptManualCheckinId', '');
     triggerHaptic('success');
     showToast(`Điểm danh QR thành công: ${targetMember.hoTen} (${canonicalId})`);
@@ -6060,19 +6151,61 @@ function handleQrCheckinAction(taskId, memberId) {
 }
 
 // === notifications.js ===
-// SportPass V8.6 — Interactive Role-Aware Notifications, Unread Indicator & Haptics
+// SportPass V8.9 — Top-Layer Popover Toasts, Push Notifications, Unread Indicator & Haptics
 
 let toastHideTimer = null;
+let toastPopoverTimer = null;
 
-function showToast(message) {
+function classifyToastType(message, explicitType = 'auto') {
+  if (explicitType && explicitType !== 'auto') return explicitType;
+  const text = String(message || '');
+  if (/lỗi|chưa chính xác|chưa khớp|không thể|thất bại|vui lòng|cần tối thiểu|đã tồn tại|đã được dùng|không tìm thấy|chỉ quản trị viên|chỉ admin|bắt buộc|hết hạn|không hợp lệ|bị chặn/i.test(text)) {
+    return 'error';
+  }
+  if (/cảnh báo|trùng|chờ duyệt|được bảo vệ|trước đó|cần cài/i.test(text)) {
+    return 'warning';
+  }
+  if (/chưa có|tạm nghỉ|đang bận/i.test(text)) {
+    return 'info';
+  }
+  return 'success';
+}
+
+function showToast(message, type = 'auto') {
+  const host = document.getElementById('toast-host');
   const toast = document.getElementById('toast-notification');
   const toastText = document.getElementById('toast-text');
+  const iconCircle = document.getElementById('toast-icon-circle');
   if (!toast) return;
+
+  const resolvedType = classifyToastType(message, type);
+  if (iconCircle) {
+    iconCircle.className = `toast-icon-circle is-${resolvedType}`;
+    const iconName = (resolvedType === 'error' || resolvedType === 'warning') ? 'alert' : (resolvedType === 'info' ? 'zap' : 'check');
+    iconCircle.replaceChildren(spIconNode(iconName, 14));
+  }
   if (message && toastText) toastText.textContent = String(message);
-  toast.classList.add('active');
+
   if (toastHideTimer) clearTimeout(toastHideTimer);
+  if (toastPopoverTimer) clearTimeout(toastPopoverTimer);
+
+  if (host && typeof host.showPopover === 'function') {
+    try {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.showPopover();
+    } catch (e) {}
+  }
+
+  requestAnimationFrame(() => toast.classList.add('active'));
   toastHideTimer = setTimeout(() => {
     toast.classList.remove('active');
+    toastPopoverTimer = setTimeout(() => {
+      if (!toast.classList.contains('active') && host && typeof host.hidePopover === 'function') {
+        try {
+          if (host.matches(':popover-open')) host.hidePopover();
+        } catch (e) {}
+      }
+    }, 260);
   }, 3000);
 }
 
@@ -6085,13 +6218,135 @@ function triggerHaptic(type = 'light') {
   } catch (e) {}
 }
 
+function registerPeriodicTaskSync(reg) {
+  if (!reg) return;
+  if ('sync' in reg) reg.sync.register('check-tasks').catch(() => {});
+  if ('periodicSync' in reg && typeof reg.periodicSync.register === 'function') {
+    reg.periodicSync.register('check-tasks-periodic', { minInterval: 12 * 60 * 60 * 1000 }).catch(() => {});
+  }
+}
+
 function autoEnableBackgroundNotifications() {
   if (navigator && navigator.serviceWorker && window.location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
-      if ('sync' in reg) reg.sync.register('check-tasks').catch(() => {});
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        registerPeriodicTaskSync(reg);
+      }
     }).catch(() => {});
   }
+}
+
+function renderPushPermissionBanner() {
+  const banner = document.getElementById('notif-push-banner');
+  const titleEl = document.getElementById('notif-push-title');
+  const descEl = document.getElementById('notif-push-desc');
+  const btnEnable = document.getElementById('btnEnablePushNotif');
+  const btnTest = document.getElementById('btnTestPushNotif');
+  if (!banner || !titleEl || !descEl || !btnEnable || !btnTest) return;
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !window.MSStream;
+  const isStandalone = (window.navigator && window.navigator.standalone === true) ||
+    Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  if (typeof Notification === 'undefined') {
+    if (isIOS && !isStandalone) {
+      banner.classList.remove('hidden');
+      titleEl.textContent = 'Cài PWA để nhận thông báo iOS';
+      descEl.textContent = 'Mở Chia sẻ → Thêm vào MH chính để Safari hỗ trợ thông báo đẩy.';
+      btnEnable.classList.add('hidden');
+      btnTest.classList.add('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+    return;
+  }
+
+  banner.classList.remove('hidden');
+  if (Notification.permission === 'granted') {
+    titleEl.textContent = 'Thông báo trình duyệt đang bật';
+    descEl.textContent = 'Nhận nhắc nhở ca trực mới và đơn điều động.';
+    btnEnable.classList.add('hidden');
+    btnTest.classList.remove('hidden');
+  } else if (Notification.permission === 'denied') {
+    titleEl.textContent = 'Thông báo đang bị chặn';
+    descEl.textContent = 'Hãy cấp lại quyền Thông báo trong cài đặt trình duyệt cho trang này.';
+    btnEnable.classList.add('hidden');
+    btnTest.classList.add('hidden');
+  } else {
+    titleEl.textContent = 'Bật thông báo đẩy';
+    descEl.textContent = 'Nhận cảnh báo khi có ca trực mới hoặc đơn đổi ca.';
+    btnEnable.classList.remove('hidden');
+    btnTest.classList.add('hidden');
+  }
+}
+
+async function requestBrowserNotificationPermission() {
+  if (typeof Notification === 'undefined') {
+    showToast('Trình duyệt hiện tại chưa hỗ trợ Web Notification.', 'warning');
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    renderPushPermissionBanner();
+    if (perm === 'granted') {
+      if (navigator.serviceWorker && window.location.protocol !== 'file:') {
+        navigator.serviceWorker.ready.then(registerPeriodicTaskSync).catch(() => {});
+      }
+      showToast('Đã bật thông báo đẩy trình duyệt thành công!', 'success');
+    } else if (perm === 'denied') {
+      showToast('Quyền thông báo đã bị từ chối trong trình duyệt.', 'warning');
+    }
+  } catch (e) {
+    showToast('Không thể yêu cầu quyền thông báo.', 'error');
+  }
+}
+
+async function sendTestBrowserNotification() {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+    showToast('Vui lòng bật quyền thông báo trước khi gửi thử.', 'warning');
+    return;
+  }
+  const title = 'SportPass • CLB Thể Thao UHD';
+  const opts = {
+    body: 'Thông báo đẩy đang hoạt động ổn định trên thiết bị này.',
+    icon: './icon.svg',
+    badge: './icon.svg',
+    tag: 'sportpass-test-notif'
+  };
+  try {
+    if (navigator.serviceWorker && window.location.protocol !== 'file:') {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, opts);
+        showToast('Đã gửi thông báo thử nghiệm.', 'success');
+        return;
+      }
+    }
+    new Notification(title, opts);
+    showToast('Đã gửi thông báo thử nghiệm.', 'success');
+  } catch (e) {
+    showToast('Không thể hiển thị thông báo trên thiết bị này.', 'error');
+  }
+}
+
+function computeUnreadNotifSignature() {
+  const uid = currentUser ? currentUser.id : '';
+  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
+  const tasks = deduplicateTasks(currentTasks || []);
+  const taskDigest = tasks.map((t) => {
+    const mine = Boolean(uid && ([...(t.joinedMembers || []), ...(t.assignedMembers || [])].includes(uid)));
+    const checked = Boolean(uid && Array.isArray(t.checkedInMembers) && t.checkedInMembers.includes(uid));
+    return `${t.id}:${mine ? 1 : 0}:${checked ? 1 : 0}:${(t.checkedInMembers || []).length}`;
+  }).join(';');
+  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
+  const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
+  return [
+    taskDigest || 'NONE',
+    isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
+    (currentSwaps || []).filter(s => s.fromId === uid).map(s => `${s.id}:${s.status}`).join(','),
+    (currentLeaves || []).filter(l => l.memberId === uid).map(l => `${l.id}:${l.status}`).join(',')
+  ].join('|');
 }
 
 function markNotificationsRead() {
@@ -6105,20 +6360,18 @@ function markNotificationsRead() {
 
 function updateNotificationDotOnly() {
   const uid = currentUser ? currentUser.id : '';
-  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
-  const nextShift = deduplicateTasks(currentTasks || [])[0];
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
-  const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
-  unreadNotifSignature = [
-    nextShift ? nextShift.id : 'NONE',
-    isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
-    (currentSwaps || []).filter(s => s.fromId === uid).map(s => s.status).join(','),
-    (currentLeaves || []).filter(l => l.memberId === uid).map(l => l.status).join(',')
-  ].join('|');
+  unreadNotifSignature = computeUnreadNotifSignature();
   let readSig = '';
   try { readSig = localStorage.getItem('CLB_READ_NOTIF_SIG_' + (uid || 'GUEST')) || ''; } catch (e) {}
   const dot = document.getElementById('notification-dot');
   if (dot) dot.classList.toggle('hidden', !unreadNotifSignature || unreadNotifSignature === readSig);
+}
+
+function syncNotificationsUI() {
+  updateNotificationDotOnly();
+  if (document.getElementById('notification-modal')?.open) {
+    renderNotificationsModalList();
+  }
 }
 
 function renderNotificationsModalList() {
@@ -6209,17 +6462,7 @@ function renderNotificationsModalList() {
     }
   });
 
-  unreadNotifSignature = [
-    nextShift ? nextShift.id : 'NONE',
-    isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
-    (currentSwaps || []).filter(s => s.fromId === uid).map(s => s.status).join(','),
-    (currentLeaves || []).filter(l => l.memberId === uid).map(l => l.status).join(',')
-  ].join('|');
-
-  let readSig = '';
-  try { readSig = localStorage.getItem('CLB_READ_NOTIF_SIG_' + (uid || 'GUEST')) || ''; } catch (e) {}
-  const dot = document.getElementById('notification-dot');
-  if (dot) dot.classList.toggle('hidden', !unreadNotifSignature || unreadNotifSignature === readSig);
+  updateNotificationDotOnly();
 
   if (!listEl) return;
   const nodes = items.map(it =>
@@ -6311,9 +6554,9 @@ function setColorScheme(mode = 'system', animate = true) {
   };
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (animate && document.startViewTransition && !reduce) {
+  if (animate && typeof document.startViewTransition === 'function' && !reduce) {
     try {
-      document.startViewTransition({ update: apply, types: ['theme'] });
+      document.startViewTransition(() => apply());
       return;
     } catch (e) {}
   }
@@ -6469,6 +6712,7 @@ function openSuccessCelebration({ kicker, title, descNodes }) {
 
 function closeAllModals() {
   editingTaskId = null;
+  pendingDeleteMemberId = null;
   if (celebrationTimer) {
     clearInterval(celebrationTimer);
     celebrationTimer = null;
@@ -6498,28 +6742,22 @@ function initModalLifecycle() {
       closeSheetDialog(dlg.id);
     });
 
-    let pointerDownOnBackdrop = false;
-    dlg.addEventListener('pointerdown', (ev) => {
-      pointerDownOnBackdrop = (ev.target === dlg);
-    });
-    dlg.addEventListener('click', (ev) => {
-      if (ev.target === dlg && (ev.detail === 0 || pointerDownOnBackdrop)) {
-        closeSheetDialog(dlg.id);
-      }
-      pointerDownOnBackdrop = false;
-    });
-
     if (!supportsClosedBy) {
-      let pressedOutside = false;
+      let pointerDownOnBackdrop = false;
       const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
       const isOutside = (e) => {
         if (!panel) return e.target === dlg;
         const r = panel.getBoundingClientRect();
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
-      dlg.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+      dlg.addEventListener('pointerdown', (e) => {
+        pointerDownOnBackdrop = (e.target === dlg || isOutside(e));
+      });
       dlg.addEventListener('pointerup', (e) => {
-        if (pressedOutside && isOutside(e)) closeSheetDialog(dlg.id);
+        if (pointerDownOnBackdrop && (e.target === dlg || isOutside(e))) {
+          closeSheetDialog(dlg.id);
+        }
+        pointerDownOnBackdrop = false;
       });
     }
   });
@@ -7053,6 +7291,7 @@ function closeSettingsModal() {
 }
 
 function openNotificationModal() {
+  if (typeof renderPushPermissionBanner === 'function') renderPushPermissionBanner();
   renderNotificationsModalList();
   markNotificationsRead();
   openSheetDialog('notification-modal');
@@ -7255,6 +7494,8 @@ function openAddMemberModal() {
   safeSetValue('add-password', '123456');
   populateSelectOptions('add-department', ALL_DEPARTMENTS, 'Ban Nhân Sự');
   populateSelectOptions('add-role', STANDARD_ROLES, 'Thành viên');
+  const addDlg = document.getElementById('add-member-modal');
+  if (addDlg) addDlg.classList.toggle('sp-nested-dialog', Boolean(document.getElementById('members-modal')?.open));
   openSheetDialog('add-member-modal');
 }
 
@@ -7361,6 +7602,8 @@ function openConfirmDeleteMemberModal(memberId) {
       '? Dữ liệu sẽ được lưu dự phòng vào ArchivedMembers.'
     ]);
   }
+  const delDlg = document.getElementById('confirm-delete-modal');
+  if (delDlg) delDlg.classList.toggle('sp-nested-dialog', Boolean(document.getElementById('members-modal')?.open));
   openSheetDialog('confirm-delete-modal');
 }
 
@@ -7576,7 +7819,7 @@ function populateTaskLeaderSelector(preferredId) {
   const fallbackId = currentUser ? currentUser.id : candidates[0].id;
   selectedShiftLeaderId = candidates.some(m => m.id === preferredId) ? preferredId : fallbackId;
   if (sel) {
-    mount(sel, candidates.map(m => el('option', { value: m.id, selected: m.id === selectedShiftLeaderId }, `${m.hoTen} (${getDisplayStudentCode(m)})`)));
+    mount(sel, candidates.map(m => el('option', { value: m.id, selected: m.id === selectedShiftLeaderId }, `${m.hoTen} (${getDisplayStudentCode(m) || m.id})`)));
     sel.value = selectedShiftLeaderId;
   }
   updateSelectedLeaderCard();
@@ -7603,7 +7846,7 @@ function setTaskCategoryUI(category) {
   if (bAct) bAct.classList.toggle('active', cat === 'activity');
 }
 
-function openCreateShiftModal(taskId = null) {
+function openCreateShiftModal(taskId = null, skipOpen = false) {
   if (!currentUser || !currentUser.isAdmin) {
     showToast('Chỉ Admin mới có quyền tạo hoặc chỉnh sửa ca trực.');
     return;
@@ -7647,7 +7890,7 @@ function openCreateShiftModal(taskId = null) {
 
   const preferredLeader = (existing && existing.leaderId) ? existing.leaderId : (currentUser ? currentUser.id : 'DMC0806');
   populateTaskLeaderSelector(preferredLeader);
-  openSheetDialog('create-shift-modal');
+  if (!skipOpen) openSheetDialog('create-shift-modal');
 }
 
 function closeCreateShiftModal() {
@@ -7726,7 +7969,7 @@ async function submitCreateShiftAction() {
   saveLocalState();
   syncTaskToBackend(savedTask);
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeCreateShiftModal();
 
   openSuccessCelebration({
@@ -7898,7 +8141,7 @@ function renderDispatchHub() {
     if (isAdmin) {
       actions.push(
         el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => runSmartRotationForTask(t.id) }, 'Xoay tua'),
-        el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('approve-shift-modal', 'create-shift-modal', () => openCreateShiftModal(t.id)) }, 'Sửa'),
+        el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('approve-shift-modal', 'create-shift-modal', () => openCreateShiftModal(t.id, true)) }, 'Sửa'),
         el('button', { type: 'button', className: 'btn-mini btn-mini-rose', onClick: () => deleteShiftDirect(t.id) }, 'Xóa')
       );
     }
@@ -7997,10 +8240,15 @@ function resolveSwapAction(swapId, isApproved) {
   if (!swap) return;
   if (isApproved) applySwapApproval(swap);
   else swap.status = 'rejected';
+  dispatchBackendMutation('RESOLVE_SWAP', {
+    id: swap.id,
+    status: isApproved ? 'approved' : 'rejected',
+    resolvedBy: currentUser.id
+  });
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt đổi ca cho ${swap.fromName}.` : `Đã từ chối đơn của ${swap.fromName}.`);
 }
 
@@ -8010,10 +8258,15 @@ function resolveLeaveAction(leaveId, isApproved) {
   if (!leave) return;
   if (isApproved) applyLeaveApproval(leave);
   else leave.status = 'rejected';
+  dispatchBackendMutation('RESOLVE_LEAVE', {
+    id: leave.id,
+    status: isApproved ? 'approved' : 'rejected',
+    resolvedBy: currentUser.id
+  });
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt yêu cầu của ${leave.memberName}.` : 'Đã từ chối yêu cầu.');
 }
 
@@ -8024,13 +8277,19 @@ async function approveAllPendingRequests() {
   const count = pendingSwaps.length + pendingLeaves.length;
   if (count === 0) return;
 
-  pendingSwaps.forEach(s => applySwapApproval(s));
-  pendingLeaves.forEach(l => applyLeaveApproval(l));
+  pendingSwaps.forEach((s) => {
+    applySwapApproval(s);
+    dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
+  });
+  pendingLeaves.forEach((l) => {
+    applyLeaveApproval(l);
+    dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
+  });
 
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeApproveShiftModal();
 
   openSuccessCelebration({
@@ -8066,7 +8325,7 @@ function handleClaimTask(taskId, asWaitlist = false) {
     task.waitlist.push(uid);
     saveLocalState();
     renderDispatchHub();
-    renderNotificationsModalList();
+    syncNotificationsUI();
     dispatchBackendMutation('CLAIM_TASK', { taskId, memberId: uid, waitlist: true });
     showToast(`Đã đăng ký dự bị ca: ${task.title}`);
     return;
@@ -8082,7 +8341,7 @@ function handleClaimTask(taskId, asWaitlist = false) {
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   dispatchBackendMutation('CLAIM_TASK', { taskId, memberId: uid, waitlist: false });
   showToast(`Đã đăng ký ca: ${task.title}`);
 }
@@ -8105,7 +8364,7 @@ function deleteShiftDirect(taskId) {
   saveLocalState();
   renderProfileData();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   dispatchBackendMutation('DELETE_TASK', { taskId });
   showToast('Đã xóa ca trực thành công.');
 }
@@ -8115,11 +8374,18 @@ function populateScanTaskSelector() {
   if (!sel) return;
   const preferred = currentScanTargetTaskId || sel.value;
   const activeTasks = deduplicateTasks(currentTasks || []);
+  if (activeTasks.length === 0) {
+    currentScanTargetTaskId = '';
+    mount(sel, el('option', { value: '', disabled: true, selected: true }, 'Chưa có ca trực nào — tạo ca trước khi quét'));
+    return;
+  }
   const opts = activeTasks.map(t => el('option', { value: t.id }, `${t.id} — ${t.title}`));
   mount(sel, opts);
   if (preferred && activeTasks.some(t => t.id === preferred)) {
     sel.value = preferred;
+    currentScanTargetTaskId = preferred;
   } else if (sel.options.length > 0) {
+    sel.value = sel.options[0].value;
     currentScanTargetTaskId = sel.options[0].value;
   }
 }
@@ -8160,9 +8426,14 @@ function cancelMemberRequest(kind, reqId) {
   } else {
     currentLeaves = (currentLeaves || []).filter(l => !(l.id === reqId && l.memberId === currentUser.id && l.status === 'pending'));
   }
+  dispatchBackendMutation(kind === 'swap' ? 'RESOLVE_SWAP' : 'RESOLVE_LEAVE', {
+    id: reqId,
+    status: 'cancelled',
+    resolvedBy: currentUser.id
+  });
   saveLocalState();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   showToast('Đã hủy yêu cầu chờ duyệt.');
 }
 
@@ -8309,9 +8580,10 @@ async function submitMemberSwapRequest() {
   const task = (currentTasks || []).find(t => t.id === taskId);
   const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
 
-  currentSwaps.unshift({
+  const swapObj = {
     id: 'SWAP_' + Date.now(),
     taskId,
+    taskTitle: task ? task.title : taskId,
     fromId: currentUser.id,
     fromName: currentUser.hoTen,
     fromClass: currentUser.lop,
@@ -8320,13 +8592,16 @@ async function submitMemberSwapRequest() {
     currentShift: task ? `${task.location} (${task.time})` : taskId,
     reason,
     type: target ? 'swap' : 'transfer',
-    status: 'pending'
-  });
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  };
+  currentSwaps.unshift(swapObj);
 
   safeSetValue('iptMissionReason', '');
+  dispatchBackendMutation('CREATE_SWAP', swapObj);
   saveLocalState();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeTaskMissionModal();
   showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
 }
@@ -8341,21 +8616,26 @@ async function submitMemberLeaveRequest() {
   const task = (currentTasks || []).find(t => t.id === taskId);
   const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
 
-  currentLeaves.unshift({
+  const leaveObj = {
     id: 'LEAVE_' + Date.now(),
     taskId,
+    taskTitle: task ? task.title : taskId,
     memberId: currentUser.id,
     memberName: currentUser.hoTen,
+    dept: currentUser.boMon || '',
     timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
     reason,
     urgent: false,
-    status: 'pending'
-  });
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  };
+  currentLeaves.unshift(leaveObj);
 
   safeSetValue('iptMissionReason', '');
+  dispatchBackendMutation('CREATE_LEAVE', leaveObj);
   saveLocalState();
   renderDispatchHub();
-  renderNotificationsModalList();
+  syncNotificationsUI();
   await closeTaskMissionModal();
   showToast('Đã gửi đơn xin rút ca chờ duyệt!');
 }
@@ -8426,6 +8706,15 @@ function bindUiListeners() {
     const node = document.getElementById(id);
     if (node) node.addEventListener(ev, fn);
   };
+  const bindFormSubmit = (formId, handler) => {
+    on(formId, 'submit', handler);
+    on(formId, 'keydown', (e) => {
+      if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        handler(e);
+      }
+    });
+  };
 
   // Login Gateway & Registration
   on('login-form', 'submit', handleLoginSubmit);
@@ -8434,7 +8723,7 @@ function bindUiListeners() {
   on('register-modal-close', 'click', closeRegisterModal);
   on('reg-fullname', 'input', updateRegisterPreviewId);
   on('reg-dob', 'input', updateRegisterPreviewId);
-  on('register-form', 'submit', submitSelfRegisterAction);
+  bindFormSubmit('register-form', submitSelfRegisterAction);
   on('btnSubmitRegister', 'click', submitSelfRegisterAction);
 
   // Header Controls
@@ -8491,29 +8780,32 @@ function bindUiListeners() {
   on('add-fullname', 'input', updateAddMemberAutoId);
   on('add-dob', 'input', updateAddMemberAutoId);
   on('add-memberId', 'input', () => { isAddMemberIdManual = true; });
-  on('add-member-form', 'submit', submitAddMemberAction);
+  bindFormSubmit('add-member-form', submitAddMemberAction);
   on('btnSubmitAddMember', 'click', submitAddMemberAction);
   on('confirm-delete-close', 'click', closeConfirmDeleteMemberModal);
+  on('btnCancelDeleteMember', 'click', closeConfirmDeleteMemberModal);
   on('btnConfirmDeleteMember', 'click', confirmDeleteMemberAction);
 
   // Edit Profile Modal
   on('edit-profile-trigger', 'click', () => openEditProfileModal());
   on('edit-modal-close', 'click', closeEditProfileModal);
+  bindFormSubmit('profile-form', saveEditProfileAction);
   on('edit-modal-save', 'click', saveEditProfileAction);
 
   // Notifications & Slim Settings Modals
   on('notification-modal-close', 'click', closeNotificationModal);
+  on('btnEnablePushNotif', 'click', requestBrowserNotificationPermission);
+  on('btnTestPushNotif', 'click', sendTestBrowserNotification);
   on('settings-modal-close', 'click', closeSettingsModal);
   on('theme-btn-light', 'click', (e) => { e.stopPropagation(); setColorScheme('light', true); });
   on('theme-btn-dark', 'click', (e) => { e.stopPropagation(); setColorScheme('dark', true); });
   on('theme-btn-system', 'click', (e) => { e.stopPropagation(); setColorScheme('system', true); });
-  on('theme-toggle-row', 'click', cycleThemeMode);
   on('security-password-row', 'click', openChangePasswordModal);
   on('logout-btn', 'click', executeLogoutAction);
 
   // Change Password Modal
   on('password-modal-close', 'click', closeChangePasswordModal);
-  on('password-form', 'submit', submitChangePassword);
+  bindFormSubmit('password-form', submitChangePassword);
   on('btnSavePassword', 'click', submitChangePassword);
 
   // Create Shift Modal

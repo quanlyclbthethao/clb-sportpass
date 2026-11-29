@@ -126,6 +126,7 @@ function openSuccessCelebration({ kicker, title, descNodes }) {
 
 function closeAllModals() {
   editingTaskId = null;
+  pendingDeleteMemberId = null;
   if (celebrationTimer) {
     clearInterval(celebrationTimer);
     celebrationTimer = null;
@@ -155,28 +156,22 @@ function initModalLifecycle() {
       closeSheetDialog(dlg.id);
     });
 
-    let pointerDownOnBackdrop = false;
-    dlg.addEventListener('pointerdown', (ev) => {
-      pointerDownOnBackdrop = (ev.target === dlg);
-    });
-    dlg.addEventListener('click', (ev) => {
-      if (ev.target === dlg && (ev.detail === 0 || pointerDownOnBackdrop)) {
-        closeSheetDialog(dlg.id);
-      }
-      pointerDownOnBackdrop = false;
-    });
-
     if (!supportsClosedBy) {
-      let pressedOutside = false;
+      let pointerDownOnBackdrop = false;
       const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
       const isOutside = (e) => {
         if (!panel) return e.target === dlg;
         const r = panel.getBoundingClientRect();
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
-      dlg.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+      dlg.addEventListener('pointerdown', (e) => {
+        pointerDownOnBackdrop = (e.target === dlg || isOutside(e));
+      });
       dlg.addEventListener('pointerup', (e) => {
-        if (pressedOutside && isOutside(e)) closeSheetDialog(dlg.id);
+        if (pointerDownOnBackdrop && (e.target === dlg || isOutside(e))) {
+          closeSheetDialog(dlg.id);
+        }
+        pointerDownOnBackdrop = false;
       });
     }
   });
