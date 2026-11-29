@@ -3,3 +3,5 @@
 temp_profile_*/
 .stitch/
 archive_legacy/
+
+.gas-clasp/
