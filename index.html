@@ -2827,8 +2827,8 @@ return;
 if (navigator.onLine) {
 setLoginButtonLoading(true);
 const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-const remoteIdent = (/^(?:\+?84[\d\s.\-]{8,}|0[\d\s.\-]{8,})$/.test(ident)) ? normalizePhoneVN(ident) : ident;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+const remoteIdent = (/^(?:\+?84[\d\s.\-]{8,}|0[\d\s.\-]{8,}|\d{9})$/.test(ident)) ? normalizePhoneVN(ident) : ident;
 let networkFailed = false;
 try {
 const res = await fetch(

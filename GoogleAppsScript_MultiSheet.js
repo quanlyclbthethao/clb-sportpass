@@ -289,7 +289,7 @@ function handleRequest(e) {
       if (!suppliedHash) {
         return createJsonResponse({ success: false, code: 'PASSWORD_REQUIRED', message: 'Vui lòng nhập mật khẩu.' });
       }
-      var allMembers = getAllMembersFromDepartments(ss);
+      var allMembers = (getOrBuildSyncSnapshot_(ss).membersList || []);
       var foundMember = null;
       var hasLetters = /[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]/.test(rawIdent);
       var cleanIdentPhone = !hasLetters ? cleanPhone(rawIdent) : '';
@@ -380,12 +380,47 @@ function handleRequest(e) {
   return createJsonResponse(responseData);
 }
 
-function buildSyncResponse_(ss, actorMemberId) {
+function cachePutChunked_(cache, key, str, ttlSec) {
+  if (!str) return;
+  var CHUNK = 80000;
+  var n = Math.ceil(str.length / CHUNK);
+  if (n <= 0 || n > 10) return;
+  var payload = {};
+  payload[key + '__N'] = String(n);
+  for (var i = 0; i < n; i++) {
+    payload[key + '__' + i] = str.substring(i * CHUNK, (i + 1) * CHUNK);
+  }
+  cache.putAll(payload, ttlSec);
+}
+
+function cacheGetChunked_(cache, key) {
+  var probeKeys = [key + '__N', key + '__0', key + '__1', key + '__2', key + '__3'];
+  var map = cache.getAll(probeKeys);
+  var countRaw = map[key + '__N'];
+  if (!countRaw) return null;
+  var n = parseInt(countRaw, 10);
+  if (!n || n <= 0 || n > 10) return null;
+  if (n > 4) {
+    var extraKeys = [];
+    for (var j = 4; j < n; j++) extraKeys.push(key + '__' + j);
+    var extraMap = cache.getAll(extraKeys);
+    for (var k in extraMap) map[k] = extraMap[k];
+  }
+  var parts = [];
+  for (var i = 0; i < n; i++) {
+    var chunk = map[key + '__' + i];
+    if (typeof chunk !== 'string') return null;
+    parts.push(chunk);
+  }
+  return parts.join('');
+}
+
+function getOrBuildSyncSnapshot_(ss) {
   var cache = CacheService.getScriptCache();
   var cacheKey = getSyncCacheKey_();
   var snapshot = null;
   try {
-    var cachedStr = cache.get(cacheKey);
+    var cachedStr = cacheGetChunked_(cache, cacheKey);
     if (cachedStr) snapshot = JSON.parse(cachedStr);
   } catch (e) {}
 
@@ -406,10 +441,14 @@ function buildSyncResponse_(ss, actorMemberId) {
       deletedMemberIds: tombstones.memberIds
     };
     try {
-      var serialized = JSON.stringify(snapshot);
-      if (serialized.length < 95000) cache.put(cacheKey, serialized, 20);
+      cachePutChunked_(cache, cacheKey, JSON.stringify(snapshot), 20);
     } catch (e) {}
   }
+  return snapshot;
+}
+
+function buildSyncResponse_(ss, actorMemberId) {
+  var snapshot = getOrBuildSyncSnapshot_(ss);
 
   var currentMember = null;
   var mList = snapshot.membersList || [];
