@@ -1,17 +1,17 @@
 /**
- * CLB Thể Thao PWA Service Worker (v8.9.0-varsity)
+ * CLB Thể Thao PWA Service Worker (v9.0.0-varsity)
  * Trường Đại học Hải Dương (UHD) - SportPass PWA
  * Hỗ trợ: Push Notifications, Offline Caching, Background Sync, Auto Cache Cleanup
  */
 
-const CACHE_VERSION = 'clb-sportpass-v8.9.0-varsity';
+const CACHE_VERSION = 'clb-sportpass-v9.0.0-varsity';
 const META_CACHE = 'clb-sportpass-meta';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap',
+  'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
   'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'
 ];
@@ -20,7 +20,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch(() => {});
+      return Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)));
     })
   );
 });
@@ -139,7 +139,10 @@ async function checkNewTasksBackground() {
     const res = await fetch('https://script.google.com/macros/s/AKfycbwyVjhtQAk_6zr0crOKjJOje40z8Pcnl1dTdmDbW0E9DH5DD12jW3dtoq8zLSSth9Qw/exec?action=syncAll');
     const data = await res.json();
     if (data && data.success && Array.isArray(data.tasks) && data.tasks.length > 0) {
-      const latest = data.tasks[0];
+      const latest = data.tasks.slice().reverse().find((t) => {
+        const tid = String((t && t.id) || '');
+        return tid && !/^TASK_(TEST|ROTATION)_/i.test(tid);
+      }) || data.tasks[data.tasks.length - 1];
       const latestId = String(latest && latest.id ? latest.id : '');
       if (!latestId) return;
       const metaCache = await caches.open(META_CACHE);

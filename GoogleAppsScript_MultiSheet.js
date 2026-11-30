@@ -44,7 +44,7 @@ var DEPARTMENT_SHEETS = [
   'Ban Truyền Thông'
 ];
 
-var APP_SHEETS = ['Tasks', 'Swaps', 'Leaves', 'AdminRoles', 'DeletedTombstones', 'AuthCredentials', 'ArchivedMembers'];
+var APP_SHEETS = ['Tasks', 'Swaps', 'Leaves', 'AdminRoles', 'DeletedTombstones', 'AuthCredentials', 'ArchivedMembers', 'AuditLogs'];
 var DEFAULT_PASS_HASH_HEX = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92';
 
 function sha256HexServer(str) {
@@ -1534,34 +1534,34 @@ function handleRequest(e) {
     }
     // 3. ĐĂNG KÝ CA TRỰC (claimTask)
     else if (action === 'claimTask') {
-      var taskId = params.taskId;
-      var memberId = params.memberId;
-      var waitlist = params.waitlist === 'true' || params.waitlist === true;
-      responseData = handleClaimTask(ss, taskId, memberId, waitlist);
+      responseData = withScriptLock_(function() {
+        return handleClaimTask(ss, params.taskId, params.memberId, params.waitlist === 'true' || params.waitlist === true);
+      });
     }
     // 4. XIN RÚT CA (withdrawTask)
     else if (action === 'withdrawTask') {
-      var taskId = params.taskId;
-      var memberId = params.memberId;
-      var reason = params.reason || '';
-      responseData = handleWithdrawTask(ss, taskId, memberId, reason);
+      responseData = withScriptLock_(function() {
+        return handleWithdrawTask(ss, params.taskId, params.memberId, params.reason || '');
+      });
     }
     // 5. ĐIỂM DANH HIỆN TRƯỜNG BẰNG QR (checkinMember)
     else if (action === 'checkinMember') {
-      var taskId = params.taskId;
-      var memberId = params.memberId;
-      var adminId = params.adminId;
-      responseData = handleCheckinMember(ss, taskId, memberId, adminId);
+      responseData = withScriptLock_(function() {
+        return handleCheckinMember(ss, params.taskId, params.memberId, params.adminId);
+      });
     }
     // 6. TẠO CA TRỰC MỚI (createTask)
     else if (action === 'createTask') {
       var taskObj = params.task ? parseJsonSafe(params.task, null) : params;
-      responseData = handleCreateTask(ss, taskObj);
+      responseData = withScriptLock_(function() {
+        return handleCreateTask(ss, taskObj);
+      });
     }
     // 7. XÓA LỆNH ĐIỀU ĐỘNG (deleteTask)
     else if (action === 'deleteTask') {
-      var taskId = params.taskId;
-      responseData = handleDeleteTask(ss, taskId);
+      responseData = withScriptLock_(function() {
+        return handleDeleteTask(ss, params.taskId);
+      });
     }
     // 8. ĐỒNG BỘ ĐƠN ĐỔI CA & XIN VẮNG (createSwap / createLeave / resolveSwap / resolveLeave)
     else if (action === 'createSwap') {
@@ -1584,18 +1584,21 @@ function handleRequest(e) {
     }
     // 10. CẬP NHẬT HỒ SƠ THÀNH VIÊN VÀ ĐỒNG BỘ GOOGLE SHEET (updateProfile)
     else if (action === 'updateProfile') {
-      responseData = handleUpdateProfile(
-        ss,
-        params.memberId,
-        params.lop,
-        params.sdt,
-        params.ice,
-        params.yTe,
-        params.hoTen,
-        params.studentCode,
-        params.chucVu,
-        params.boMon
-      );
+      responseData = withScriptLock_(function() {
+        return handleUpdateProfile(
+          ss,
+          params.memberId,
+          params.lop,
+          params.sdt,
+          params.ice,
+          params.yTe,
+          params.hoTen,
+          params.studentCode,
+          params.chucVu,
+          params.boMon,
+          params.adminActorId || ''
+        );
+      });
     }
     // 11. CẬP NHẬT PHÂN QUYỀN ADMIN / TRƯỞNG CA (updateMemberRole)
     else if (action === 'updateMemberRole') {
@@ -1603,7 +1606,9 @@ function handleRequest(e) {
       var isAdmin = params.isAdmin === 'true' || params.isAdmin === true;
       var isShiftLeader = params.isShiftLeader === 'true' || params.isShiftLeader === true;
       var adminActorId = params.adminActorId || '';
-      responseData = handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActorId);
+      responseData = withScriptLock_(function() {
+        return handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActorId);
+      });
     }
     // 12. ĐIỀU CHỈNH SỐ CA TRỰC / SINH HOẠT THỦ CÔNG CHO ADMIN (adjustMemberShifts)
     else if (action === 'adjustMemberShifts') {
@@ -1612,22 +1617,30 @@ function handleRequest(e) {
       var reason = params.reason || '';
       var adminActorId = params.adminActorId || '';
       var metric = params.metric || 'shift';
-      responseData = handleAdjustMemberShifts(ss, memberId, delta, reason, adminActorId, metric);
+      responseData = withScriptLock_(function() {
+        return handleAdjustMemberShifts(ss, memberId, delta, reason, adminActorId, metric);
+      });
     }
     // 13. TỰ ĐĂNG KÝ / ADMIN THÊM THÀNH VIÊN MỚI
     else if (action === 'registerMember' || action === 'addMember') {
       var mObj = params.member ? parseJsonSafe(params.member, null) : params;
-      responseData = handleAddOrRegisterMember(ss, mObj, action === 'addMember' ? 'add' : 'register', params.adminActorId || '');
+      responseData = withScriptLock_(function() {
+        return handleAddOrRegisterMember(ss, mObj, action === 'addMember' ? 'add' : 'register', params.adminActorId || '');
+      });
     }
     // 14. ADMIN XÓA THÀNH VIÊN KHỎI CLB (Archive + Tombstone + Xóa toàn Sheet Ban)
     else if (action === 'deleteMember') {
-      responseData = handleDeleteMember(ss, params.memberId, params.adminActorId || '');
+      responseData = withScriptLock_(function() {
+        return handleDeleteMember(ss, params.memberId, params.adminActorId || '');
+      });
     }
     // 15. ĐỔI MẬT KHẨU ĐỒNG BỘ XUYÊN THIẾT BỊ (AuthCredentials SHA-256)
     else if (action === 'updatePassword') {
-      responseData = handleUpdatePassword(ss, params.memberId, params.oldPasswordHash, params.newPasswordHash);
+      responseData = withScriptLock_(function() {
+        return handleUpdatePassword(ss, params.memberId, params.oldPasswordHash, params.newPasswordHash);
+      });
     }
-    // 16. KIỂM TRA & TỐI ƯU TRÌNH BÀY GOOGLE SHEET (inspectSheets / optimizeSheets)
+    // 16. KIỂM TRA & TỐI ƯU TRÌNH BÀY GOOGLE SHEET (inspectSheets / optimizeSheets / cleanupTestTasks)
     else if (action === 'inspectSheets') {
       responseData = handleInspectSheets(ss);
     }
@@ -1638,6 +1651,15 @@ function handleRequest(e) {
         var hideSys = params.hideSystem !== 'false' && params.hideSystem !== false;
         responseData = withScriptLock_(function() {
           return handleOptimizeAndBeautifySheets(ss, hideSys);
+        });
+      }
+    }
+    else if (action === 'cleanupTestTasks') {
+      if (!isActorAdminServer(ss, params.adminActorId || '')) {
+        responseData = { success: false, message: 'Chỉ Quản trị viên mới có quyền dọn dẹp dữ liệu kiểm thử.' };
+      } else {
+        responseData = withScriptLock_(function() {
+          return handleCleanupTestTasks(ss);
         });
       }
     }
@@ -1931,6 +1953,14 @@ function getTasksList(ss) {
 /**
  * Lấy danh sách Đổi / Rút Ca
  */
+function isSwapPollutantRow_(rowObj) {
+  if (!rowObj || !rowObj.id) return true;
+  if (String(rowObj.taskId || '').trim() === 'SHIFT_ADJUST') return true;
+  if (String(rowObj.id || '').indexOf('ADJUST_') === 0) return true;
+  if (String(rowObj.status || '').indexOf('Đã rút ca') === 0) return true;
+  return false;
+}
+
 function getSwapsList(ss) {
   var sheet = ss.getSheetByName('Swaps');
   if (!sheet) return [];
@@ -1939,9 +1969,124 @@ function getSwapsList(ss) {
   var headers = rows[0];
   var swaps = [];
   for (var i = 1; i < rows.length; i++) {
-    swaps.push(rowToObject(headers, rows[i]));
+    var obj = rowToObject(headers, rows[i]);
+    if (isSwapPollutantRow_(obj)) continue;
+    swaps.push(obj);
   }
   return swaps;
+}
+
+function appendAuditLog_(ss, logType, taskId, memberId, actorId, detail) {
+  var info = ensureAppSheetWithHeaders_(
+    ss,
+    'AuditLogs',
+    ['id', 'type', 'taskId', 'memberId', 'actorId', 'detail', 'createdAt'],
+    '#334155'
+  );
+  info.sheet.appendRow([
+    'LOG_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    String(logType || 'SYSTEM'),
+    String(taskId || ''),
+    String(memberId || ''),
+    String(actorId || ''),
+    String(detail || ''),
+    new Date().toISOString()
+  ]);
+  try {
+    if (!info.sheet.isSheetHidden()) info.sheet.hideSheet();
+  } catch (e) {}
+}
+
+function handleCleanupTestTasks(ss) {
+  var removedTasks = [];
+  var remainingTasks = 0;
+  var testTitleRe = /\b(test|e2e|demo|audit|sample|smoke)\b|kiểm thử/i;
+  var taskSheet = ss.getSheetByName('Tasks');
+  if (taskSheet && taskSheet.getLastRow() > 1) {
+    var tRows = taskSheet.getDataRange().getValues();
+    var headers = tRows[0].map(function(h) { return String(h || '').trim(); });
+    var idCol = headers.indexOf('id');
+    var titleCol = headers.indexOf('title');
+    var timeCol = headers.indexOf('time');
+    var locCol = headers.indexOf('location');
+    var joinedCol = headers.indexOf('joinedMembers');
+    var assignedCol = headers.indexOf('assignedMembers');
+    var checkCol = headers.indexOf('checkedInMembers');
+
+    var seenKeys = {};
+    var rowsToDelete = [];
+    for (var i = 1; i < tRows.length; i++) {
+      var r = tRows[i];
+      var tid = idCol !== -1 ? String(r[idCol] || '').trim() : '';
+      var title = titleCol !== -1 ? String(r[titleCol] || '').trim() : '';
+      var timeStr = timeCol !== -1 ? String(r[timeCol] || '').trim() : '';
+      var locStr = locCol !== -1 ? String(r[locCol] || '').trim() : '';
+      var jLen = joinedCol !== -1 ? parseJsonSafe(r[joinedCol], []).length : 0;
+      var aLen = assignedCol !== -1 ? parseJsonSafe(r[assignedCol], []).length : 0;
+      var cLen = checkCol !== -1 ? parseJsonSafe(r[checkCol], []).length : 0;
+      var score = (cLen * 10) + jLen + aLen;
+
+      if (!tid || testTitleRe.test(title)) {
+        rowsToDelete.push({ rowNum: i + 1, id: tid });
+        continue;
+      }
+
+      var dedupKey = title.toLowerCase() + '|' + timeStr.toLowerCase() + '|' + locStr.toLowerCase();
+      if (seenKeys[dedupKey]) {
+        var prev = seenKeys[dedupKey];
+        if (score > prev.score) {
+          rowsToDelete.push({ rowNum: prev.rowNum, id: prev.id });
+          seenKeys[dedupKey] = { rowNum: i + 1, id: tid, score: score };
+        } else {
+          rowsToDelete.push({ rowNum: i + 1, id: tid });
+        }
+      } else {
+        seenKeys[dedupKey] = { rowNum: i + 1, id: tid, score: score };
+      }
+    }
+
+    rowsToDelete.sort(function(a, b) { return b.rowNum - a.rowNum; });
+    for (var d = 0; d < rowsToDelete.length; d++) {
+      taskSheet.deleteRow(rowsToDelete[d].rowNum);
+      if (rowsToDelete[d].id) {
+        removedTasks.push(rowsToDelete[d].id);
+        recordDeletedTombstone(ss, rowsToDelete[d].id, 'task');
+      }
+    }
+    remainingTasks = Math.max(0, taskSheet.getLastRow() - 1);
+  }
+
+  var cleanedSwapLogs = 0;
+  var swapsSheet = ss.getSheetByName('Swaps');
+  if (swapsSheet && swapsSheet.getLastRow() > 1) {
+    var sRows = swapsSheet.getDataRange().getValues();
+    var sHeaders = sRows[0].map(function(h) { return String(h || '').trim(); });
+    for (var si = sRows.length - 1; si >= 1; si--) {
+      var sObj = rowToObject(sHeaders, sRows[si]);
+      if (isSwapPollutantRow_(sObj)) {
+        if (sObj && (sObj.id || sObj.taskId)) {
+          appendAuditLog_(
+            ss,
+            String(sObj.taskId || '') === 'SHIFT_ADJUST' ? 'SHIFT_ADJUST' : 'LEGACY_SWAP_LOG',
+            String(sObj.taskId || ''),
+            String(sObj.fromId || ''),
+            String(sObj.toId || 'SYSTEM'),
+            String(sObj.reason || sObj.status || sObj.currentShift || '')
+          );
+        }
+        swapsSheet.deleteRow(si + 1);
+        cleanedSwapLogs++;
+      }
+    }
+  }
+
+  SpreadsheetApp.flush();
+  return {
+    success: true,
+    removedTasks: removedTasks,
+    remainingTasks: remainingTasks,
+    cleanedSwapLogs: cleanedSwapLogs
+  };
 }
 
 /**
@@ -2083,6 +2228,15 @@ function updateRequestStatusById_(ss, sheetName, reqId, status, resolvedBy) {
   var statusCol = headers.indexOf('status');
   if (idCol === -1 || statusCol === -1) return { success: false, message: 'Thiếu cột id/status trong ' + sheetName };
 
+  var ownerCol = headers.indexOf(sheetName === 'Swaps' ? 'fromId' : 'memberId');
+  var nextStatus = String(status || 'approved').trim();
+  var actorId = String(resolvedBy || '').trim();
+  var isAdminActor = isActorAdminServer(ss, actorId);
+
+  if (nextStatus !== 'cancelled' && !isAdminActor) {
+    return { success: false, message: 'Chỉ Quản trị viên mới có quyền phê duyệt hoặc từ chối đơn.' };
+  }
+
   var resolvedByCol = headers.indexOf('resolvedBy');
   if (resolvedByCol === -1) {
     headers.push('resolvedBy');
@@ -2096,11 +2250,16 @@ function updateRequestStatusById_(ss, sheetName, reqId, status, resolvedBy) {
     sheet.getRange(1, resolvedAtCol + 1).setValue('resolvedAt').setFontWeight('bold');
   }
 
-  var nextStatus = String(status || 'approved').trim();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][idCol] || '').trim() === String(reqId || '').trim()) {
+      if (nextStatus === 'cancelled' && !isAdminActor) {
+        var rowOwner = ownerCol !== -1 ? String(rows[i][ownerCol] || '').trim() : '';
+        if (!actorId || actorId !== rowOwner) {
+          return { success: false, message: 'Bạn chỉ được phép hủy đơn do chính mình gửi.' };
+        }
+      }
       sheet.getRange(i + 1, statusCol + 1).setValue(nextStatus);
-      sheet.getRange(i + 1, resolvedByCol + 1).setValue(String(resolvedBy || '').trim());
+      sheet.getRange(i + 1, resolvedByCol + 1).setValue(actorId);
       sheet.getRange(i + 1, resolvedAtCol + 1).setValue(new Date().toISOString());
       SpreadsheetApp.flush();
       return { success: true, id: reqId, status: nextStatus };
@@ -2136,26 +2295,33 @@ function handleClaimTask(ss, taskId, memberId, waitlist) {
   var headers = rows[0];
   var idCol = headers.indexOf('id');
   var joinedCol = headers.indexOf('joinedMembers');
+  var assignedCol = headers.indexOf('assignedMembers');
   var waitlistCol = headers.indexOf('waitlist');
   var quotaCol = headers.indexOf('quota');
 
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][idCol]) === String(taskId)) {
-      var joined = parseJsonSafe(rows[i][joinedCol], []);
-      var wait = parseJsonSafe(rows[i][waitlistCol], []);
+      var joined = joinedCol !== -1 ? parseJsonSafe(rows[i][joinedCol], []) : [];
+      var assigned = assignedCol !== -1 ? parseJsonSafe(rows[i][assignedCol], []) : [];
+      var wait = waitlistCol !== -1 ? parseJsonSafe(rows[i][waitlistCol], []) : [];
       var quota = Number(rows[i][quotaCol]) || 6;
 
-      if (joined.indexOf(memberId) !== -1 || wait.indexOf(memberId) !== -1) {
-        return { success: false, message: 'Bạn đã đăng ký trong ca này rồi!' };
+      if (joined.indexOf(memberId) !== -1 || assigned.indexOf(memberId) !== -1 || wait.indexOf(memberId) !== -1) {
+        return { success: false, message: 'Bạn đã đăng ký hoặc được phân công trong ca này rồi!' };
       }
 
-      if (waitlist || joined.length >= quota) {
+      var occupiedMap = {};
+      for (var ji = 0; ji < joined.length; ji++) occupiedMap[String(joined[ji])] = true;
+      for (var ai = 0; ai < assigned.length; ai++) occupiedMap[String(assigned[ai])] = true;
+      var occupiedCount = Object.keys(occupiedMap).length;
+
+      if (waitlist || occupiedCount >= quota) {
         wait.push(memberId);
-        sheet.getRange(i + 1, waitlistCol + 1).setValue(JSON.stringify(wait));
+        if (waitlistCol !== -1) sheet.getRange(i + 1, waitlistCol + 1).setValue(JSON.stringify(wait));
         return { success: true, message: 'Đã vào hàng chờ dự bị!', waitlist: true };
       } else {
         joined.push(memberId);
-        sheet.getRange(i + 1, joinedCol + 1).setValue(JSON.stringify(joined));
+        if (joinedCol !== -1) sheet.getRange(i + 1, joinedCol + 1).setValue(JSON.stringify(joined));
         return { success: true, message: 'Đăng ký ca trực thành công!', waitlist: false };
       }
     }
@@ -2220,20 +2386,15 @@ function handleWithdrawTask(ss, taskId, memberId, reason) {
       if (assignedCol !== -1) sheet.getRange(i + 1, assignedCol + 1).setValue(JSON.stringify(assigned));
       if (waitlistCol !== -1) sheet.getRange(i + 1, waitlistCol + 1).setValue(JSON.stringify(wait));
 
-      // Ghi nhận vào Swaps sheet
-      var swapsSheet = ss.getSheetByName('Swaps');
-      if (swapsSheet) {
-        swapsSheet.appendRow([
-          'SWAP_' + Date.now(),
-          taskId,
-          rows[i][headers.indexOf('title')],
-          memberId,
-          '',
-          '',
-          new Date().toISOString(),
-          'Đã rút ca' + (cIdx !== -1 ? ' (Sau điểm danh - Đã trừ 1 ca): ' : ': ') + reason
-        ]);
-      }
+      // Ghi nhận nhật ký vào sheet AuditLogs ẩn (không làm bẩn sheet Swaps)
+      appendAuditLog_(
+        ss,
+        'WITHDRAW',
+        taskId,
+        memberId,
+        memberId,
+        'Đã rút ca' + (cIdx !== -1 ? ' (Sau điểm danh - Đã trừ 1 ca): ' : ': ') + (reason || '')
+      );
 
       SpreadsheetApp.flush();
       return { success: true, message: 'Đã rút ca trực thành công' + (cIdx !== -1 ? ' (Đã hoàn tác 1 ca hoàn thành)' : '') };
@@ -2251,13 +2412,29 @@ function handleCheckinMember(ss, taskId, memberId, adminId) {
   var rows = sheet.getDataRange().getValues();
   var headers = rows[0];
   var idCol = headers.indexOf('id');
+  var joinedCol = headers.indexOf('joinedMembers');
+  var assignedCol = headers.indexOf('assignedMembers');
+  var waitlistCol = headers.indexOf('waitlist');
   var checkCol = headers.indexOf('checkedInMembers');
   var logsCol = headers.indexOf('checkinLogs');
 
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][idCol]) === String(taskId)) {
-      var checked = parseJsonSafe(rows[i][checkCol], []);
-      var logs = parseJsonSafe(rows[i][logsCol], []);
+      var joined = joinedCol !== -1 ? parseJsonSafe(rows[i][joinedCol], []) : [];
+      var assigned = assignedCol !== -1 ? parseJsonSafe(rows[i][assignedCol], []) : [];
+      var wait = waitlistCol !== -1 ? parseJsonSafe(rows[i][waitlistCol], []) : [];
+      var checked = checkCol !== -1 ? parseJsonSafe(rows[i][checkCol], []) : [];
+      var logs = logsCol !== -1 ? parseJsonSafe(rows[i][logsCol], []) : [];
+
+      if (joined.indexOf(memberId) === -1 && assigned.indexOf(memberId) === -1) {
+        joined.push(memberId);
+        if (joinedCol !== -1) sheet.getRange(i + 1, joinedCol + 1).setValue(JSON.stringify(joined));
+      }
+      var wIdx = wait.indexOf(memberId);
+      if (wIdx !== -1) {
+        wait.splice(wIdx, 1);
+        if (waitlistCol !== -1) sheet.getRange(i + 1, waitlistCol + 1).setValue(JSON.stringify(wait));
+      }
 
       if (checked.indexOf(memberId) === -1) {
         checked.push(memberId);
@@ -2266,8 +2443,8 @@ function handleCheckinMember(ss, taskId, memberId, adminId) {
           adminId: adminId,
           time: new Date().toISOString()
         });
-        sheet.getRange(i + 1, checkCol + 1).setValue(JSON.stringify(checked));
-        sheet.getRange(i + 1, logsCol + 1).setValue(JSON.stringify(logs));
+        if (checkCol !== -1) sheet.getRange(i + 1, checkCol + 1).setValue(JSON.stringify(checked));
+        if (logsCol !== -1) sheet.getRange(i + 1, logsCol + 1).setValue(JSON.stringify(logs));
         
         // Tăng số ca đã làm cho thành viên trong Sheet của Ban tương ứng
         var catCol = headers.indexOf('category');
@@ -2374,20 +2551,15 @@ function handleAdjustMemberShifts(ss, memberId, delta, reason, adminActorId, met
   var found = res.found;
   var newCount = res.nextVal;
 
-  // Ghi nhật ký vào Swaps sheet
-  var swapsSheet = ss.getSheetByName('Swaps');
-  if (swapsSheet) {
-    swapsSheet.appendRow([
-      'ADJUST_' + Date.now(),
-      'SHIFT_ADJUST',
-      'Admin điều chỉnh: ' + (delta >= 0 ? '+' + delta : delta) + (isActivity ? ' sinh hoạt' : ' ca'),
-      memberId,
-      adminActorId || 'Admin',
-      String(newCount),
-      new Date().toISOString(),
-      reason || 'Điều chỉnh số ca cống hiến'
-    ]);
-  }
+  // Ghi nhật ký vào sheet AuditLogs ẩn (không làm bẩn sheet Swaps)
+  appendAuditLog_(
+    ss,
+    'SHIFT_ADJUST',
+    'SHIFT_ADJUST',
+    memberId,
+    adminActorId || 'Admin',
+    'Admin điều chỉnh: ' + (delta >= 0 ? '+' + delta : delta) + (isActivity ? ' sinh hoạt' : ' ca') + ' (Mới: ' + String(newCount) + ') - ' + (reason || 'Điều chỉnh số ca cống hiến')
+  );
 
   if (found) {
     return { success: true, message: 'Đã điều chỉnh thành công! Số ca mới: ' + newCount, memberId: memberId, newShifts: newCount, metric: metric || 'shift' };
@@ -2564,11 +2736,12 @@ function ensureDepartmentColumnsAndFormat(sheet, headerRow) {
 /**
  * Cập nhật thông tin cá nhân của thành viên trực tiếp vào Sheet Ban tương ứng
  */
-function handleUpdateProfile(ss, memberId, lop, sdt, ice, yTe, hoTen, studentCode, chucVu, boMon) {
+function handleUpdateProfile(ss, memberId, lop, sdt, ice, yTe, hoTen, studentCode, chucVu, boMon, adminActorId) {
   if (!memberId) return { success: false, message: 'Thiếu Mã ID thành viên' };
   var cleanMemberId = String(memberId).trim();
   var cleanCode = (studentCode !== undefined && studentCode !== null) ? String(studentCode).trim() : '';
   var normSdt = (sdt !== undefined && sdt !== null && String(sdt).trim() !== '') ? cleanPhone(sdt) : '';
+  var canEditRole = isActorAdminServer(ss, adminActorId || '');
 
   var existingMembers = getAllMembersFromDepartments(ss);
   var codeUpper = cleanCode.toUpperCase();
@@ -2623,7 +2796,7 @@ function handleUpdateProfile(ss, memberId, lop, sdt, ice, yTe, hoTen, studentCod
     if (matchedRows.length === 1 && cleanBoMon) {
       s.getRange(rowNum, 4).setValue(cleanBoMon);
     }
-    if (chucVu !== undefined && chucVu !== null && String(chucVu).trim() !== '') {
+    if (canEditRole && chucVu !== undefined && chucVu !== null && String(chucVu).trim() !== '') {
       s.getRange(rowNum, 5).setValue(String(chucVu).trim());
     }
     if (yTe !== undefined && yTe !== null && String(yTe).trim() !== '') {
@@ -3059,7 +3232,7 @@ function setupMultiSheetDatabase() {
  */
 function handleInspectSheets(ss) {
   var opsSheets = ['Tasks', 'Swaps', 'Leaves'];
-  var sysSheets = ['AdminRoles', 'ArchivedMembers', 'AuthCredentials', 'DeletedTombstones'];
+  var sysSheets = ['AdminRoles', 'ArchivedMembers', 'AuthCredentials', 'DeletedTombstones', 'AuditLogs'];
   var sheets = ss.getSheets();
   var list = [];
   for (var i = 0; i < sheets.length; i++) {
@@ -3224,11 +3397,15 @@ function handleOptimizeAndBeautifySheets(ss, hideSystemSheets) {
     'DeletedTombstones': {
       headers: ['ID', 'Type', 'DeletedAt'],
       widths: [150, 100, 170]
+    },
+    'AuditLogs': {
+      headers: ['id', 'type', 'taskId', 'memberId', 'actorId', 'detail', 'createdAt'],
+      widths: [160, 120, 140, 110, 110, 280, 170]
     }
   };
 
   var opsOrder = ['Tasks', 'Swaps', 'Leaves'];
-  var sysOrder = ['AdminRoles', 'ArchivedMembers', 'AuthCredentials', 'DeletedTombstones'];
+  var sysOrder = ['AdminRoles', 'ArchivedMembers', 'AuthCredentials', 'DeletedTombstones', 'AuditLogs'];
   var knownSet = {};
   DEPARTMENT_SHEETS.concat(opsOrder).concat(sysOrder).forEach(function(n) { knownSet[n] = true; });
 

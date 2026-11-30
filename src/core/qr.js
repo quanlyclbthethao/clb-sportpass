@@ -2,8 +2,12 @@
 
 let qrCountdown = 45;
 let qrTimerInterval = null;
+let qrLastSlot = -1;
 let qrScannerStream = null;
 let qrScanAnimFrame = null;
+let scannerSessionId = 0;
+let lastScannedCode = '';
+let lastScannedAt = 0;
 let currentCameraFacing = 'environment';
 let isTorchOn = false;
 let currentScanTargetTaskId = null;
@@ -122,16 +126,26 @@ function updateQrPassDisplay() {
   safeSetText('qr-token-code', `#${uid} · ${taskId}`);
 }
 
+function calcQrSlotAndSecondsLeft() {
+  const now = Date.now();
+  const slot = Math.floor(now / 45000);
+  const secondsLeft = Math.max(1, 45 - Math.floor((now % 45000) / 1000));
+  return { slot, secondsLeft };
+}
+
 function startQrCountdown() {
-  qrCountdown = 45;
+  const { slot, secondsLeft } = calcQrSlotAndSecondsLeft();
+  qrLastSlot = slot;
+  qrCountdown = secondsLeft;
   safeSetText('qr-timer', qrCountdown + 's');
   populateQrPassTaskSelector();
   updateQrPassDisplay();
   if (qrTimerInterval) clearInterval(qrTimerInterval);
   qrTimerInterval = setInterval(() => {
-    qrCountdown--;
-    if (qrCountdown <= 0) {
-      qrCountdown = 45;
+    const cur = calcQrSlotAndSecondsLeft();
+    qrCountdown = cur.secondsLeft;
+    if (cur.slot !== qrLastSlot) {
+      qrLastSlot = cur.slot;
       updateQrPassDisplay();
     }
     safeSetText('qr-timer', qrCountdown + 's');
@@ -158,6 +172,7 @@ function closeQrModal() {
 }
 
 function stopQrCameraStream() {
+  scannerSessionId++;
   isTorchOn = false;
   if (qrScanAnimFrame) {
     cancelAnimationFrame(qrScanAnimFrame);
@@ -227,29 +242,38 @@ async function startQrScanner(targetTaskId = null) {
     return;
   }
 
+  const session = scannerSessionId;
   try {
-    qrScannerStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: currentCameraFacing, width: { ideal: 640 }, height: { ideal: 640 } },
       audio: false
     });
+    if (session !== scannerSessionId) {
+      try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      return;
+    }
+    qrScannerStream = stream;
     video.srcObject = qrScannerStream;
     const onLoaded = () => {
       video.removeEventListener('loadedmetadata', onLoaded);
+      if (session !== scannerSessionId) return;
       video.play().catch(() => {});
       if (statusEl) statusEl.textContent = 'Đưa mã QR vào khung ngắm để điểm danh tự động...';
-      tickQrScan();
+      tickQrScan(session);
     };
     video.addEventListener('loadedmetadata', onLoaded);
   } catch (err) {
-    if (statusEl) statusEl.textContent = 'Không mở được camera. Hãy chọn ảnh QR hoặc nhập Mã ID bên dưới.';
+    if (session === scannerSessionId && statusEl) {
+      statusEl.textContent = 'Không mở được camera. Hãy chọn ảnh QR hoặc nhập Mã ID bên dưới.';
+    }
   }
 }
 
-function tickQrScan() {
+function tickQrScan(session = scannerSessionId) {
   const video = document.getElementById('qrScannerVideo');
-  if (!video || !qrScannerStream) return;
+  if (!video || !qrScannerStream || session !== scannerSessionId) return;
   if (video.videoWidth === 0 || video.videoHeight === 0) {
-    qrScanAnimFrame = requestAnimationFrame(tickQrScan);
+    qrScanAnimFrame = requestAnimationFrame(() => tickQrScan(session));
     return;
   }
 
@@ -264,17 +288,25 @@ function tickQrScan() {
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const code = window.jsQR(imgData.data, imgData.width, imgData.height);
       if (code && code.data) {
-        handleScanQrPayload(code.data);
-        return;
+        const now = Date.now();
+        if (code.data !== lastScannedCode || (now - lastScannedAt) > 1500) {
+          lastScannedCode = code.data;
+          lastScannedAt = now;
+          handleScanQrPayload(code.data);
+        }
       }
     }
   } catch (e) {}
 
-  qrScanAnimFrame = requestAnimationFrame(tickQrScan);
+  if (session === scannerSessionId && qrScannerStream) {
+    qrScanAnimFrame = requestAnimationFrame(() => tickQrScan(session));
+  }
 }
 
 function handleQrFileSelected(event) {
-  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  const inputEl = event && event.target ? event.target : null;
+  const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+  if (inputEl) inputEl.value = '';
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
@@ -324,6 +356,12 @@ function handleScanQrPayload(rawCode) {
     const parts = trimmed.split(':');
     taskId = parts[2] || taskId;
     memberId = parts[3] || '';
+    const scannedSlot = Number(parts[4]);
+    const nowSlot = Math.floor(Date.now() / 45000);
+    if (!Number.isFinite(scannedSlot) || Math.abs(nowSlot - scannedSlot) > 2) {
+      showToast('Mã QR đã hết hạn (quá 90 giây), vui lòng làm mới thẻ QR.', 'error');
+      return;
+    }
   } else if (trimmed.startsWith('#')) {
     const hashBody = trimmed.slice(1).trim();
     memberId = hashBody.includes('·') ? hashBody.split('·')[0].trim() : hashBody.split(/\s+/)[0];
@@ -397,7 +435,7 @@ function handleQrCheckinAction(taskId, memberId) {
     saveLocalState();
     renderDispatchHub();
     renderScannerCheckedInList();
-    renderMembersModalList();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
     syncNotificationsUI();
     safeSetValue('iptManualCheckinId', '');
     triggerHaptic('success');

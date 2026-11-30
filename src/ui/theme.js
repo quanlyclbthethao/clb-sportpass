@@ -43,6 +43,12 @@ function syncThemeControlUI(mode) {
     bSys.setAttribute('aria-pressed', String(active === 'system'));
   }
 
+  const activeBtn = active === 'light' ? bLight : (active === 'dark' ? bDark : bSys);
+  const segGroup = document.querySelector('#settings-modal .theme-seg-group');
+  if (segGroup && activeBtn) {
+    syncSlidingTabPill(segGroup, activeBtn, document.getElementById('settings-modal')?.open);
+  }
+
   const desc = document.getElementById('theme-mode-desc');
   if (desc) {
     if (active === 'system') {
@@ -56,7 +62,9 @@ function syncThemeControlUI(mode) {
 }
 
 function setColorScheme(mode = 'system', animate = true) {
+  const prevEffective = resolveEffectiveTheme(getSavedThemeMode());
   const nextMode = (mode === 'dark' || mode === 'light') ? mode : 'system';
+  const nextEffective = resolveEffectiveTheme(nextMode);
   const apply = () => {
     try {
       if (nextMode === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
@@ -66,7 +74,7 @@ function setColorScheme(mode = 'system', animate = true) {
   };
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (animate && typeof document.startViewTransition === 'function' && !reduce) {
+  if (animate && prevEffective !== nextEffective && typeof document.startViewTransition === 'function' && !reduce) {
     try {
       document.startViewTransition(() => apply());
       return;

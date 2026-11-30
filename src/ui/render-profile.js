@@ -166,6 +166,10 @@ function applyStatusBadgeStyle() {
 function cycleStatus(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   if (!currentUser) return;
+  const pill = document.getElementById('hero-status-pill');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const beforeRect = pill && !reduce ? pill.getBoundingClientRect() : null;
+
   const states = ['Sẵn sàng', 'Đang bận', 'Tạm nghỉ'];
   const cur = currentUser.status || 'Sẵn sàng';
   const next = states[(states.indexOf(cur) + 1) % states.length];
@@ -173,7 +177,22 @@ function cycleStatus(ev) {
   saveMemberOverride(currentUser.id, { status: next });
   persistUserSession(currentUser);
   applyStatusBadgeStyle();
-  renderMembersModalList();
+
+  if (pill && beforeRect && beforeRect.width > 0) {
+    const afterRect = pill.getBoundingClientRect();
+    const sx = beforeRect.width / Math.max(afterRect.width, 1);
+    if (Math.abs(1 - sx) > 0.01) {
+      pill.style.transition = 'none';
+      pill.style.transformOrigin = 'right center';
+      pill.style.transform = `scaleX(${sx.toFixed(4)})`;
+      void pill.offsetWidth;
+      pill.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+      pill.style.transform = '';
+      setTimeout(() => { pill.style.transition = ''; pill.style.transformOrigin = ''; }, 240);
+    }
+  }
+
+  if (document.getElementById('members-modal')?.open) renderMembersModalList();
   showToast(`Trạng thái: ${next}`);
 }
 
@@ -322,7 +341,7 @@ function renderMembersModalList() {
           el('div', { className: `avatar-initials-circle${isMe ? ' solid' : ''}` }, getSportPassInitials(m.hoTen)),
           el('div', { style: { minWidth: '0', flex: '1' } },
             el('div', { style: { fontSize: '13.5px', fontWeight: '700', color: 'var(--text-primary)' }, className: 'truncate' }, `${m.hoTen}${isMe ? ' (Bạn)' : ''}`),
-            el('div', { className: 'font-mono truncate', style: { fontSize: '11px', color: '#0369a1' } }, idLine),
+            el('div', { className: 'font-mono truncate', style: { fontSize: '11px', color: 'var(--accent-text)' } }, idLine),
             el('div', { style: { fontSize: '11px', color: 'var(--text-muted)' }, className: 'truncate' }, `${m.chucVu} • ${m.lop || 'UHD'} • ${m.boMon || 'CLB'}`)
           )
         ),
@@ -337,12 +356,16 @@ function renderMembersModalList() {
           ? el('button', {
               type: 'button',
               className: 'btn-mini btn-mini-soft',
-              ariaExpanded: String(isExpanded),
+              'aria-expanded': String(isExpanded),
               onClick: () => {
                 expandedAdminMemberId = isExpanded ? null : m.id;
                 renderMembersModalList();
               }
-            }, isExpanded ? 'Thu gọn ▲' : 'Quản lý ▾')
+            },
+            el('span', {}, isExpanded ? 'Thu gọn' : 'Quản lý'),
+            svgEl('svg', { className: 'member-manage-chevron', width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+              svgEl('path', { d: 'm6 9 6 6 6-6' })
+            ))
           : null
       ),
       adminDrawer
@@ -367,6 +390,11 @@ function openEditProfileModal(focusFieldId = null) {
   safeSetValue('input-dob', formatMemberDob(currentUser));
   populateSelectOptions('input-dutyArea', ALL_DEPARTMENTS, currentUser.boMon || 'Ban Nhân Sự');
   populateSelectOptions('input-role', STANDARD_ROLES, normalizeRoleValue(currentUser.chucVu));
+  const roleSelect = document.getElementById('input-role');
+  if (roleSelect) {
+    roleSelect.disabled = !currentUser.isAdmin;
+    roleSelect.title = currentUser.isAdmin ? '' : 'Chỉ Quản trị viên mới có quyền đổi chức vụ';
+  }
   safeSetValue('input-phone', currentUser.sdt || '');
   safeSetValue('input-ice', currentUser.ice || currentUser.sdt || '');
   openSheetDialog('edit-profile-modal');
@@ -381,135 +409,139 @@ function closeEditProfileModal() {
 
 async function saveEditProfileAction() {
   if (!currentUser) return;
-  const newName = (document.getElementById('input-fullname')?.value || '').trim();
-  const newStudentCode = (document.getElementById('input-studentId')?.value || '').trim();
-  const newFaculty = (document.getElementById('input-faculty')?.value || '').trim();
-  let newDob = (document.getElementById('input-dob')?.value || '').trim();
-  const newArea = (document.getElementById('input-dutyArea')?.value || '').trim();
-  const newRole = (document.getElementById('input-role')?.value || '').trim();
-  const newPhone = (document.getElementById('input-phone')?.value || '').trim();
-  const newIce = (document.getElementById('input-ice')?.value || '').trim();
+  return withSubmitLock('edit-modal-save', async () => {
+    const newName = (document.getElementById('input-fullname')?.value || '').trim();
+    const newStudentCode = (document.getElementById('input-studentId')?.value || '').trim();
+    const newFaculty = (document.getElementById('input-faculty')?.value || '').trim();
+    let newDob = (document.getElementById('input-dob')?.value || '').trim();
+    const newArea = (document.getElementById('input-dutyArea')?.value || '').trim();
+    const requestedRole = (document.getElementById('input-role')?.value || '').trim();
+    const newRole = currentUser.isAdmin ? requestedRole : normalizeRoleValue(currentUser.chucVu);
+    const newPhone = (document.getElementById('input-phone')?.value || '').trim();
+    const newIce = (document.getElementById('input-ice')?.value || '').trim();
 
-  if (!newName) {
-    showToast('Vui lòng nhập họ và tên.');
-    document.getElementById('input-fullname')?.focus();
-    return;
-  }
-
-  if (newStudentCode) {
-    if (/[:·]/.test(newStudentCode)) {
-      showToast('Mã số sinh viên không được chứa ký tự ":" hoặc "·".');
-      document.getElementById('input-studentId')?.focus();
+    if (!newName) {
+      showToast('Vui lòng nhập họ và tên.');
+      document.getElementById('input-fullname')?.focus();
       return;
     }
-    const codeUpper = newStudentCode.toUpperCase();
-    const conflict = (membersDirectory || []).find(m =>
-      m && m.id !== currentUser.id && (
-        String(m.id || '').toUpperCase() === codeUpper ||
-        getDisplayStudentCode(m).toUpperCase() === codeUpper
-      )
-    );
-    if (conflict) {
-      showToast(`Mã số sinh viên ${newStudentCode} đã được dùng bởi ${conflict.hoTen}.`);
-      document.getElementById('input-studentId')?.focus();
-      return;
-    }
-  }
 
-  const normPhone = normalizePhoneVN(newPhone);
-  if (newPhone) {
-    if (normPhone.length < 9) {
-      showToast('Số điện thoại cần tối thiểu 9 chữ số hợp lệ.');
-      document.getElementById('input-phone')?.focus();
-      return;
+    if (newStudentCode) {
+      if (/[:·]/.test(newStudentCode)) {
+        showToast('Mã số sinh viên không được chứa ký tự ":" hoặc "·".');
+        document.getElementById('input-studentId')?.focus();
+        return;
+      }
+      const codeUpper = newStudentCode.toUpperCase();
+      const conflict = (membersDirectory || []).find(m =>
+        m && m.id !== currentUser.id && (
+          String(m.id || '').toUpperCase() === codeUpper ||
+          getDisplayStudentCode(m).toUpperCase() === codeUpper
+        )
+      );
+      if (conflict) {
+        showToast(`Mã số sinh viên ${newStudentCode} đã được dùng bởi ${conflict.hoTen}.`);
+        document.getElementById('input-studentId')?.focus();
+        return;
+      }
     }
-    const phoneConflict = (membersDirectory || []).find(m =>
-      m && m.id !== currentUser.id && normalizePhoneVN(m.sdt) === normPhone
-    );
-    if (phoneConflict) {
-      showToast(`Số điện thoại này đã được dùng bởi ${phoneConflict.hoTen}.`);
-      document.getElementById('input-phone')?.focus();
-      return;
+
+    const normPhone = normalizePhoneVN(newPhone);
+    if (newPhone) {
+      if (normPhone.length < 9) {
+        showToast('Số điện thoại cần tối thiểu 9 chữ số hợp lệ.');
+        document.getElementById('input-phone')?.focus();
+        return;
+      }
+      const phoneConflict = (membersDirectory || []).find(m =>
+        m && m.id !== currentUser.id && normalizePhoneVN(m.sdt) === normPhone
+      );
+      if (phoneConflict) {
+        showToast(`Số điện thoại này đã được dùng bởi ${phoneConflict.hoTen}.`);
+        document.getElementById('input-phone')?.focus();
+        return;
+      }
     }
-  }
 
-  if (newDob) {
-    const dobParts = newDob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-    if (dobParts) {
-      newDob = `${dobParts[1].padStart(2, '0')}/${dobParts[2].padStart(2, '0')}/${dobParts[3]}`;
+    if (newDob) {
+      const dobParts = newDob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dobParts) {
+        newDob = `${dobParts[1].padStart(2, '0')}/${dobParts[2].padStart(2, '0')}/${dobParts[3]}`;
+      }
+      if (!DOB_REGEX.test(newDob)) {
+        showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY (ví dụ: 08/06/2003).');
+        document.getElementById('input-dob')?.focus();
+        return;
+      }
     }
-    if (!DOB_REGEX.test(newDob)) {
-      showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY (ví dụ: 08/06/2003).');
-      document.getElementById('input-dob')?.focus();
-      return;
+
+    currentUser.hoTen = newName;
+    currentUser.studentCode = newStudentCode;
+    currentUser.mssv = newStudentCode;
+    if (newFaculty) currentUser.lop = newFaculty;
+    if (newDob) currentUser.ngaySinh = newDob;
+    if (newArea) {
+      currentUser.boMon = newArea;
+      if (!Array.isArray(currentUser.cacBan) || currentUser.cacBan.length <= 1) {
+        currentUser.cacBan = [newArea];
+      } else if (!currentUser.cacBan.includes(newArea)) {
+        currentUser.cacBan.push(newArea);
+      }
     }
-  }
+    if (newRole) currentUser.chucVu = newRole;
+    currentUser.sdt = normPhone || newPhone;
+    currentUser.ice = newIce;
 
-  currentUser.hoTen = newName;
-  currentUser.studentCode = newStudentCode;
-  currentUser.mssv = newStudentCode;
-  if (newFaculty) currentUser.lop = newFaculty;
-  if (newDob) currentUser.ngaySinh = newDob;
-  if (newArea) {
-    currentUser.boMon = newArea;
-    if (!Array.isArray(currentUser.cacBan) || currentUser.cacBan.length <= 1) {
-      currentUser.cacBan = [newArea];
-    } else if (!currentUser.cacBan.includes(newArea)) {
-      currentUser.cacBan.push(newArea);
+    const patch = {
+      hoTen: currentUser.hoTen,
+      studentCode: newStudentCode,
+      mssv: newStudentCode,
+      lop: currentUser.lop,
+      ngaySinh: currentUser.ngaySinh,
+      boMon: currentUser.boMon,
+      cacBan: Array.isArray(currentUser.cacBan) ? currentUser.cacBan.slice() : [currentUser.boMon],
+      chucVu: currentUser.chucVu,
+      sdt: currentUser.sdt,
+      ice: currentUser.ice
+    };
+
+    for (const m of (membersDirectory || [])) {
+      if (m.id === currentUser.id) {
+        Object.assign(m, patch);
+      }
     }
-  }
-  if (newRole) currentUser.chucVu = newRole;
-  currentUser.sdt = normPhone || newPhone;
-  currentUser.ice = newIce;
 
-  const patch = {
-    hoTen: currentUser.hoTen,
-    studentCode: newStudentCode,
-    mssv: newStudentCode,
-    lop: currentUser.lop,
-    ngaySinh: currentUser.ngaySinh,
-    boMon: currentUser.boMon,
-    cacBan: Array.isArray(currentUser.cacBan) ? currentUser.cacBan.slice() : [currentUser.boMon],
-    chucVu: currentUser.chucVu,
-    sdt: currentUser.sdt,
-    ice: currentUser.ice
-  };
-
-  for (const m of (membersDirectory || [])) {
-    if (m.id === currentUser.id) {
-      Object.assign(m, patch);
+    saveMemberOverride(currentUser.id, patch);
+    persistUserSession(currentUser);
+    saveLocalState();
+    renderProfileData();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
+    if (document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) {
+      renderDispatchHub();
     }
-  }
+    dispatchBackendMutation('UPDATE_PROFILE', {
+      memberId: currentUser.id,
+      hoTen: currentUser.hoTen || '',
+      studentCode: newStudentCode,
+      lop: currentUser.lop || '',
+      boMon: currentUser.boMon || '',
+      chucVu: currentUser.chucVu || '',
+      sdt: currentUser.sdt || '',
+      ice: currentUser.ice || '',
+      yTe: currentUser.yTe || 'Bình thường',
+      adminActorId: currentUser.isAdmin ? currentUser.id : ''
+    });
 
-  saveMemberOverride(currentUser.id, patch);
-  persistUserSession(currentUser);
-  saveLocalState();
-  renderProfileData();
-  if (document.getElementById('members-modal')?.open) renderMembersModalList();
-  if (document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) {
-    renderDispatchHub();
-  }
-  dispatchBackendMutation('UPDATE_PROFILE', {
-    memberId: currentUser.id,
-    hoTen: currentUser.hoTen || '',
-    studentCode: newStudentCode,
-    lop: currentUser.lop || '',
-    boMon: currentUser.boMon || '',
-    chucVu: currentUser.chucVu || '',
-    sdt: currentUser.sdt || '',
-    ice: currentUser.ice || '',
-    yTe: currentUser.yTe || 'Bình thường'
-  });
-
-  await closeEditProfileModal();
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO CLOUD',
-    title: 'Cập nhật hồ sơ thành công!',
-    descNodes: [
-      'Thông tin hồ sơ của ',
-      el('strong', {}, currentUser.hoTen),
-      ' đã được lưu và đồng bộ vào hệ thống SportPass.'
-    ]
+    await closeEditProfileModal();
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO CLOUD',
+      title: 'Cập nhật hồ sơ thành công!',
+      descNodes: [
+        'Thông tin hồ sơ của ',
+        el('strong', {}, currentUser.hoTen),
+        ' đã được lưu và đồng bộ vào hệ thống SportPass.'
+      ]
+    });
   });
 }
 
@@ -550,39 +582,41 @@ function closeChangePasswordModal() {
 async function submitChangePassword(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (!currentUser) return;
-  const curPass = (document.getElementById('iptCurrentPassword')?.value || '').trim();
-  const newPass = (document.getElementById('iptNewPassword')?.value || '').trim();
-  const confirmPass = (document.getElementById('iptConfirmPassword')?.value || '').trim();
+  return withSubmitLock('btnSavePassword', async () => {
+    const curPass = (document.getElementById('iptCurrentPassword')?.value || '').trim();
+    const newPass = (document.getElementById('iptNewPassword')?.value || '').trim();
+    const confirmPass = (document.getElementById('iptConfirmPassword')?.value || '').trim();
 
-  const curHash = await sha256Hex(curPass);
-  if (!(await verifyMemberPasswordHash(currentUser.id, curHash))) {
-    showToast('Mật khẩu hiện tại chưa chính xác.');
-    return;
-  }
-  if (newPass.length < 6) {
-    showToast('Mật khẩu mới cần tối thiểu 6 ký tự.');
-    return;
-  }
-  if (newPass !== confirmPass) {
-    showToast('Xác nhận mật khẩu chưa khớp.');
-    return;
-  }
+    const curHash = await sha256Hex(curPass);
+    if (!(await verifyMemberPasswordHash(currentUser.id, curHash))) {
+      showToast('Mật khẩu hiện tại chưa chính xác.');
+      return;
+    }
+    if (newPass.length < 6) {
+      showToast('Mật khẩu mới cần tối thiểu 6 ký tự.');
+      return;
+    }
+    if (newPass !== confirmPass) {
+      showToast('Xác nhận mật khẩu chưa khớp.');
+      return;
+    }
 
-  const newHash = await sha256Hex(newPass);
-  setStoredPasswordHash(currentUser.id, newHash);
-  currentUser.hasCustomPassword = (newHash !== DEFAULT_PASS_HASH);
-  persistUserSession(currentUser);
-  renderProfileData();
-  dispatchBackendMutation('UPDATE_PASSWORD', {
-    memberId: currentUser.id,
-    oldPasswordHash: curHash,
-    newPasswordHash: newHash
-  });
-  await closeChangePasswordModal();
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO SECURITY',
-    title: 'Đổi mật khẩu thành công!',
-    descNodes: ['Mật khẩu tài khoản ', el('strong', {}, currentUser.id), ' đã được cập nhật và đồng bộ an toàn.']
+    const newHash = await sha256Hex(newPass);
+    setStoredPasswordHash(currentUser.id, newHash);
+    currentUser.hasCustomPassword = (newHash !== DEFAULT_PASS_HASH);
+    persistUserSession(currentUser);
+    renderProfileData();
+    dispatchBackendMutation('UPDATE_PASSWORD', {
+      memberId: currentUser.id,
+      oldPasswordHash: curHash,
+      newPasswordHash: newHash
+    });
+    await closeChangePasswordModal();
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO SECURITY',
+      title: 'Đổi mật khẩu thành công!',
+      descNodes: ['Mật khẩu tài khoản ', el('strong', {}, currentUser.id), ' đã được cập nhật và đồng bộ an toàn.']
+    });
   });
 }
 
@@ -636,72 +670,74 @@ function checkStudentCodeAndPhoneConflict(studentCode, normPhone, excludeId = ''
 
 async function submitSelfRegisterAction(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
-  const hoTen = (document.getElementById('reg-fullname')?.value || '').trim();
-  const dob = normalizeInputDob(document.getElementById('reg-dob')?.value || '');
-  const studentCode = (document.getElementById('reg-studentId')?.value || '').trim();
-  const rawPhone = (document.getElementById('reg-phone')?.value || '').trim();
-  const normPhone = normalizePhoneVN(rawPhone);
-  const lop = (document.getElementById('reg-faculty')?.value || '').trim();
-  const boMon = (document.getElementById('reg-department')?.value || '').trim() || 'Ban Bóng Chuyền';
-  const pass = (document.getElementById('reg-password')?.value || '').trim();
-  const confirmPass = (document.getElementById('reg-confirm-password')?.value || '').trim();
+  return withSubmitLock('btnSubmitRegister', async () => {
+    const hoTen = (document.getElementById('reg-fullname')?.value || '').trim();
+    const dob = normalizeInputDob(document.getElementById('reg-dob')?.value || '');
+    const studentCode = (document.getElementById('reg-studentId')?.value || '').trim();
+    const rawPhone = (document.getElementById('reg-phone')?.value || '').trim();
+    const normPhone = normalizePhoneVN(rawPhone);
+    const lop = (document.getElementById('reg-faculty')?.value || '').trim();
+    const boMon = (document.getElementById('reg-department')?.value || '').trim() || 'Ban Bóng Chuyền';
+    const pass = (document.getElementById('reg-password')?.value || '').trim();
+    const confirmPass = (document.getElementById('reg-confirm-password')?.value || '').trim();
 
-  if (hoTen.length < 2) { showToast('Vui lòng nhập đầy đủ họ và tên.'); document.getElementById('reg-fullname')?.focus(); return; }
-  if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('reg-dob')?.focus(); return; }
-  if (!rawPhone || normPhone.length < 9) { showToast('Vui lòng nhập số điện thoại hợp lệ (>= 9 số).'); document.getElementById('reg-phone')?.focus(); return; }
-  if (!lop) { showToast('Vui lòng nhập Khoa / Lớp.'); document.getElementById('reg-faculty')?.focus(); return; }
-  if (pass.length < 6) { showToast('Mật khẩu cần tối thiểu 6 ký tự.'); document.getElementById('reg-password')?.focus(); return; }
-  if (pass !== confirmPass) { showToast('Xác nhận mật khẩu chưa khớp.'); document.getElementById('reg-confirm-password')?.focus(); return; }
+    if (hoTen.length < 2) { showToast('Vui lòng nhập đầy đủ họ và tên.'); document.getElementById('reg-fullname')?.focus(); return; }
+    if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('reg-dob')?.focus(); return; }
+    if (!rawPhone || normPhone.length < 9) { showToast('Vui lòng nhập số điện thoại hợp lệ (>= 9 số).'); document.getElementById('reg-phone')?.focus(); return; }
+    if (!lop) { showToast('Vui lòng nhập Khoa / Lớp.'); document.getElementById('reg-faculty')?.focus(); return; }
+    if (pass.length < 6) { showToast('Mật khẩu cần tối thiểu 6 ký tự.'); document.getElementById('reg-password')?.focus(); return; }
+    if (pass !== confirmPass) { showToast('Xác nhận mật khẩu chưa khớp.'); document.getElementById('reg-confirm-password')?.focus(); return; }
 
-  const dupErr = checkStudentCodeAndPhoneConflict(studentCode, normPhone);
-  if (dupErr) { showToast(dupErr); return; }
+    const dupErr = checkStudentCodeAndPhoneConflict(studentCode, normPhone);
+    if (dupErr) { showToast(dupErr); return; }
 
-  const memberId = generateClientMemberId(hoTen, dob);
-  const passHash = await sha256Hex(pass);
-  const newMember = normalizeMember({
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    mssv: studentCode,
-    lop,
-    boMon,
-    chucVu: 'Thành viên',
-    sdt: normPhone,
-    ice: normPhone,
-    yTe: 'Bình thường',
-    soCaHoanThanh: 0,
-    soCaSinhHoat: 0,
-    isAdmin: false,
-    isShiftLeader: false,
-    hasCustomPassword: passHash !== DEFAULT_PASS_HASH
-  });
+    const memberId = generateClientMemberId(hoTen, dob);
+    const passHash = await sha256Hex(pass);
+    const newMember = normalizeMember({
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      mssv: studentCode,
+      lop,
+      boMon,
+      chucVu: 'Thành viên',
+      sdt: normPhone,
+      ice: normPhone,
+      yTe: 'Bình thường',
+      soCaHoanThanh: 0,
+      soCaSinhHoat: 0,
+      isAdmin: false,
+      isShiftLeader: false,
+      hasCustomPassword: passHash !== DEFAULT_PASS_HASH
+    });
 
-  setStoredPasswordHash(memberId, passHash);
-  upsertCustomMember(newMember);
-  rebuildMembersDirectory();
-  dispatchBackendMutation('REGISTER_MEMBER', {
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    lop,
-    boMon,
-    chucVu: 'Thành viên',
-    sdt: normPhone,
-    ice: normPhone,
-    passwordHash: passHash
-  });
+    setStoredPasswordHash(memberId, passHash);
+    upsertCustomMember(newMember);
+    rebuildMembersDirectory();
+    dispatchBackendMutation('REGISTER_MEMBER', {
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      lop,
+      boMon,
+      chucVu: 'Thành viên',
+      sdt: normPhone,
+      ice: normPhone,
+      passwordHash: passHash
+    });
 
-  await closeRegisterModal();
-  completeUserLogin(newMember, true, passHash);
-  openSuccessCelebration({
-    kicker: '• THẺ MỚI ĐÃ KÍCH HOẠT',
-    title: 'Đăng ký thành công!',
-    descNodes: [
-      'Chào mừng ', el('strong', {}, hoTen), '. Mã ID CLB của bạn là ',
-      el('strong', {}, memberId), '. Bạn có thể đăng nhập bằng Mã ID, MSSV hoặc SĐT.'
-    ]
+    await closeRegisterModal();
+    await completeUserLogin(newMember, true, passHash, { silent: true, animate: false });
+    openSuccessCelebration({
+      kicker: '• THẺ MỚI ĐÃ KÍCH HOẠT',
+      title: 'Đăng ký thành công!',
+      descNodes: [
+        'Chào mừng ', el('strong', {}, hoTen), '. Mã ID CLB của bạn là ',
+        el('strong', {}, memberId), '. Bạn có thể đăng nhập bằng Mã ID, MSSV hoặc SĐT.'
+      ]
+    });
   });
 }
 
@@ -740,76 +776,77 @@ function closeAddMemberModal() {
 async function submitAddMemberAction(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (!currentUser || !currentUser.isAdmin) return;
+  return withSubmitLock('btnSubmitAddMember', async () => {
+    const hoTen = (document.getElementById('add-fullname')?.value || '').trim();
+    const dob = normalizeInputDob(document.getElementById('add-dob')?.value || '');
+    const manualId = (document.getElementById('add-memberId')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const studentCode = (document.getElementById('add-studentId')?.value || '').trim();
+    const rawPhone = (document.getElementById('add-phone')?.value || '').trim();
+    const normPhone = normalizePhoneVN(rawPhone);
+    const lop = (document.getElementById('add-faculty')?.value || '').trim() || 'K16-GDTC';
+    const boMon = (document.getElementById('add-department')?.value || '').trim() || 'Ban Nhân Sự';
+    const chucVu = (document.getElementById('add-role')?.value || '').trim() || 'Thành viên';
+    const initPass = (document.getElementById('add-password')?.value || '').trim() || '123456';
 
-  const hoTen = (document.getElementById('add-fullname')?.value || '').trim();
-  const dob = normalizeInputDob(document.getElementById('add-dob')?.value || '');
-  const manualId = (document.getElementById('add-memberId')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const studentCode = (document.getElementById('add-studentId')?.value || '').trim();
-  const rawPhone = (document.getElementById('add-phone')?.value || '').trim();
-  const normPhone = normalizePhoneVN(rawPhone);
-  const lop = (document.getElementById('add-faculty')?.value || '').trim() || 'K16-GDTC';
-  const boMon = (document.getElementById('add-department')?.value || '').trim() || 'Ban Nhân Sự';
-  const chucVu = (document.getElementById('add-role')?.value || '').trim() || 'Thành viên';
-  const initPass = (document.getElementById('add-password')?.value || '').trim() || '123456';
+    if (hoTen.length < 2) { showToast('Vui lòng nhập họ và tên thành viên.'); document.getElementById('add-fullname')?.focus(); return; }
+    if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('add-dob')?.focus(); return; }
+    if (initPass.length < 6) { showToast('Mật khẩu khởi tạo cần tối thiểu 6 ký tự.'); return; }
 
-  if (hoTen.length < 2) { showToast('Vui lòng nhập họ và tên thành viên.'); document.getElementById('add-fullname')?.focus(); return; }
-  if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('add-dob')?.focus(); return; }
-  if (initPass.length < 6) { showToast('Mật khẩu khởi tạo cần tối thiểu 6 ký tự.'); return; }
+    const dupErr = checkStudentCodeAndPhoneConflict(studentCode, rawPhone ? normPhone : '');
+    if (dupErr) { showToast(dupErr); return; }
 
-  const dupErr = checkStudentCodeAndPhoneConflict(studentCode, rawPhone ? normPhone : '');
-  if (dupErr) { showToast(dupErr); return; }
+    const memberId = manualId || generateClientMemberId(hoTen, dob);
+    const idTaken = (membersDirectory || []).some(m => String(m?.id || '').toUpperCase() === memberId) ||
+      getDeletedMemberIds().includes(memberId);
+    if (idTaken) {
+      showToast(`Mã ID ${memberId} đã tồn tại hoặc nằm trong danh sách đã xóa.`);
+      document.getElementById('add-memberId')?.focus();
+      return;
+    }
 
-  const memberId = manualId || generateClientMemberId(hoTen, dob);
-  const idTaken = (membersDirectory || []).some(m => String(m?.id || '').toUpperCase() === memberId) ||
-    getDeletedMemberIds().includes(memberId);
-  if (idTaken) {
-    showToast(`Mã ID ${memberId} đã tồn tại hoặc nằm trong danh sách đã xóa.`);
-    document.getElementById('add-memberId')?.focus();
-    return;
-  }
+    const passHash = await sha256Hex(initPass);
+    const newMember = normalizeMember({
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      mssv: studentCode,
+      lop,
+      boMon,
+      chucVu,
+      sdt: normPhone || rawPhone,
+      ice: normPhone || rawPhone,
+      yTe: 'Bình thường',
+      soCaHoanThanh: 0,
+      soCaSinhHoat: 0,
+      isAdmin: false,
+      isShiftLeader: false,
+      hasCustomPassword: passHash !== DEFAULT_PASS_HASH
+    });
 
-  const passHash = await sha256Hex(initPass);
-  const newMember = normalizeMember({
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    mssv: studentCode,
-    lop,
-    boMon,
-    chucVu,
-    sdt: normPhone || rawPhone,
-    ice: normPhone || rawPhone,
-    yTe: 'Bình thường',
-    soCaHoanThanh: 0,
-    soCaSinhHoat: 0,
-    isAdmin: false,
-    isShiftLeader: false,
-    hasCustomPassword: passHash !== DEFAULT_PASS_HASH
+    setStoredPasswordHash(memberId, passHash);
+    upsertCustomMember(newMember);
+    rebuildMembersDirectory();
+    saveLocalState();
+
+    dispatchBackendMutation('ADD_MEMBER', {
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      lop,
+      boMon,
+      chucVu,
+      sdt: newMember.sdt,
+      ice: newMember.ice,
+      passwordHash: passHash,
+      adminActorId: currentUser.id
+    });
+
+    await closeAddMemberModal();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
+    showToast(`Đã thêm ${hoTen} (${memberId}) vào ${boMon}.`);
   });
-
-  setStoredPasswordHash(memberId, passHash);
-  upsertCustomMember(newMember);
-  rebuildMembersDirectory();
-  saveLocalState();
-
-  dispatchBackendMutation('ADD_MEMBER', {
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    lop,
-    boMon,
-    chucVu,
-    sdt: newMember.sdt,
-    ice: newMember.ice,
-    passwordHash: passHash,
-    adminActorId: currentUser.id
-  });
-
-  await closeAddMemberModal();
-  if (document.getElementById('members-modal')?.open) renderMembersModalList();
-  showToast(`Đã thêm ${hoTen} (${memberId}) vào ${boMon}.`);
 }
 
 function openConfirmDeleteMemberModal(memberId) {
@@ -848,44 +885,46 @@ function closeConfirmDeleteMemberModal() {
 
 async function confirmDeleteMemberAction() {
   if (!currentUser || !currentUser.isAdmin || !pendingDeleteMemberId) return;
-  const targetId = pendingDeleteMemberId;
-  if (targetId === 'DMC0806' || targetId === currentUser.id) return;
+  return withSubmitLock('btnConfirmDeleteMember', async () => {
+    const targetId = pendingDeleteMemberId;
+    if (targetId === 'DMC0806' || targetId === currentUser.id) return;
 
-  saveDeletedMemberId(targetId);
-  removeCustomMember(targetId);
-  const customRoles = getCustomAdminRoles();
-  if (customRoles[targetId]) {
-    delete customRoles[targetId];
-    saveCustomAdminRoles(customRoles);
-  }
-  try {
-    const overrides = getMemberOverrides();
-    if (overrides[targetId]) {
-      delete overrides[targetId];
-      localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+    saveDeletedMemberId(targetId);
+    removeCustomMember(targetId);
+    const customRoles = getCustomAdminRoles();
+    if (customRoles[targetId]) {
+      delete customRoles[targetId];
+      saveCustomAdminRoles(customRoles);
     }
-    localStorage.removeItem('CLB_USER_PASS_HASH_' + targetId);
-    localStorage.removeItem('CLB_USER_PASS_' + targetId);
-  } catch (e) {}
+    try {
+      const overrides = getMemberOverrides();
+      if (overrides[targetId]) {
+        delete overrides[targetId];
+        localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+      }
+      localStorage.removeItem('CLB_USER_PASS_HASH_' + targetId);
+      localStorage.removeItem('CLB_USER_PASS_' + targetId);
+    } catch (e) {}
 
-  for (const t of (currentTasks || [])) {
-    if (!t) continue;
-    t.joinedMembers = (t.joinedMembers || []).filter(x => x !== targetId);
-    t.assignedMembers = (t.assignedMembers || []).filter(x => x !== targetId);
-    t.waitlist = (t.waitlist || []).filter(x => x !== targetId);
-  }
+    for (const t of (currentTasks || [])) {
+      if (!t) continue;
+      t.joinedMembers = (t.joinedMembers || []).filter(x => x !== targetId);
+      t.assignedMembers = (t.assignedMembers || []).filter(x => x !== targetId);
+      t.waitlist = (t.waitlist || []).filter(x => x !== targetId);
+    }
 
-  if (expandedAdminMemberId === targetId) expandedAdminMemberId = null;
-  rebuildMembersDirectory();
-  saveLocalState();
+    if (expandedAdminMemberId === targetId) expandedAdminMemberId = null;
+    rebuildMembersDirectory();
+    saveLocalState();
 
-  dispatchBackendMutation('DELETE_MEMBER', {
-    memberId: targetId,
-    adminActorId: currentUser.id
+    dispatchBackendMutation('DELETE_MEMBER', {
+      memberId: targetId,
+      adminActorId: currentUser.id
+    });
+
+    await closeConfirmDeleteMemberModal();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
+    updatePendingBadges();
+    showToast(`Đã xóa thành viên ${targetId} và đồng bộ Google Sheet.`);
   });
-
-  await closeConfirmDeleteMemberModal();
-  if (document.getElementById('members-modal')?.open) renderMembersModalList();
-  updatePendingBadges();
-  showToast(`Đã xóa thành viên ${targetId} và đồng bộ Google Sheet.`);
 }

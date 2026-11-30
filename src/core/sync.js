@@ -1,6 +1,7 @@
-// SportPass V8.8 — Bidirectional Google Apps Script Sync, Tombstones & Lazy Renders
+// SportPass V9.0 — Session-Safe Bidirectional Google Apps Script Sync, Tombstones & Lazy Renders
 
 let syncInFlightPromise = null;
+let syncAbortController = null;
 
 function enqueueOfflineMutation(type, payload) {
   offlineMutationQueue.push({
@@ -48,6 +49,10 @@ function reconcileMutationResponse(type, payload, data) {
     if (document.getElementById('members-modal')?.open && typeof renderMembersModalList === 'function') {
       renderMembersModalList();
     }
+    return;
+  }
+  if (type === 'UPDATE_PROFILE' && payload && payload.memberId) {
+    clearMemberOverrideKeys(payload.memberId, ['hoTen', 'studentCode', 'mssv', 'lop', 'boMon', 'cacBan', 'chucVu', 'sdt', 'ice']);
     return;
   }
   if (type === 'UPDATE_ROLE' && payload && payload.memberId) {
@@ -114,7 +119,7 @@ function buildMutationUrl(mut) {
   if (mut.type === 'QR_CHECKIN') return `${GAS_API_URL}?action=checkinMember&taskId=${encodeURIComponent(p.taskId || '')}&memberId=${encodeURIComponent(p.memberId || '')}&adminId=${encodeURIComponent(p.scannerId || p.adminId || '')}`;
   if (mut.type === 'SHIFT_ADJUST') return `${GAS_API_URL}?action=adjustMemberShifts&memberId=${encodeURIComponent(p.memberId || '')}&delta=${encodeURIComponent(p.delta || 0)}&metric=${encodeURIComponent(p.metric || 'shift')}&reason=${encodeURIComponent(p.reason || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'UPDATE_ROLE') return `${GAS_API_URL}?action=updateMemberRole&memberId=${encodeURIComponent(p.memberId || '')}&isAdmin=${Boolean(p.isAdmin)}&isShiftLeader=${Boolean(p.isShiftLeader)}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
-  if (mut.type === 'UPDATE_PROFILE') return `${GAS_API_URL}?action=updateProfile&memberId=${encodeURIComponent(p.memberId || '')}&hoTen=${encodeURIComponent(p.hoTen || '')}&studentCode=${encodeURIComponent(p.studentCode || '')}&lop=${encodeURIComponent(p.lop || '')}&boMon=${encodeURIComponent(p.boMon || '')}&chucVu=${encodeURIComponent(p.chucVu || '')}&sdt=${encodeURIComponent(p.sdt || '')}&ice=${encodeURIComponent(p.ice || '')}&yTe=${encodeURIComponent(p.yTe || '')}`;
+  if (mut.type === 'UPDATE_PROFILE') return `${GAS_API_URL}?action=updateProfile&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(currentUser ? currentUser.id : '')}&hoTen=${encodeURIComponent(p.hoTen || '')}&studentCode=${encodeURIComponent(p.studentCode || '')}&lop=${encodeURIComponent(p.lop || '')}&boMon=${encodeURIComponent(p.boMon || '')}&chucVu=${encodeURIComponent(p.chucVu || '')}&sdt=${encodeURIComponent(p.sdt || '')}&ice=${encodeURIComponent(p.ice || '')}&yTe=${encodeURIComponent(p.yTe || '')}`;
   if (mut.type === 'REGISTER_MEMBER') return `${GAS_API_URL}?action=registerMember&member=${encodeURIComponent(JSON.stringify(p))}`;
   if (mut.type === 'ADD_MEMBER') return `${GAS_API_URL}?action=addMember&member=${encodeURIComponent(JSON.stringify(p))}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'DELETE_MEMBER') return `${GAS_API_URL}?action=deleteMember&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
@@ -130,7 +135,10 @@ function dispatchBackendMutation(type, payload) {
   const url = buildMutationUrl({ type, payload });
   if (navigator.onLine && url) {
     fetch(url)
-      .then((res) => (res && res.ok ? res.json().catch(() => null) : null))
+      .then((res) => {
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+        return res.json().catch(() => null);
+      })
       .then((data) => reconcileMutationResponse(type, payload, data))
       .catch(() => enqueueOfflineMutation(type, payload));
   } else {
@@ -149,17 +157,19 @@ async function syncOfflineMutations(isManual = false) {
   for (const mut of batch) {
     try {
       if (mut && mut.type === 'CREATE_TASK') {
-        await fetch(`${GAS_API_URL}?action=createTask`, {
+        const res = await fetch(`${GAS_API_URL}?action=createTask`, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'createTask', task: mut.payload })
         });
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
         pushedCount++;
       } else {
         const url = buildMutationUrl(mut);
         if (!url) continue;
         const res = await fetch(url);
-        const data = (res && res.ok) ? await res.json().catch(() => null) : null;
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+        const data = await res.json().catch(() => null);
         reconcileMutationResponse(mut.type, mut.payload, data);
         pushedCount++;
       }
@@ -196,14 +206,27 @@ async function syncRealtimeData() {
   if (!currentUser || !navigator.onLine) return;
   if (syncInFlightPromise) return syncInFlightPromise;
 
+  const reqEpoch = authSessionEpoch;
+  const reqMemberId = currentUser.id;
+  const isStaleSession = () => (authSessionEpoch !== reqEpoch || !currentUser || currentUser.id !== reqMemberId);
+
+  syncAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+  const activeCtrl = syncAbortController;
+
   syncInFlightPromise = (async () => {
     try {
       if (offlineMutationQueue.length > 0) {
         await syncOfflineMutations(false);
       }
-      const res = await fetch(`${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(currentUser.id)}`);
+      if (isStaleSession()) return;
+
+      const res = await fetch(
+        `${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(reqMemberId)}`,
+        activeCtrl ? { signal: activeCtrl.signal } : undefined
+      );
+      if (isStaleSession() || !res || !res.ok) return;
       const data = await res.json();
-      if (!data || !data.success) return;
+      if (isStaleSession() || !data || !data.success) return;
 
       if (Array.isArray(data.deletedTaskIds)) {
         data.deletedTaskIds.forEach(id => saveDeletedTaskId(id));
@@ -276,7 +299,10 @@ async function syncRealtimeData() {
       if (Array.isArray(currentTasks)) {
         for (const localTask of currentTasks) {
           if (!localTask || !localTask.id || serverTaskMap.has(localTask.id) || deletedTasks.includes(localTask.id)) continue;
-          if (localTask.localCreatedAt && (Date.now() - localTask.localCreatedAt < 30000)) {
+          const hasPendingCreate = (offlineMutationQueue || []).some(
+            m => m && m.type === 'CREATE_TASK' && m.payload && m.payload.id === localTask.id
+          );
+          if (hasPendingCreate || (localTask.localCreatedAt && (Date.now() - localTask.localCreatedAt < 30000))) {
             mergedTasks.push(localTask);
           } else if (!String(localTask.id).startsWith('TASK_0')) {
             saveDeletedTaskId(localTask.id);
@@ -285,21 +311,37 @@ async function syncRealtimeData() {
       }
 
       currentTasks = deduplicateTasks(mergedTasks);
-      if (Array.isArray(data.swaps) && data.swaps.length > 0) {
-        const serverSwaps = data.swaps.map(normalizeSwap).filter(Boolean);
+      if (Array.isArray(data.swaps)) {
+        const queuedSwapIds = new Set(
+          (offlineMutationQueue || []).filter(m => m && m.type === 'CREATE_SWAP' && m.payload).map(m => m.payload.id)
+        );
+        const validStatus = new Set(['pending', 'approved', 'rejected']);
+        const serverSwaps = data.swaps
+          .map(normalizeSwap)
+          .filter(s => s && s.taskId !== 'SHIFT_ADJUST' && validStatus.has(String(s.status || '').trim().toLowerCase()));
         const serverIds = new Set(serverSwaps.map(s => s.id));
-        const activeServerSwaps = serverSwaps.filter(s => s.status !== 'cancelled');
-        const preservedLocal = (currentSwaps || []).filter(s => s && s.id && !serverIds.has(s.id));
-        currentSwaps = [...activeServerSwaps, ...preservedLocal];
+        const preservedLocal = (currentSwaps || []).filter(s =>
+          s && s.id && !String(s.id).includes('_SEED_') && !serverIds.has(s.id) &&
+          s.status !== 'cancelled' &&
+          (queuedSwapIds.has(s.id) || (s.localCreatedAt && (Date.now() - s.localCreatedAt < 60000)))
+        );
+        currentSwaps = [...serverSwaps, ...preservedLocal];
       }
-      if (Array.isArray(data.leaves) && data.leaves.length > 0) {
-        const serverLeaves = data.leaves.map(normalizeLeave).filter(Boolean);
+      if (Array.isArray(data.leaves)) {
+        const queuedLeaveIds = new Set(
+          (offlineMutationQueue || []).filter(m => m && m.type === 'CREATE_LEAVE' && m.payload).map(m => m.payload.id)
+        );
+        const serverLeaves = data.leaves.map(normalizeLeave).filter(l => l && l.status !== 'cancelled');
         const serverIds = new Set(serverLeaves.map(l => l.id));
-        const activeServerLeaves = serverLeaves.filter(l => l.status !== 'cancelled');
-        const preservedLocal = (currentLeaves || []).filter(l => l && l.id && !serverIds.has(l.id));
-        currentLeaves = [...activeServerLeaves, ...preservedLocal];
+        const preservedLocal = (currentLeaves || []).filter(l =>
+          l && l.id && !String(l.id).includes('_SEED_') && !serverIds.has(l.id) &&
+          l.status !== 'cancelled' &&
+          (queuedLeaveIds.has(l.id) || (l.localCreatedAt && (Date.now() - l.localCreatedAt < 60000)))
+        );
+        currentLeaves = [...serverLeaves, ...preservedLocal];
       }
 
+      if (isStaleSession()) return;
       saveLocalState();
       renderProfileData();
       updatePendingBadges();
@@ -313,6 +355,7 @@ async function syncRealtimeData() {
     } catch (err) {
       // Stay resilient offline
     } finally {
+      if (syncAbortController === activeCtrl) syncAbortController = null;
       syncInFlightPromise = null;
     }
   })();

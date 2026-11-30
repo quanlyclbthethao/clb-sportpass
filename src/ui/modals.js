@@ -1,7 +1,19 @@
-// SportPass V8.7 — Top-Layer <dialog closedby="any"> Lifecycle (@starting-style + fallback) & Safe Switching
+// SportPass V9.0 — Top-Layer <dialog> Lifecycle, Backdrop Dismiss, Switch Token & Swipe-to-Dismiss
 
 let celebrationTimer = null;
 let supportsDisplayTransitionCache;
+let activeModalSwitchToken = 0;
+
+function resetSheetInlineStyles(dlg) {
+  if (!dlg) return;
+  dlg.style.transition = '';
+  dlg.style.opacity = '';
+  const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
+  if (panel) {
+    panel.style.transition = '';
+    panel.style.transform = '';
+  }
+}
 
 function cleanupDialogState(id) {
   if (id === 'approve-shift-modal') stopQrCameraStream();
@@ -12,6 +24,7 @@ function cleanupDialogState(id) {
     clearInterval(celebrationTimer);
     celebrationTimer = null;
   }
+  resetSheetInlineStyles(document.getElementById(id));
 }
 
 function canTransitionDisplay() {
@@ -37,9 +50,18 @@ function openSheetDialog(id) {
   const dlg = document.getElementById(id);
   if (!dlg) return;
   dlg.removeAttribute('data-closing');
+  resetSheetInlineStyles(dlg);
   if (typeof dlg.showModal === 'function' && !dlg.open) {
     try { dlg.showModal(); } catch (e) {}
   }
+  requestAnimationFrame(() => {
+    dlg.querySelectorAll('.sheet-seg-tabs, .theme-seg-group').forEach((bar) => {
+      const activeBtn = bar.querySelector('.active');
+      if (activeBtn && typeof syncSlidingTabPill === 'function') {
+        syncSlidingTabPill(bar, activeBtn, false);
+      }
+    });
+  });
   triggerHaptic('light');
 }
 
@@ -82,7 +104,9 @@ async function closeSheetDialog(id) {
 }
 
 async function switchSheetDialog(fromId, toId, beforeOpenFn) {
+  const token = ++activeModalSwitchToken;
   await closeSheetDialog(fromId);
+  if (token !== activeModalSwitchToken) return;
   if (typeof beforeOpenFn === 'function') beforeOpenFn();
   openSheetDialog(toId);
 }
@@ -144,8 +168,109 @@ function closeAllModals() {
   stopQrCameraStream();
 }
 
+function bindSwipeToDismissSheet(dlg) {
+  if (!dlg || dlg.classList.contains('sp-center-dialog')) return;
+  const panel = dlg.querySelector('.sheet-panel');
+  const handle = dlg.querySelector('.sheet-drag-handle');
+  const header = dlg.querySelector('.sheet-header');
+  const targets = [handle, header].filter(Boolean);
+  if (!panel || targets.length === 0) return;
+
+  let activePid = null;
+  let startY = 0;
+  let lastY = 0;
+  let lastTs = 0;
+  let velocity = 0;
+  let curDy = 0;
+  let dragging = false;
+
+  const onMove = (e) => {
+    if (activePid !== e.pointerId) return;
+    const rawDy = e.clientY - startY;
+    if (!dragging) {
+      if (rawDy < 4) return;
+      dragging = true;
+      panel.style.transition = 'none';
+    }
+    curDy = Math.max(0, rawDy);
+    const now = performance.now();
+    const dt = Math.max(1, now - lastTs);
+    velocity = (e.clientY - lastY) / dt;
+    lastY = e.clientY;
+    lastTs = now;
+    panel.style.transform = `translate3d(0, ${curDy.toFixed(1)}px, 0)`;
+    dlg.style.opacity = String(Math.max(0.25, 1 - (curDy / 420)));
+  };
+
+  const finishDrag = (e, cancelled = false) => {
+    if (activePid !== e.pointerId) return;
+    const target = e.currentTarget;
+    if (target && typeof target.releasePointerCapture === 'function') {
+      try { target.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    const wasDragging = dragging;
+    const dy = curDy;
+    const vel = velocity;
+    activePid = null;
+    dragging = false;
+    curDy = 0;
+
+    if (!wasDragging) return;
+
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!cancelled && (dy > 96 || (dy > 32 && vel > 0.55))) {
+      cleanupDialogState(dlg.id);
+      if (reduce) {
+        if (dlg.open) try { dlg.close(); } catch (err) {}
+        return;
+      }
+      panel.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      panel.style.transform = 'translate3d(0, 100%, 0)';
+      dlg.style.transition = 'opacity 190ms ease-out';
+      dlg.style.opacity = '0';
+      setTimeout(() => {
+        if (dlg.open) {
+          dlg.style.transition = 'none';
+          try { dlg.close(); } catch (err) {}
+          void dlg.offsetWidth;
+        }
+        resetSheetInlineStyles(dlg);
+      }, 200);
+    } else {
+      panel.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+      panel.style.transform = 'translate3d(0, 0, 0)';
+      dlg.style.transition = 'opacity 200ms ease';
+      dlg.style.opacity = '1';
+      setTimeout(() => {
+        if (dlg.open) resetSheetInlineStyles(dlg);
+      }, 250);
+    }
+  };
+
+  targets.forEach((zone) => {
+    zone.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target && e.target.closest && e.target.closest('button, input, select, a, textarea')) return;
+      const scrollBody = panel.querySelector('.sheet-scroll-body');
+      if (zone === header && scrollBody && scrollBody.scrollTop > 2) return;
+      activePid = e.pointerId;
+      startY = e.clientY;
+      lastY = e.clientY;
+      lastTs = performance.now();
+      velocity = 0;
+      curDy = 0;
+      dragging = false;
+      if (typeof zone.setPointerCapture === 'function') {
+        try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    zone.addEventListener('pointermove', onMove);
+    zone.addEventListener('pointerup', (e) => finishDrag(e, false));
+    zone.addEventListener('pointercancel', (e) => finishDrag(e, true));
+  });
+}
+
 function initModalLifecycle() {
-  const supportsClosedBy = ('closedBy' in HTMLDialogElement.prototype);
   document.querySelectorAll('dialog.sp-sheet-dialog').forEach((dlg) => {
     dlg.addEventListener('close', () => {
       if (!dlg.open) cleanupDialogState(dlg.id);
@@ -156,23 +281,33 @@ function initModalLifecycle() {
       closeSheetDialog(dlg.id);
     });
 
-    if (!supportsClosedBy) {
-      let pointerDownOnBackdrop = false;
-      const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
-      const isOutside = (e) => {
-        if (!panel) return e.target === dlg;
-        const r = panel.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      dlg.addEventListener('pointerdown', (e) => {
-        pointerDownOnBackdrop = (e.target === dlg || isOutside(e));
-      });
-      dlg.addEventListener('pointerup', (e) => {
-        if (pointerDownOnBackdrop && (e.target === dlg || isOutside(e))) {
-          closeSheetDialog(dlg.id);
-        }
-        pointerDownOnBackdrop = false;
-      });
-    }
+    let pointerDownOutside = false;
+    const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
+    const isOutsidePanel = (e) => {
+      if (!panel) return e.target === dlg;
+      const r = panel.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+
+    dlg.addEventListener('pointerdown', (e) => {
+      pointerDownOutside = (e.target === dlg || isOutsidePanel(e));
+    });
+    dlg.addEventListener('pointerup', (e) => {
+      if (pointerDownOutside && (e.target === dlg || isOutsidePanel(e))) {
+        closeSheetDialog(dlg.id);
+      }
+      pointerDownOutside = false;
+    });
+
+    bindSwipeToDismissSheet(dlg);
+  });
+
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('dialog.sp-sheet-dialog[open] .sheet-seg-tabs, dialog.sp-sheet-dialog[open] .theme-seg-group').forEach((bar) => {
+      const activeBtn = bar.querySelector('.active');
+      if (activeBtn && typeof syncSlidingTabPill === 'function') {
+        syncSlidingTabPill(bar, activeBtn, false);
+      }
+    });
   });
 }

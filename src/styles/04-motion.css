@@ -264,10 +264,114 @@ dialog.sp-center-dialog[open] .check-draw-path {
   transform: translateX(28px) scale(0.96);
 }
 
+@keyframes spSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes drawerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.morph-pill-thumb {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  border-radius: 7px;
+  background-color: #0369a1;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.28);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width;
+}
+
+.sheet-seg-tabs .morph-pill-thumb {
+  border-radius: 9px;
+}
+
+.member-manage-chevron {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[aria-expanded="true"] .member-manage-chevron {
+  transform: rotate(180deg);
+}
+
+.member-admin-drawer {
+  transform-origin: top center;
+  animation: drawerReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.is-loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spSpin 650ms linear infinite;
+  flex-shrink: 0;
+}
+
+.vt-active .anim-hero,
+.vt-active .anim-stagger-1,
+.vt-active .anim-stagger-2,
+.vt-active .anim-stagger-3 {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.vt-active .aurora-beam,
+.vt-active .qr-button-sweep,
+.vt-active .ping-ring {
+  animation-play-state: paused !important;
+}
+
+::view-transition-group(sp-ocean-pass) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(sp-ocean-pass),
+::view-transition-new(sp-ocean-pass) {
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-host[popover] {
+    transition-property: opacity, overlay, display;
+    transition-duration: 200ms;
+    transition-behavior: allow-discrete;
+  }
+
+  .toast-host[popover]:popover-open {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .toast-host[popover]:popover-open {
+      opacity: 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.sp-sheet-dialog,
   dialog.sp-sheet-dialog::backdrop {
     transition-duration: 90ms;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
   .hero-card-aquamorphic,
   .aurora-beam,
@@ -283,6 +387,8 @@ dialog.sp-center-dialog[open] .check-draw-path {
   .ping-ring,
   .water-ripple,
   .tab-pane-anim,
+  .member-admin-drawer,
+  .is-loading::before,
   dialog.sp-center-dialog[open] .check-draw-path {
     animation: none !important;
     transform: none !important;
@@ -292,7 +398,9 @@ dialog.sp-center-dialog[open] .check-draw-path {
   }
   .spring-press,
   .toast-pill,
-  .dispatch-card {
+  .dispatch-card,
+  .member-manage-chevron,
+  .login-eye-btn .eye-slash-line {
     transition: none !important;
   }
 }

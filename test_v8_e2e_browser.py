@@ -132,7 +132,7 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
             page.click('#logout-btn')
             page.wait_for_selector('#viewLoginContainer:not(.hidden)')
 
-        # 2. Verify regular member selecting "Trưởng ban" does NOT elevate QR scanner or Admin rights
+        # 2. Verify regular member #input-role is locked and does NOT elevate scanner or Admin rights
         page.fill('#iptUser', 'NDA0407')
         page.fill('#iptPass', '123456')
         page.click('#btnLoginSubmit')
@@ -140,6 +140,7 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#edit-profile-trigger')
         page.wait_for_timeout(260)
         self.assertTrue(page.eval_on_selector('#input-memberId', 'el => el.readOnly'))
+        self.assertTrue(page.eval_on_selector('#input-role', 'el => el.disabled'), '#input-role must be disabled for non-admin members')
         self.assertEqual(page.input_value('#input-studentId'), '')
         role_opts = page.eval_on_selector_all('#input-role option', 'opts => opts.map(o => o.value)')
         for required_role in ('Trưởng ban', 'Phó ban', 'Thành viên', 'Thư ký', 'Thủ quỹ'):
@@ -148,7 +149,6 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         self.assertEqual(dept_opts, 7)
 
         page.select_option('#input-dutyArea', 'Ban Nhân Sự')
-        page.select_option('#input-role', 'Trưởng ban')
         page.fill('#input-studentId', '2210990407')
         page.screenshot(path=str(SHOTS_DIR / '03_edit_profile_dropdowns.png'))
         page.press('#input-studentId', 'Enter')
@@ -156,7 +156,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         self.assertTrue(page.eval_on_selector('#success-celebration-modal', 'el => el.open'), 'Enter submit failed on #profile-form!')
         page.click('#celebration-confirm-btn')
         page.wait_for_timeout(220)
-        self.assertFalse(page.evaluate('isAuthorizedScanner(currentUser)'), 'Editing chucVu illegally elevated scanner privilege!')
+        self.assertFalse(page.evaluate('isAuthorizedScanner(currentUser)'), 'Member illegally obtained scanner privilege!')
+        self.assertEqual(page.evaluate('currentUser.chucVu'), 'Thành viên')
         self.assertEqual(page.text_content('#card-member-id').strip(), 'NDA0407')
         self.assertEqual(page.text_content('#card-mssv').strip(), '2210990407')
 
@@ -445,6 +446,151 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         self.assertGreaterEqual(len(scan_opts), 1)
         page.click('#approve-shift-close')
         page.wait_for_timeout(320)
+
+        self.assertEqual(errors, [], f'Browser runtime errors: {errors}')
+        ctx.close()
+
+    def test_05_morph_and_bugfix_regressions(self):
+        ctx = self.browser.new_context(viewport={'width': 390, 'height': 844})
+        release_dmc_sync = {'ready': False}
+
+        def route_handler(route):
+            url = route.request.url
+            qs = parse_qs(urlparse(url).query)
+            action = (qs.get('action') or [''])[0]
+            mid = (qs.get('memberId') or [''])[0]
+            if action == 'syncAll' and mid == 'DMC0806':
+                deadline = time.time() + 1.5
+                while not release_dmc_sync['ready'] and time.time() < deadline:
+                    time.sleep(0.05)
+                route.fulfill(
+                    status=200,
+                    content_type='application/json',
+                    body=json.dumps({
+                        'success': True,
+                        'member': {
+                            'id': 'DMC0806', 'hoTen': 'Đỗ Mạnh Cường',
+                            'boMon': 'Ban Nhân Sự', 'chucVu': 'Chủ nhiệm CLB',
+                            'isAdmin': True, 'isShiftLeader': True
+                        },
+                        'membersList': [], 'tasks': [], 'swaps': [], 'leaves': [],
+                        'deletedTaskIds': [], 'deletedMemberIds': []
+                    })
+                )
+                return
+            route.fulfill(
+                status=200,
+                content_type='application/json',
+                body=json.dumps({'success': True, 'swaps': [], 'leaves': [], 'tasks': [], 'membersList': []})
+            )
+
+        ctx.route('**/*script.google.com/**', route_handler)
+        ctx.route('**/*script.googleusercontent.com/**', route_handler)
+        page = ctx.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(f'pageerror:{e}'))
+        page.on('console', lambda m: errors.append(f'console:{m.text}') if m.type == 'error' else None)
+
+        page.goto(INDEX_URL)
+        page.wait_for_selector('#btnTogglePass')
+
+        # 3. Password toggle SVG slash morph (.is-revealed + aria-pressed)
+        page.fill('#iptPass', '123456')
+        self.assertEqual(page.get_attribute('#btnTogglePass', 'aria-pressed'), 'false')
+        page.click('#btnTogglePass')
+        self.assertEqual(page.get_attribute('#btnTogglePass', 'aria-pressed'), 'true')
+        self.assertTrue(page.eval_on_selector('#btnTogglePass', 'el => el.classList.contains("is-revealed")'))
+        self.assertEqual(page.get_attribute('#iptPass', 'type'), 'text')
+        page.click('#btnTogglePass')
+        self.assertEqual(page.get_attribute('#iptPass', 'type'), 'password')
+
+        # 5. Cross-account session-race regression: login DMC0806 (triggers in-flight syncAll), logout immediately, login NDA0407
+        page.fill('#iptUser', 'DMC0806')
+        page.fill('#iptPass', '123456')
+        page.click('#btnLoginSubmit')
+        page.wait_for_selector('#viewMainAppContainer:not(.hidden)')
+
+        page.click('#settings-trigger')
+        page.wait_for_timeout(120)
+        page.click('#logout-btn')
+        page.wait_for_selector('#viewLoginContainer:not(.hidden)')
+
+        page.fill('#iptUser', 'NDA0407')
+        page.fill('#iptPass', '123456')
+        page.click('#btnLoginSubmit')
+        page.wait_for_selector('#viewMainAppContainer:not(.hidden)')
+        release_dmc_sync['ready'] = True
+        page.wait_for_timeout(500)
+        self.assertEqual(page.evaluate('currentUser && currentUser.id'), 'NDA0407')
+        self.assertFalse(page.evaluate('Boolean(currentUser && currentUser.isAdmin)'))
+
+        # 4. Hero status pill cycles cleanly
+        before_tone = page.get_attribute('#hero-status-pill', 'data-tone')
+        page.click('#hero-status-pill')
+        page.wait_for_timeout(260)
+        after_tone = page.get_attribute('#hero-status-pill', 'data-tone')
+        self.assertNotEqual(before_tone, after_tone)
+
+        # 1 & 2. Backdrop outside-panel click closes #settings-modal + sliding .morph-pill-thumb in Theme switcher
+        page.click('#settings-trigger')
+        page.wait_for_timeout(220)
+        thumb1 = page.eval_on_selector('#settings-modal .theme-seg-group .morph-pill-thumb', 'el => el.style.transform')
+        page.click('#theme-btn-dark')
+        page.wait_for_timeout(260)
+        thumb2 = page.eval_on_selector('#settings-modal .theme-seg-group .morph-pill-thumb', 'el => el.style.transform')
+        self.assertNotEqual(thumb1, thumb2, 'Theme .morph-pill-thumb did not move')
+        # Click outside panel near top-left corner of backdrop
+        page.mouse.click(16, 16)
+        page.wait_for_timeout(320)
+        self.assertFalse(page.eval_on_selector('#settings-modal', 'el => el.open'), 'Backdrop outside click did not close #settings-modal')
+
+        # Switch back to Admin to test Approve Hub sliding pill & Double-click Create Shift guard + Dark Mode contrast
+        page.click('#settings-trigger')
+        page.wait_for_timeout(160)
+        page.click('#logout-btn')
+        page.wait_for_selector('#viewLoginContainer:not(.hidden)')
+        page.fill('#iptUser', 'DMC0806')
+        page.fill('#iptPass', '123456')
+        page.click('#btnLoginSubmit')
+        page.wait_for_selector('#viewMainAppContainer:not(.hidden)')
+
+        page.click('#admin-approve-btn')
+        page.wait_for_timeout(220)
+        ap1 = page.eval_on_selector('#approve-shift-modal .sheet-seg-tabs .morph-pill-thumb', 'el => el.style.transform')
+        page.click('#approve-tab-shifts')
+        page.wait_for_timeout(260)
+        ap2 = page.eval_on_selector('#approve-shift-modal .sheet-seg-tabs .morph-pill-thumb', 'el => el.style.transform')
+        self.assertNotEqual(ap1, ap2, 'Approve Hub .morph-pill-thumb did not slide')
+        page.click('#approve-shift-close')
+        page.wait_for_timeout(280)
+
+        # 6. Double-click protection on Create Shift + 7. Dark Mode button/timer colors
+        page.click('#admin-create-shift-btn')
+        page.wait_for_timeout(220)
+        contrast_colors = page.evaluate("""() => {
+            const area = document.querySelector('#create-shift-modal .area-pill-btn.active');
+            const plus = document.querySelector('#create-shift-modal .stepper-btn.plus');
+            const timer = document.getElementById('qr-timer');
+            return {
+                areaBg: area ? getComputedStyle(area).backgroundColor : '',
+                plusBg: plus ? getComputedStyle(plus).backgroundColor : '',
+                timerColor: timer ? getComputedStyle(timer).color : ''
+            };
+        }""")
+        self.assertEqual(contrast_colors['areaBg'], 'rgb(3, 105, 161)')
+        self.assertEqual(contrast_colors['plusBg'], 'rgb(3, 105, 161)')
+        self.assertEqual(contrast_colors['timerColor'], 'rgb(56, 189, 248)')
+
+        before_count = page.evaluate('currentTasks.length')
+        page.fill('#iptTaskTitle', 'Trực giải Double Click Guard')
+        page.evaluate("""() => {
+            const b = document.getElementById('btnSubmitTask');
+            b.click();
+            b.click();
+        }""")
+        page.wait_for_timeout(450)
+        after_count = page.evaluate('currentTasks.length')
+        self.assertEqual(after_count, before_count + 1, 'Double click created duplicate tasks!')
 
         self.assertEqual(errors, [], f'Browser runtime errors: {errors}')
         ctx.close()

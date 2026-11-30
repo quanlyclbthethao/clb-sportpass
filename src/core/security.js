@@ -141,22 +141,86 @@ function togglePasswordVisibility() {
   if (btn) {
     btn.setAttribute('aria-label', showing ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
     btn.setAttribute('aria-pressed', String(!showing));
-    btn.replaceChildren(spIconNode(showing ? 'eye' : 'eye-off', 18));
+    btn.classList.toggle('is-revealed', !showing);
   }
 }
 
-function showLoginView() {
+function transitionViewWithCardMorph(toMain, animate = true, onBeforeReveal = null) {
   const loginView = document.getElementById('viewLoginContainer');
   const appView = document.getElementById('viewMainAppContainer');
-  if (loginView) loginView.classList.remove('hidden');
-  if (appView) appView.classList.add('hidden');
+  const loginCard = document.getElementById('login-form');
+  const heroCard = document.getElementById('hero-interactive-card');
+
+  const applyViewSwap = () => {
+    if (typeof onBeforeReveal === 'function') onBeforeReveal();
+    if (toMain) {
+      if (loginView) loginView.classList.add('hidden');
+      if (appView) appView.classList.remove('hidden');
+    } else {
+      if (loginView) loginView.classList.remove('hidden');
+      if (appView) appView.classList.add('hidden');
+    }
+  };
+
+  const focusDestination = () => {
+    if (toMain) {
+      const heading = document.getElementById('card-heading');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        try { heading.focus({ preventScroll: true }); } catch (e) {}
+      }
+    } else {
+      const userIpt = document.getElementById('iptUser');
+      if (userIpt) {
+        try { userIpt.focus({ preventScroll: true }); } catch (e) {}
+      }
+    }
+  };
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fromEl = toMain ? loginCard : heroCard;
+  const toEl = toMain ? heroCard : loginCard;
+
+  if (!animate || reduce || document.visibilityState === 'hidden' || typeof document.startViewTransition !== 'function' || !fromEl || !toEl) {
+    if (heroCard) heroCard.style.transform = '';
+    applyViewSwap();
+    return;
+  }
+
+  fromEl.style.viewTransitionName = 'sp-ocean-pass';
+  if (heroCard) heroCard.style.transform = '';
+
+  try {
+    const vt = document.startViewTransition(() => {
+      fromEl.style.viewTransitionName = '';
+      if (appView && toMain) appView.classList.add('vt-active');
+      applyViewSwap();
+      toEl.style.transform = '';
+      toEl.style.viewTransitionName = 'sp-ocean-pass';
+    });
+    if (vt && vt.finished && typeof vt.finished.finally === 'function') {
+      vt.finished.finally(() => {
+        if (loginCard) loginCard.style.viewTransitionName = '';
+        if (heroCard) heroCard.style.viewTransitionName = '';
+        if (appView) appView.classList.remove('vt-active');
+        focusDestination();
+      });
+    }
+  } catch (e) {
+    fromEl.style.viewTransitionName = '';
+    if (toEl) toEl.style.viewTransitionName = '';
+    if (appView) appView.classList.remove('vt-active');
+    applyViewSwap();
+    focusDestination();
+  }
 }
 
-function showMainAppView() {
-  const loginView = document.getElementById('viewLoginContainer');
-  const appView = document.getElementById('viewMainAppContainer');
-  if (loginView) loginView.classList.add('hidden');
-  if (appView) appView.classList.remove('hidden');
+function showLoginView(animate = false) {
+  transitionViewWithCardMorph(false, animate);
+}
+
+function showMainAppView(animate = false) {
+  transitionViewWithCardMorph(true, animate);
 }
 
 function setLoginButtonLoading(loading) {
@@ -177,11 +241,14 @@ function persistUserSession(userObj) {
   }
 }
 
-function activateAuthenticatedSession() {
-  showMainAppView();
-  renderProfileData();
-  updatePendingBadges();
-  updateNotificationDotOnly();
+function activateAuthenticatedSession(options = {}) {
+  const animate = options.animate !== false;
+  authSessionEpoch++;
+  transitionViewWithCardMorph(true, animate, () => {
+    renderProfileData();
+    updatePendingBadges();
+    updateNotificationDotOnly();
+  });
   restartAdaptivePolling();
   setTimeout(() => {
     if (currentUser && navigator.onLine) syncRealtimeData();
@@ -208,16 +275,16 @@ function checkStoredLoginSession() {
         currentUser = parsed;
         window.currentUser = currentUser;
         applyMemberOverrides(membersDirectory);
-        activateAuthenticatedSession();
+        activateAuthenticatedSession({ animate: false });
         return;
       }
     } catch (e) {}
   }
 
-  showLoginView();
+  showLoginView(false);
 }
 
-function completeUserLogin(memberObj, remember, verifiedHash = null) {
+function completeUserLogin(memberObj, remember, verifiedHash = null, options = {}) {
   currentUser = normalizeMember(memberObj);
   if (verifiedHash && verifiedHash !== DEFAULT_PASS_HASH) {
     currentUser.hasCustomPassword = true;
@@ -237,9 +304,11 @@ function completeUserLogin(memberObj, remember, verifiedHash = null) {
     localStorage.removeItem('CLB_SPORTPASS_AUTH_SESSION');
   }
 
-  activateAuthenticatedSession();
+  activateAuthenticatedSession({ animate: options.animate !== false });
   triggerHaptic('success');
-  showToast('Đăng nhập thành công: ' + currentUser.hoTen);
+  if (!options.silent) {
+    showToast('Đăng nhập thành công: ' + currentUser.hoTen);
+  }
 }
 
 async function fallbackOfflineLogin(user, pass, remember) {
@@ -344,6 +413,12 @@ async function handleLoginSubmit(event) {
 }
 
 function executeLogoutAction() {
+  authSessionEpoch++;
+  if (syncAbortController) {
+    try { syncAbortController.abort(); } catch (e) {}
+    syncAbortController = null;
+  }
+  syncInFlightPromise = null;
   if (currentSyncPollTimer) {
     clearInterval(currentSyncPollTimer);
     currentSyncPollTimer = null;
@@ -354,7 +429,7 @@ function executeLogoutAction() {
   currentUser = null;
   window.currentUser = null;
   closeAllModals();
-  showLoginView();
+  showLoginView(true);
   safeSetValue('iptUser', '');
   safeSetValue('iptPass', '');
   showToast('Đã đăng xuất khỏi tài khoản.');

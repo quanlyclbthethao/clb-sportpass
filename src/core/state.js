@@ -677,6 +677,7 @@ function saveLocalState() {
 }
 
 let currentUser = null;
+let authSessionEpoch = 0;
 let membersDirectory = normalizeMembersDirectory(typeof DEFAULT_MEMBERS_DIRECTORY !== 'undefined' ? DEFAULT_MEMBERS_DIRECTORY : []);
 let currentTasks = deduplicateTasks(DEFAULT_TASKS);
 let currentSwaps = DEFAULT_SWAPS_SEED.map(normalizeSwap);

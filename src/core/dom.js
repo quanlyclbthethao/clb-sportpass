@@ -197,6 +197,8 @@ function initHeroCardParallax() {
   let pendingX = 0;
   let pendingY = 0;
 
+  let resetTimer = 0;
+
   function applyFrame() {
     rafId = 0;
     const rect = card.getBoundingClientRect();
@@ -215,6 +217,10 @@ function initHeroCardParallax() {
 
   function scheduleMove(e) {
     if (e.target && e.target.closest && e.target.closest('button, a')) return;
+    if (resetTimer) {
+      clearTimeout(resetTimer);
+      resetTimer = 0;
+    }
     if (e.touches && e.touches.length > 0) {
       pendingX = e.touches[0].clientX;
       pendingY = e.touches[0].clientY;
@@ -232,10 +238,124 @@ function initHeroCardParallax() {
     }
     card.style.transition = 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
     card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      resetTimer = 0;
+      card.style.transition = '';
+      card.style.transform = '';
+    }, 390);
   }
 
   cardWrap.addEventListener('mousemove', scheduleMove);
   cardWrap.addEventListener('mouseleave', resetCard);
   cardWrap.addEventListener('touchmove', scheduleMove, { passive: true });
   cardWrap.addEventListener('touchend', resetCard);
+}
+
+function syncSlidingTabPill(containerEl, activeBtn, animate = true) {
+  if (!containerEl || !activeBtn) return;
+  containerEl.classList.add('has-morph-pill');
+
+  let thumb = containerEl.querySelector(':scope > .morph-pill-thumb');
+  if (!thumb) {
+    thumb = document.createElement('span');
+    thumb.className = 'morph-pill-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    containerEl.insertBefore(thumb, containerEl.firstChild);
+  }
+
+  const prevLeft = parseFloat(thumb.dataset.lastLeft || '');
+  const prevWidth = parseFloat(thumb.dataset.lastWidth || '');
+
+  const nextLeft = activeBtn.offsetLeft;
+  const nextWidth = activeBtn.offsetWidth;
+  const nextTop = activeBtn.offsetTop;
+  const nextHeight = activeBtn.offsetHeight;
+  if (!nextWidth || !nextHeight) return;
+
+  thumb.style.left = nextLeft + 'px';
+  thumb.style.top = nextTop + 'px';
+  thumb.style.width = nextWidth + 'px';
+  thumb.style.height = nextHeight + 'px';
+  thumb.dataset.lastLeft = String(nextLeft);
+  thumb.dataset.lastWidth = String(nextWidth);
+
+  if (containerEl.scrollWidth > containerEl.clientWidth + 4 && typeof activeBtn.scrollIntoView === 'function') {
+    try { activeBtn.scrollIntoView({ behavior: animate ? 'smooth' : 'auto', inline: 'nearest', block: 'nearest' }); } catch (e) {}
+  }
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!animate || reduce || !Number.isFinite(prevLeft) || !Number.isFinite(prevWidth) || prevWidth <= 0 || (prevLeft === nextLeft && prevWidth === nextWidth)) {
+    thumb.style.transition = 'none';
+    thumb.style.transform = '';
+    return;
+  }
+
+  const dx = prevLeft - nextLeft;
+  const sx = prevWidth / nextWidth;
+  thumb.style.transition = 'none';
+  thumb.style.transformOrigin = 'left center';
+  thumb.style.transform = `translate3d(${dx.toFixed(2)}px, 0, 0) scaleX(${sx.toFixed(4)})`;
+  void thumb.offsetWidth;
+  thumb.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+  thumb.style.transform = 'none';
+}
+
+function playFlipReflow(containerEl, mutateFn) {
+  if (!containerEl || typeof mutateFn !== 'function') return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const items = Array.from(containerEl.children).filter(c => c.classList && c.classList.contains('dispatch-card') && !c.classList.contains('dismissing'));
+  const firstRects = new Map();
+  if (!reduce) {
+    items.forEach((node) => {
+      const key = (node.dataset && (node.dataset.flipKey || node.dataset.reqId)) || node;
+      firstRects.set(key, node.getBoundingClientRect());
+    });
+  }
+  mutateFn();
+  if (reduce || firstRects.size === 0) return;
+
+  const afterItems = Array.from(containerEl.children).filter(c => c.classList && c.classList.contains('dispatch-card') && !c.classList.contains('dismissing'));
+  const moved = [];
+  afterItems.forEach((node) => {
+    const key = (node.dataset && (node.dataset.flipKey || node.dataset.reqId)) || node;
+    const first = firstRects.get(key);
+    if (!first) return;
+    const last = node.getBoundingClientRect();
+    const dy = first.top - last.top;
+    if (Math.abs(dy) >= 1) {
+      node.style.transition = 'none';
+      node.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+      moved.push(node);
+    }
+  });
+  if (moved.length === 0) return;
+  void containerEl.offsetHeight;
+  moved.forEach((node) => {
+    node.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+    node.style.transform = '';
+    setTimeout(() => {
+      node.style.transition = '';
+    }, 280);
+  });
+}
+
+const activeSubmitLocks = new WeakSet();
+async function withSubmitLock(btnOrId, asyncFn) {
+  const btn = typeof btnOrId === 'string' ? document.getElementById(btnOrId) : btnOrId;
+  if (btn && activeSubmitLocks.has(btn)) return;
+  if (btn) {
+    activeSubmitLocks.add(btn);
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+  }
+  try {
+    return await asyncFn();
+  } finally {
+    if (btn) {
+      activeSubmitLocks.delete(btn);
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+    }
+  }
 }

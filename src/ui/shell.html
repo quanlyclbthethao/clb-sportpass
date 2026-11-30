@@ -90,9 +90,9 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </span>
               <input id="iptPass" type="password" class="login-glass-input" placeholder="Mặc định: 123456" autocomplete="current-password">
-              <button id="btnTogglePass" type="button" class="login-eye-btn" aria-label="Hiện mật khẩu" aria-pressed="false">
+              <button id="btnTogglePass" type="button" class="login-eye-btn" data-morph-trigger="pass-visibility" aria-label="Hiện mật khẩu" aria-pressed="false">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><line class="eye-slash-line" x1="3" y1="3" x2="21" y2="21"/>
                 </svg>
               </button>
             </div>
@@ -186,7 +186,7 @@
               <span class="hero-club-label">CLB THỂ THAO</span>
               <div class="hero-badges-group">
                 <span class="year-pill">2024–25</span>
-                <button id="hero-status-pill" type="button" class="status-pill-btn" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
+                <button id="hero-status-pill" type="button" class="status-pill-btn" data-morph-trigger="status-pill" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
                   <span class="status-ping-wrap" aria-hidden="true">
                     <span class="ping-ring"></span>
                     <span class="status-ping-dot"></span>
@@ -417,7 +417,7 @@
             <p class="sheet-sub">Chọn ca trực và quét mã tại trạm điều phối sân</p>
           </div>
         </div>
-        <button id="qr-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="qr-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -455,7 +455,7 @@
             <p class="sheet-sub">Cập nhật tin tức &amp; ca trực mới nhất</p>
           </div>
         </div>
-        <button id="notification-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="notification-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -484,7 +484,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button id="admin-add-member-btn" type="button" class="btn-mini btn-mini-sky hidden">+ Thêm</button>
-          <button id="members-modal-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+          <button id="members-modal-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
@@ -509,7 +509,7 @@
           </div>
           <h3 id="settings-modal-title" class="sheet-title-h3">Cài Đặt &amp; Tài Khoản</h3>
         </div>
-        <button id="settings-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="settings-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -539,9 +539,9 @@
               </div>
             </div>
             <div class="theme-seg-group" role="group" aria-label="Chọn giao diện sáng tối">
-              <button id="theme-btn-light" type="button" class="theme-seg-btn active" aria-pressed="true">Sáng</button>
-              <button id="theme-btn-dark" type="button" class="theme-seg-btn" aria-pressed="false">Tối</button>
-              <button id="theme-btn-system" type="button" class="theme-seg-btn" aria-pressed="false">Tự động</button>
+              <button id="theme-btn-light" type="button" class="theme-seg-btn active" data-morph-trigger="theme-pill" aria-pressed="true">Sáng</button>
+              <button id="theme-btn-dark" type="button" class="theme-seg-btn" data-morph-trigger="theme-pill" aria-pressed="false">Tối</button>
+              <button id="theme-btn-system" type="button" class="theme-seg-btn" data-morph-trigger="theme-pill" aria-pressed="false">Tự động</button>
             </div>
           </div>
 
@@ -581,7 +581,7 @@
             <p class="sheet-sub">Cập nhật thông tin cán bộ &amp; thành viên</p>
           </div>
         </div>
-        <button id="edit-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="edit-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -596,7 +596,7 @@
           </button>
           <div style="flex:1;min-width:0;">
             <div style="font-size:13.5px;font-weight:700;color:var(--text-primary);">Ảnh đại diện hồ sơ</div>
-            <div style="font-size:11px;color:var(--text-muted);">Định dạng JPG, PNG tối đa 5MB</div>
+            <div style="font-size:11px;color:var(--text-secondary);">Định dạng JPG, PNG tối đa 5MB</div>
             <button id="btnTriggerEditAvatar" type="button" class="btn-upload-avatar">↑ Đổi ảnh đại diện</button>
             <input id="edit-avatar-input" type="file" accept="image/*" class="hidden">
           </div>
@@ -698,7 +698,7 @@
             <p class="sheet-sub">Thiết lập thông tin và điều phối nhân sự thể thao</p>
           </div>
         </div>
-        <button id="create-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="create-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -718,8 +718,8 @@
         <div class="field-group">
           <span class="field-label-mono">Phân loại hoạt động</span>
           <div class="sheet-seg-tabs" role="group" aria-label="Phân loại ca">
-            <button id="task-cat-shift" type="button" class="sheet-seg-btn active" data-category="shift">Ca trực sự kiện</button>
-            <button id="task-cat-activity" type="button" class="sheet-seg-btn" data-category="activity">Ca sinh hoạt CLB</button>
+            <button id="task-cat-shift" type="button" class="sheet-seg-btn active" data-category="shift" data-morph-trigger="task-cat">Ca trực sự kiện</button>
+            <button id="task-cat-activity" type="button" class="sheet-seg-btn" data-category="activity" data-morph-trigger="task-cat">Ca sinh hoạt CLB</button>
           </div>
           <input id="iptTaskCategory" type="hidden" value="shift">
         </div>
@@ -796,16 +796,16 @@
           <h3 id="approve-shift-title" class="sheet-title-h3">Phê duyệt điều động</h3>
           <span id="approve-header-count" class="mint-count-pill">0 đơn mới</span>
         </div>
-        <button id="approve-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="approve-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active">Đổi ca <span id="tab-count-swap">0</span></button>
-        <button id="approve-tab-leave" type="button" class="sheet-seg-btn">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
-        <button id="approve-tab-shifts" type="button" class="sheet-seg-btn">Ca trực</button>
-        <button id="approve-tab-scanner" type="button" class="sheet-seg-btn">Quét QR</button>
+        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active" data-morph-trigger="approve-tab">Đổi ca <span id="tab-count-swap">0</span></button>
+        <button id="approve-tab-leave" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
+        <button id="approve-tab-shifts" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Ca trực</button>
+        <button id="approve-tab-scanner" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Quét QR</button>
       </div>
 
       <div class="sheet-scroll-body">
@@ -858,14 +858,14 @@
             <p class="sheet-sub">Đăng ký &amp; Điều phối nhân sự thể thao</p>
           </div>
         </div>
-        <button id="task-mission-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="task-mission-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="mission-tab-shifts" type="button" class="sheet-seg-btn active">Ca trực khả dụng</button>
-        <button id="mission-tab-swap" type="button" class="sheet-seg-btn">Xin đổi / Rút ca</button>
+        <button id="mission-tab-shifts" type="button" class="sheet-seg-btn active" data-morph-trigger="mission-tab">Ca trực khả dụng</button>
+        <button id="mission-tab-swap" type="button" class="sheet-seg-btn" data-morph-trigger="mission-tab">Xin đổi / Rút ca</button>
       </div>
 
       <div class="sheet-scroll-body">
@@ -904,7 +904,7 @@
           </div>
           <h3 id="password-modal-title" class="sheet-title-h3">Đổi Mật Khẩu</h3>
         </div>
-        <button id="password-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="password-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -962,7 +962,7 @@
             <p class="sheet-sub">Kích hoạt thẻ số hội viên CLB Thể Thao</p>
           </div>
         </div>
-        <button id="register-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="register-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -1035,7 +1035,7 @@
             <p class="sheet-sub">Ghi trực tiếp vào Google Sheet Ban tương ứng</p>
           </div>
         </div>
-        <button id="add-member-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="add-member-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -1099,7 +1099,7 @@
   <!-- ==================== MODAL 13: XÁC NHẬN XÓA THÀNH VIÊN ==================== -->
   <dialog id="confirm-delete-modal" class="sp-sheet-dialog sp-center-dialog" closedby="any" aria-labelledby="confirm-delete-title">
     <div class="celebration-panel">
-      <button id="confirm-delete-close" type="button" class="sheet-close-btn celebration-close-abs spring-press" aria-label="Đóng">
+      <button id="confirm-delete-close" type="button" class="sheet-close-btn celebration-close-abs spring-press" data-morph-close aria-label="Đóng">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
 

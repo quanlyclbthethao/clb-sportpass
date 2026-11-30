@@ -41,6 +41,8 @@
   --border-input: #e2e8f0;
   --accent: #0369a1;
   --accent-sky: #0ea5e9;
+  --accent-text: #0369a1;
+  --success-text: #047857;
 
   --sp-font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --sp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -68,6 +70,8 @@ html[data-theme="dark"] {
   --border-glass: rgba(56, 189, 248, 0.24);
   --border-subtle: rgba(51, 65, 85, 0.78);
   --border-input: #334155;
+  --accent-text: #38bdf8;
+  --success-text: #34d399;
 }
 
 /* === 02-base.css === */
@@ -1114,6 +1118,18 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+}
+
+.login-eye-btn .eye-slash-line {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  transition: stroke-dashoffset 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-eye-btn.is-revealed .eye-slash-line,
+.login-eye-btn[aria-pressed="true"] .eye-slash-line {
+  stroke-dashoffset: 0;
 }
 
 .login-options-row {
@@ -1278,6 +1294,16 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   inset: 66px 0 auto 0;
 }
 
+@supports not selector(:popover-open) {
+  .toast-host[popover]:not(.is-visible) {
+    display: none;
+  }
+  .toast-host[popover].is-visible {
+    display: flex;
+    justify-content: center;
+  }
+}
+
 :where(.toast-host:not([popover]), .toast-host:popover-open) {
   display: flex;
   justify-content: center;
@@ -1288,7 +1314,7 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: 9999px;
+  border-radius: 22px;
   background-color: #0f172a;
   background-color: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(20px);
@@ -1299,7 +1325,7 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
   opacity: 0;
   transform: translateY(-16px);
   transition: opacity 240ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-  max-width: 100%;
+  max-width: min(100%, 400px);
 }
 
 .toast-pill.active {
@@ -1327,9 +1353,13 @@ html[data-theme="dark"] .profile-phone-link { color: #38bdf8; }
 .toast-msg-text {
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.35;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  text-align: left;
 }
 
 /* ==================== NATIVE BOTTOM SHEET & CENTER DIALOGS ==================== */
@@ -1385,6 +1415,7 @@ dialog.sp-sheet-dialog:modal {
   display: flex;
   flex-direction: column;
   max-height: 90vh;
+  max-height: 90dvh;
 }
 
 html[data-theme="dark"] .sheet-panel {
@@ -1410,6 +1441,10 @@ html[data-theme="dark"] .sheet-panel {
   align-items: center;
   text-align: center;
   position: relative;
+}
+
+html[data-theme="dark"] .celebration-panel {
+  border-color: rgba(56, 189, 248, 0.28);
 }
 
 .celebration-panel > .celebration-close-abs {
@@ -1476,6 +1511,7 @@ html[data-theme="dark"] .sheet-panel {
   border-radius: 9999px;
   margin: 0 auto 12px;
   flex-shrink: 0;
+  touch-action: none;
 }
 
 .sheet-header {
@@ -1486,6 +1522,7 @@ html[data-theme="dark"] .sheet-panel {
   border-bottom: 1px solid var(--border-glass);
   flex-shrink: 0;
   gap: 10px;
+  touch-action: none;
 }
 
 .sheet-title-wrap {
@@ -1499,7 +1536,7 @@ html[data-theme="dark"] .sheet-panel {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background-color: #0284c7;
+  background-color: #0369a1;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1510,7 +1547,7 @@ html[data-theme="dark"] .sheet-panel {
 
 .sheet-icon-badge.soft {
   background-color: #e0f2fe;
-  color: #0284c7;
+  color: #0369a1;
   box-shadow: none;
 }
 
@@ -1518,6 +1555,22 @@ html[data-theme="dark"] .sheet-panel {
   background-color: #d1fae5;
   color: #047857;
   box-shadow: none;
+}
+
+html[data-theme="dark"] .sheet-icon-badge.soft {
+  background-color: rgba(14, 165, 233, 0.2);
+  color: #7dd3fc;
+}
+
+html[data-theme="dark"] .sheet-icon-badge.mint {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .celebration-kicker {
+  background-color: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
 }
 
 .sheet-title-h3 {
@@ -1553,6 +1606,7 @@ html[data-theme="dark"] .sheet-panel {
   flex: 1 1 auto;
   min-height: 0;
   max-height: 68vh;
+  max-height: 68dvh;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1621,6 +1675,14 @@ html[data-theme="dark"] .sheet-panel {
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
+}
+
+.btn-sheet-primary:disabled,
+.btn-sheet-primary.is-loading,
+.btn-sheet-danger:disabled,
+.btn-sheet-danger.is-loading {
+  opacity: 0.78;
+  cursor: wait;
 }
 
 html[data-theme="dark"] .btn-sheet-danger {
@@ -1740,7 +1802,13 @@ html[data-theme="dark"] .btn-sheet-danger {
   color: var(--text-muted);
 }
 
+#settings-modal #theme-toggle-row {
+  flex-wrap: wrap;
+}
+
 .theme-seg-group {
+  position: relative;
+  isolation: isolate;
   display: inline-grid;
   grid-template-columns: repeat(3, auto);
   gap: 2px;
@@ -1752,8 +1820,10 @@ html[data-theme="dark"] .btn-sheet-danger {
 }
 
 .theme-seg-btn {
+  position: relative;
+  z-index: 1;
   min-width: 34px;
-  min-height: 32px;
+  min-height: 36px;
   padding: 5px 9px;
   border: 0;
   border-radius: 7px;
@@ -1762,6 +1832,7 @@ html[data-theme="dark"] .btn-sheet-danger {
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
+  cursor: pointer;
   transition: background-color 180ms ease, color 180ms ease;
 }
 
@@ -1769,6 +1840,11 @@ html[data-theme="dark"] .btn-sheet-danger {
   background-color: #0369a1;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(3, 105, 161, 0.25);
+}
+
+.theme-seg-group.has-morph-pill .theme-seg-btn.active {
+  background-color: transparent;
+  box-shadow: none;
 }
 
 /* ==================== EDIT PROFILE AVATAR BOX (SCREENSHOT 5) ==================== */
@@ -1861,10 +1937,10 @@ html[data-theme="dark"] .edit-avatar-card {
 }
 
 .area-pill-btn.active {
-  background-color: #0284c7;
-  border-color: #0284c7;
+  background-color: #0369a1;
+  border-color: #0369a1;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+  box-shadow: 0 4px 14px rgba(3, 105, 161, 0.3);
 }
 
 .preset-time-row {
@@ -1944,18 +2020,26 @@ html[data-theme="dark"] .dept-inline-select option {
 }
 
 .stepper-btn {
-  width: 26px;
-  height: 26px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   border: 1px solid var(--border-input);
   background-color: var(--surface-subtle);
   color: var(--text-primary);
   font-weight: 700;
+  cursor: pointer;
+}
+
+.stepper-btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 
 .stepper-btn.plus {
-  background-color: #0284c7;
-  border-color: #0284c7;
+  background-color: #0369a1;
+  border-color: #0369a1;
   color: #ffffff;
 }
 
@@ -1995,7 +2079,7 @@ html[data-theme="dark"] .btn-dashed-add {
 .mint-count-pill {
   padding: 3px 9px;
   border-radius: 9999px;
-  background-color: #059669;
+  background-color: #047857;
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -2005,6 +2089,8 @@ html[data-theme="dark"] .btn-dashed-add {
 }
 
 .sheet-seg-tabs {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
@@ -2016,6 +2102,8 @@ html[data-theme="dark"] .btn-dashed-add {
 }
 
 .sheet-seg-btn {
+  position: relative;
+  z-index: 1;
   min-height: 32px;
   border: 0;
   border-radius: 9px;
@@ -2030,12 +2118,19 @@ html[data-theme="dark"] .btn-dashed-add {
   justify-content: center;
   gap: 4px;
   flex: 1 0 auto;
+  cursor: pointer;
+  transition: color 180ms ease;
 }
 
 .sheet-seg-btn.active {
   background-color: #0369a1;
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(3, 105, 161, 0.25);
+}
+
+.sheet-seg-tabs.has-morph-pill .sheet-seg-btn.active {
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .dispatch-card {
@@ -2083,13 +2178,28 @@ html[data-theme="dark"] .dispatch-card.urgent {
 }
 
 .avatar-initials-circle.solid {
-  background-color: #0284c7;
+  background-color: #0369a1;
   color: #ffffff;
 }
 
 .avatar-initials-circle.amber {
   background-color: #fef3c7;
   color: #92400e;
+}
+
+html[data-theme="dark"] .avatar-initials-circle {
+  background-color: rgba(14, 165, 233, 0.2);
+  color: #7dd3fc;
+}
+
+html[data-theme="dark"] .avatar-initials-circle.solid {
+  background-color: #0369a1;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .avatar-initials-circle.amber {
+  background-color: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
 }
 
 .dispatch-info-box {
@@ -2207,6 +2317,11 @@ html[data-theme="dark"] .member-stat-pill.teal {
   white-space: nowrap;
 }
 
+html[data-theme="dark"] .ready-badge-pill {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
 /* QR Pass Modal */
 .qr-holo-card {
   margin-top: 20px;
@@ -2217,6 +2332,10 @@ html[data-theme="dark"] .member-stat-pill.teal {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+html[data-theme="dark"] .qr-holo-card {
+  border-color: rgba(56, 189, 248, 0.28);
 }
 
 .qr-render-frame {
@@ -2258,7 +2377,7 @@ html[data-theme="dark"] .member-stat-pill.teal {
 .qr-timer-count {
   font-family: var(--sp-font-mono);
   font-weight: 600;
-  color: #0369a1;
+  color: var(--accent-text);
 }
 
 .notif-item-card {
@@ -2714,10 +2833,114 @@ dialog.sp-center-dialog[open] .check-draw-path {
   transform: translateX(28px) scale(0.96);
 }
 
+@keyframes spSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes drawerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.morph-pill-thumb {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  border-radius: 7px;
+  background-color: #0369a1;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.28);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width;
+}
+
+.sheet-seg-tabs .morph-pill-thumb {
+  border-radius: 9px;
+}
+
+.member-manage-chevron {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[aria-expanded="true"] .member-manage-chevron {
+  transform: rotate(180deg);
+}
+
+.member-admin-drawer {
+  transform-origin: top center;
+  animation: drawerReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.is-loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spSpin 650ms linear infinite;
+  flex-shrink: 0;
+}
+
+.vt-active .anim-hero,
+.vt-active .anim-stagger-1,
+.vt-active .anim-stagger-2,
+.vt-active .anim-stagger-3 {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.vt-active .aurora-beam,
+.vt-active .qr-button-sweep,
+.vt-active .ping-ring {
+  animation-play-state: paused !important;
+}
+
+::view-transition-group(sp-ocean-pass) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(sp-ocean-pass),
+::view-transition-new(sp-ocean-pass) {
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-host[popover] {
+    transition-property: opacity, overlay, display;
+    transition-duration: 200ms;
+    transition-behavior: allow-discrete;
+  }
+
+  .toast-host[popover]:popover-open {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .toast-host[popover]:popover-open {
+      opacity: 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.sp-sheet-dialog,
   dialog.sp-sheet-dialog::backdrop {
     transition-duration: 90ms;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
   .hero-card-aquamorphic,
   .aurora-beam,
@@ -2733,6 +2956,8 @@ dialog.sp-center-dialog[open] .check-draw-path {
   .ping-ring,
   .water-ripple,
   .tab-pane-anim,
+  .member-admin-drawer,
+  .is-loading::before,
   dialog.sp-center-dialog[open] .check-draw-path {
     animation: none !important;
     transform: none !important;
@@ -2742,7 +2967,9 @@ dialog.sp-center-dialog[open] .check-draw-path {
   }
   .spring-press,
   .toast-pill,
-  .dispatch-card {
+  .dispatch-card,
+  .member-manage-chevron,
+  .login-eye-btn .eye-slash-line {
     transition: none !important;
   }
 }
@@ -2813,9 +3040,9 @@ dialog.sp-center-dialog[open] .check-draw-path {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </span>
               <input id="iptPass" type="password" class="login-glass-input" placeholder="Mặc định: 123456" autocomplete="current-password">
-              <button id="btnTogglePass" type="button" class="login-eye-btn" aria-label="Hiện mật khẩu" aria-pressed="false">
+              <button id="btnTogglePass" type="button" class="login-eye-btn" data-morph-trigger="pass-visibility" aria-label="Hiện mật khẩu" aria-pressed="false">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><line class="eye-slash-line" x1="3" y1="3" x2="21" y2="21"/>
                 </svg>
               </button>
             </div>
@@ -2909,7 +3136,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
               <span class="hero-club-label">CLB THỂ THAO</span>
               <div class="hero-badges-group">
                 <span class="year-pill">2024–25</span>
-                <button id="hero-status-pill" type="button" class="status-pill-btn" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
+                <button id="hero-status-pill" type="button" class="status-pill-btn" data-morph-trigger="status-pill" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
                   <span class="status-ping-wrap" aria-hidden="true">
                     <span class="ping-ring"></span>
                     <span class="status-ping-dot"></span>
@@ -3140,7 +3367,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Chọn ca trực và quét mã tại trạm điều phối sân</p>
           </div>
         </div>
-        <button id="qr-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="qr-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3178,7 +3405,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Cập nhật tin tức &amp; ca trực mới nhất</p>
           </div>
         </div>
-        <button id="notification-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="notification-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3207,7 +3434,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button id="admin-add-member-btn" type="button" class="btn-mini btn-mini-sky hidden">+ Thêm</button>
-          <button id="members-modal-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+          <button id="members-modal-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
@@ -3232,7 +3459,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
           </div>
           <h3 id="settings-modal-title" class="sheet-title-h3">Cài Đặt &amp; Tài Khoản</h3>
         </div>
-        <button id="settings-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="settings-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3262,9 +3489,9 @@ dialog.sp-center-dialog[open] .check-draw-path {
               </div>
             </div>
             <div class="theme-seg-group" role="group" aria-label="Chọn giao diện sáng tối">
-              <button id="theme-btn-light" type="button" class="theme-seg-btn active" aria-pressed="true">Sáng</button>
-              <button id="theme-btn-dark" type="button" class="theme-seg-btn" aria-pressed="false">Tối</button>
-              <button id="theme-btn-system" type="button" class="theme-seg-btn" aria-pressed="false">Tự động</button>
+              <button id="theme-btn-light" type="button" class="theme-seg-btn active" data-morph-trigger="theme-pill" aria-pressed="true">Sáng</button>
+              <button id="theme-btn-dark" type="button" class="theme-seg-btn" data-morph-trigger="theme-pill" aria-pressed="false">Tối</button>
+              <button id="theme-btn-system" type="button" class="theme-seg-btn" data-morph-trigger="theme-pill" aria-pressed="false">Tự động</button>
             </div>
           </div>
 
@@ -3304,7 +3531,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Cập nhật thông tin cán bộ &amp; thành viên</p>
           </div>
         </div>
-        <button id="edit-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="edit-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3319,7 +3546,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
           </button>
           <div style="flex:1;min-width:0;">
             <div style="font-size:13.5px;font-weight:700;color:var(--text-primary);">Ảnh đại diện hồ sơ</div>
-            <div style="font-size:11px;color:var(--text-muted);">Định dạng JPG, PNG tối đa 5MB</div>
+            <div style="font-size:11px;color:var(--text-secondary);">Định dạng JPG, PNG tối đa 5MB</div>
             <button id="btnTriggerEditAvatar" type="button" class="btn-upload-avatar">↑ Đổi ảnh đại diện</button>
             <input id="edit-avatar-input" type="file" accept="image/*" class="hidden">
           </div>
@@ -3421,7 +3648,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Thiết lập thông tin và điều phối nhân sự thể thao</p>
           </div>
         </div>
-        <button id="create-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="create-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3441,8 +3668,8 @@ dialog.sp-center-dialog[open] .check-draw-path {
         <div class="field-group">
           <span class="field-label-mono">Phân loại hoạt động</span>
           <div class="sheet-seg-tabs" role="group" aria-label="Phân loại ca">
-            <button id="task-cat-shift" type="button" class="sheet-seg-btn active" data-category="shift">Ca trực sự kiện</button>
-            <button id="task-cat-activity" type="button" class="sheet-seg-btn" data-category="activity">Ca sinh hoạt CLB</button>
+            <button id="task-cat-shift" type="button" class="sheet-seg-btn active" data-category="shift" data-morph-trigger="task-cat">Ca trực sự kiện</button>
+            <button id="task-cat-activity" type="button" class="sheet-seg-btn" data-category="activity" data-morph-trigger="task-cat">Ca sinh hoạt CLB</button>
           </div>
           <input id="iptTaskCategory" type="hidden" value="shift">
         </div>
@@ -3519,16 +3746,16 @@ dialog.sp-center-dialog[open] .check-draw-path {
           <h3 id="approve-shift-title" class="sheet-title-h3">Phê duyệt điều động</h3>
           <span id="approve-header-count" class="mint-count-pill">0 đơn mới</span>
         </div>
-        <button id="approve-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="approve-shift-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active">Đổi ca <span id="tab-count-swap">0</span></button>
-        <button id="approve-tab-leave" type="button" class="sheet-seg-btn">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
-        <button id="approve-tab-shifts" type="button" class="sheet-seg-btn">Ca trực</button>
-        <button id="approve-tab-scanner" type="button" class="sheet-seg-btn">Quét QR</button>
+        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active" data-morph-trigger="approve-tab">Đổi ca <span id="tab-count-swap">0</span></button>
+        <button id="approve-tab-leave" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
+        <button id="approve-tab-shifts" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Ca trực</button>
+        <button id="approve-tab-scanner" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Quét QR</button>
       </div>
 
       <div class="sheet-scroll-body">
@@ -3581,14 +3808,14 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Đăng ký &amp; Điều phối nhân sự thể thao</p>
           </div>
         </div>
-        <button id="task-mission-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="task-mission-close-x" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="mission-tab-shifts" type="button" class="sheet-seg-btn active">Ca trực khả dụng</button>
-        <button id="mission-tab-swap" type="button" class="sheet-seg-btn">Xin đổi / Rút ca</button>
+        <button id="mission-tab-shifts" type="button" class="sheet-seg-btn active" data-morph-trigger="mission-tab">Ca trực khả dụng</button>
+        <button id="mission-tab-swap" type="button" class="sheet-seg-btn" data-morph-trigger="mission-tab">Xin đổi / Rút ca</button>
       </div>
 
       <div class="sheet-scroll-body">
@@ -3627,7 +3854,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
           </div>
           <h3 id="password-modal-title" class="sheet-title-h3">Đổi Mật Khẩu</h3>
         </div>
-        <button id="password-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="password-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3685,7 +3912,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Kích hoạt thẻ số hội viên CLB Thể Thao</p>
           </div>
         </div>
-        <button id="register-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="register-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3758,7 +3985,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
             <p class="sheet-sub">Ghi trực tiếp vào Google Sheet Ban tương ứng</p>
           </div>
         </div>
-        <button id="add-member-close" type="button" class="sheet-close-btn water-ripple-target spring-press" aria-label="Đóng">
+        <button id="add-member-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -3822,7 +4049,7 @@ dialog.sp-center-dialog[open] .check-draw-path {
   <!-- ==================== MODAL 13: XÁC NHẬN XÓA THÀNH VIÊN ==================== -->
   <dialog id="confirm-delete-modal" class="sp-sheet-dialog sp-center-dialog" closedby="any" aria-labelledby="confirm-delete-title">
     <div class="celebration-panel">
-      <button id="confirm-delete-close" type="button" class="sheet-close-btn celebration-close-abs spring-press" aria-label="Đóng">
+      <button id="confirm-delete-close" type="button" class="sheet-close-btn celebration-close-abs spring-press" data-morph-close aria-label="Đóng">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
 
@@ -4166,6 +4393,8 @@ function initHeroCardParallax() {
   let pendingX = 0;
   let pendingY = 0;
 
+  let resetTimer = 0;
+
   function applyFrame() {
     rafId = 0;
     const rect = card.getBoundingClientRect();
@@ -4184,6 +4413,10 @@ function initHeroCardParallax() {
 
   function scheduleMove(e) {
     if (e.target && e.target.closest && e.target.closest('button, a')) return;
+    if (resetTimer) {
+      clearTimeout(resetTimer);
+      resetTimer = 0;
+    }
     if (e.touches && e.touches.length > 0) {
       pendingX = e.touches[0].clientX;
       pendingY = e.touches[0].clientY;
@@ -4201,12 +4434,126 @@ function initHeroCardParallax() {
     }
     card.style.transition = 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
     card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      resetTimer = 0;
+      card.style.transition = '';
+      card.style.transform = '';
+    }, 390);
   }
 
   cardWrap.addEventListener('mousemove', scheduleMove);
   cardWrap.addEventListener('mouseleave', resetCard);
   cardWrap.addEventListener('touchmove', scheduleMove, { passive: true });
   cardWrap.addEventListener('touchend', resetCard);
+}
+
+function syncSlidingTabPill(containerEl, activeBtn, animate = true) {
+  if (!containerEl || !activeBtn) return;
+  containerEl.classList.add('has-morph-pill');
+
+  let thumb = containerEl.querySelector(':scope > .morph-pill-thumb');
+  if (!thumb) {
+    thumb = document.createElement('span');
+    thumb.className = 'morph-pill-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    containerEl.insertBefore(thumb, containerEl.firstChild);
+  }
+
+  const prevLeft = parseFloat(thumb.dataset.lastLeft || '');
+  const prevWidth = parseFloat(thumb.dataset.lastWidth || '');
+
+  const nextLeft = activeBtn.offsetLeft;
+  const nextWidth = activeBtn.offsetWidth;
+  const nextTop = activeBtn.offsetTop;
+  const nextHeight = activeBtn.offsetHeight;
+  if (!nextWidth || !nextHeight) return;
+
+  thumb.style.left = nextLeft + 'px';
+  thumb.style.top = nextTop + 'px';
+  thumb.style.width = nextWidth + 'px';
+  thumb.style.height = nextHeight + 'px';
+  thumb.dataset.lastLeft = String(nextLeft);
+  thumb.dataset.lastWidth = String(nextWidth);
+
+  if (containerEl.scrollWidth > containerEl.clientWidth + 4 && typeof activeBtn.scrollIntoView === 'function') {
+    try { activeBtn.scrollIntoView({ behavior: animate ? 'smooth' : 'auto', inline: 'nearest', block: 'nearest' }); } catch (e) {}
+  }
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!animate || reduce || !Number.isFinite(prevLeft) || !Number.isFinite(prevWidth) || prevWidth <= 0 || (prevLeft === nextLeft && prevWidth === nextWidth)) {
+    thumb.style.transition = 'none';
+    thumb.style.transform = '';
+    return;
+  }
+
+  const dx = prevLeft - nextLeft;
+  const sx = prevWidth / nextWidth;
+  thumb.style.transition = 'none';
+  thumb.style.transformOrigin = 'left center';
+  thumb.style.transform = `translate3d(${dx.toFixed(2)}px, 0, 0) scaleX(${sx.toFixed(4)})`;
+  void thumb.offsetWidth;
+  thumb.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+  thumb.style.transform = 'none';
+}
+
+function playFlipReflow(containerEl, mutateFn) {
+  if (!containerEl || typeof mutateFn !== 'function') return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const items = Array.from(containerEl.children).filter(c => c.classList && c.classList.contains('dispatch-card') && !c.classList.contains('dismissing'));
+  const firstRects = new Map();
+  if (!reduce) {
+    items.forEach((node) => {
+      const key = (node.dataset && (node.dataset.flipKey || node.dataset.reqId)) || node;
+      firstRects.set(key, node.getBoundingClientRect());
+    });
+  }
+  mutateFn();
+  if (reduce || firstRects.size === 0) return;
+
+  const afterItems = Array.from(containerEl.children).filter(c => c.classList && c.classList.contains('dispatch-card') && !c.classList.contains('dismissing'));
+  const moved = [];
+  afterItems.forEach((node) => {
+    const key = (node.dataset && (node.dataset.flipKey || node.dataset.reqId)) || node;
+    const first = firstRects.get(key);
+    if (!first) return;
+    const last = node.getBoundingClientRect();
+    const dy = first.top - last.top;
+    if (Math.abs(dy) >= 1) {
+      node.style.transition = 'none';
+      node.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+      moved.push(node);
+    }
+  });
+  if (moved.length === 0) return;
+  void containerEl.offsetHeight;
+  moved.forEach((node) => {
+    node.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+    node.style.transform = '';
+    setTimeout(() => {
+      node.style.transition = '';
+    }, 280);
+  });
+}
+
+const activeSubmitLocks = new WeakSet();
+async function withSubmitLock(btnOrId, asyncFn) {
+  const btn = typeof btnOrId === 'string' ? document.getElementById(btnOrId) : btnOrId;
+  if (btn && activeSubmitLocks.has(btn)) return;
+  if (btn) {
+    activeSubmitLocks.add(btn);
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+  }
+  try {
+    return await asyncFn();
+  } finally {
+    if (btn) {
+      activeSubmitLocks.delete(btn);
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+    }
+  }
 }
 
 // === state.js ===
@@ -4889,6 +5236,7 @@ function saveLocalState() {
 }
 
 let currentUser = null;
+let authSessionEpoch = 0;
 let membersDirectory = normalizeMembersDirectory(typeof DEFAULT_MEMBERS_DIRECTORY !== 'undefined' ? DEFAULT_MEMBERS_DIRECTORY : []);
 let currentTasks = deduplicateTasks(DEFAULT_TASKS);
 let currentSwaps = DEFAULT_SWAPS_SEED.map(normalizeSwap);
@@ -5049,22 +5397,86 @@ function togglePasswordVisibility() {
   if (btn) {
     btn.setAttribute('aria-label', showing ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
     btn.setAttribute('aria-pressed', String(!showing));
-    btn.replaceChildren(spIconNode(showing ? 'eye' : 'eye-off', 18));
+    btn.classList.toggle('is-revealed', !showing);
   }
 }
 
-function showLoginView() {
+function transitionViewWithCardMorph(toMain, animate = true, onBeforeReveal = null) {
   const loginView = document.getElementById('viewLoginContainer');
   const appView = document.getElementById('viewMainAppContainer');
-  if (loginView) loginView.classList.remove('hidden');
-  if (appView) appView.classList.add('hidden');
+  const loginCard = document.getElementById('login-form');
+  const heroCard = document.getElementById('hero-interactive-card');
+
+  const applyViewSwap = () => {
+    if (typeof onBeforeReveal === 'function') onBeforeReveal();
+    if (toMain) {
+      if (loginView) loginView.classList.add('hidden');
+      if (appView) appView.classList.remove('hidden');
+    } else {
+      if (loginView) loginView.classList.remove('hidden');
+      if (appView) appView.classList.add('hidden');
+    }
+  };
+
+  const focusDestination = () => {
+    if (toMain) {
+      const heading = document.getElementById('card-heading');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        try { heading.focus({ preventScroll: true }); } catch (e) {}
+      }
+    } else {
+      const userIpt = document.getElementById('iptUser');
+      if (userIpt) {
+        try { userIpt.focus({ preventScroll: true }); } catch (e) {}
+      }
+    }
+  };
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fromEl = toMain ? loginCard : heroCard;
+  const toEl = toMain ? heroCard : loginCard;
+
+  if (!animate || reduce || document.visibilityState === 'hidden' || typeof document.startViewTransition !== 'function' || !fromEl || !toEl) {
+    if (heroCard) heroCard.style.transform = '';
+    applyViewSwap();
+    return;
+  }
+
+  fromEl.style.viewTransitionName = 'sp-ocean-pass';
+  if (heroCard) heroCard.style.transform = '';
+
+  try {
+    const vt = document.startViewTransition(() => {
+      fromEl.style.viewTransitionName = '';
+      if (appView && toMain) appView.classList.add('vt-active');
+      applyViewSwap();
+      toEl.style.transform = '';
+      toEl.style.viewTransitionName = 'sp-ocean-pass';
+    });
+    if (vt && vt.finished && typeof vt.finished.finally === 'function') {
+      vt.finished.finally(() => {
+        if (loginCard) loginCard.style.viewTransitionName = '';
+        if (heroCard) heroCard.style.viewTransitionName = '';
+        if (appView) appView.classList.remove('vt-active');
+        focusDestination();
+      });
+    }
+  } catch (e) {
+    fromEl.style.viewTransitionName = '';
+    if (toEl) toEl.style.viewTransitionName = '';
+    if (appView) appView.classList.remove('vt-active');
+    applyViewSwap();
+    focusDestination();
+  }
 }
 
-function showMainAppView() {
-  const loginView = document.getElementById('viewLoginContainer');
-  const appView = document.getElementById('viewMainAppContainer');
-  if (loginView) loginView.classList.add('hidden');
-  if (appView) appView.classList.remove('hidden');
+function showLoginView(animate = false) {
+  transitionViewWithCardMorph(false, animate);
+}
+
+function showMainAppView(animate = false) {
+  transitionViewWithCardMorph(true, animate);
 }
 
 function setLoginButtonLoading(loading) {
@@ -5085,11 +5497,14 @@ function persistUserSession(userObj) {
   }
 }
 
-function activateAuthenticatedSession() {
-  showMainAppView();
-  renderProfileData();
-  updatePendingBadges();
-  updateNotificationDotOnly();
+function activateAuthenticatedSession(options = {}) {
+  const animate = options.animate !== false;
+  authSessionEpoch++;
+  transitionViewWithCardMorph(true, animate, () => {
+    renderProfileData();
+    updatePendingBadges();
+    updateNotificationDotOnly();
+  });
   restartAdaptivePolling();
   setTimeout(() => {
     if (currentUser && navigator.onLine) syncRealtimeData();
@@ -5116,16 +5531,16 @@ function checkStoredLoginSession() {
         currentUser = parsed;
         window.currentUser = currentUser;
         applyMemberOverrides(membersDirectory);
-        activateAuthenticatedSession();
+        activateAuthenticatedSession({ animate: false });
         return;
       }
     } catch (e) {}
   }
 
-  showLoginView();
+  showLoginView(false);
 }
 
-function completeUserLogin(memberObj, remember, verifiedHash = null) {
+function completeUserLogin(memberObj, remember, verifiedHash = null, options = {}) {
   currentUser = normalizeMember(memberObj);
   if (verifiedHash && verifiedHash !== DEFAULT_PASS_HASH) {
     currentUser.hasCustomPassword = true;
@@ -5145,9 +5560,11 @@ function completeUserLogin(memberObj, remember, verifiedHash = null) {
     localStorage.removeItem('CLB_SPORTPASS_AUTH_SESSION');
   }
 
-  activateAuthenticatedSession();
+  activateAuthenticatedSession({ animate: options.animate !== false });
   triggerHaptic('success');
-  showToast('Đăng nhập thành công: ' + currentUser.hoTen);
+  if (!options.silent) {
+    showToast('Đăng nhập thành công: ' + currentUser.hoTen);
+  }
 }
 
 async function fallbackOfflineLogin(user, pass, remember) {
@@ -5252,6 +5669,12 @@ async function handleLoginSubmit(event) {
 }
 
 function executeLogoutAction() {
+  authSessionEpoch++;
+  if (syncAbortController) {
+    try { syncAbortController.abort(); } catch (e) {}
+    syncAbortController = null;
+  }
+  syncInFlightPromise = null;
   if (currentSyncPollTimer) {
     clearInterval(currentSyncPollTimer);
     currentSyncPollTimer = null;
@@ -5262,16 +5685,17 @@ function executeLogoutAction() {
   currentUser = null;
   window.currentUser = null;
   closeAllModals();
-  showLoginView();
+  showLoginView(true);
   safeSetValue('iptUser', '');
   safeSetValue('iptPass', '');
   showToast('Đã đăng xuất khỏi tài khoản.');
 }
 
 // === sync.js ===
-// SportPass V8.8 — Bidirectional Google Apps Script Sync, Tombstones & Lazy Renders
+// SportPass V9.0 — Session-Safe Bidirectional Google Apps Script Sync, Tombstones & Lazy Renders
 
 let syncInFlightPromise = null;
+let syncAbortController = null;
 
 function enqueueOfflineMutation(type, payload) {
   offlineMutationQueue.push({
@@ -5319,6 +5743,10 @@ function reconcileMutationResponse(type, payload, data) {
     if (document.getElementById('members-modal')?.open && typeof renderMembersModalList === 'function') {
       renderMembersModalList();
     }
+    return;
+  }
+  if (type === 'UPDATE_PROFILE' && payload && payload.memberId) {
+    clearMemberOverrideKeys(payload.memberId, ['hoTen', 'studentCode', 'mssv', 'lop', 'boMon', 'cacBan', 'chucVu', 'sdt', 'ice']);
     return;
   }
   if (type === 'UPDATE_ROLE' && payload && payload.memberId) {
@@ -5385,7 +5813,7 @@ function buildMutationUrl(mut) {
   if (mut.type === 'QR_CHECKIN') return `${GAS_API_URL}?action=checkinMember&taskId=${encodeURIComponent(p.taskId || '')}&memberId=${encodeURIComponent(p.memberId || '')}&adminId=${encodeURIComponent(p.scannerId || p.adminId || '')}`;
   if (mut.type === 'SHIFT_ADJUST') return `${GAS_API_URL}?action=adjustMemberShifts&memberId=${encodeURIComponent(p.memberId || '')}&delta=${encodeURIComponent(p.delta || 0)}&metric=${encodeURIComponent(p.metric || 'shift')}&reason=${encodeURIComponent(p.reason || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'UPDATE_ROLE') return `${GAS_API_URL}?action=updateMemberRole&memberId=${encodeURIComponent(p.memberId || '')}&isAdmin=${Boolean(p.isAdmin)}&isShiftLeader=${Boolean(p.isShiftLeader)}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
-  if (mut.type === 'UPDATE_PROFILE') return `${GAS_API_URL}?action=updateProfile&memberId=${encodeURIComponent(p.memberId || '')}&hoTen=${encodeURIComponent(p.hoTen || '')}&studentCode=${encodeURIComponent(p.studentCode || '')}&lop=${encodeURIComponent(p.lop || '')}&boMon=${encodeURIComponent(p.boMon || '')}&chucVu=${encodeURIComponent(p.chucVu || '')}&sdt=${encodeURIComponent(p.sdt || '')}&ice=${encodeURIComponent(p.ice || '')}&yTe=${encodeURIComponent(p.yTe || '')}`;
+  if (mut.type === 'UPDATE_PROFILE') return `${GAS_API_URL}?action=updateProfile&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(currentUser ? currentUser.id : '')}&hoTen=${encodeURIComponent(p.hoTen || '')}&studentCode=${encodeURIComponent(p.studentCode || '')}&lop=${encodeURIComponent(p.lop || '')}&boMon=${encodeURIComponent(p.boMon || '')}&chucVu=${encodeURIComponent(p.chucVu || '')}&sdt=${encodeURIComponent(p.sdt || '')}&ice=${encodeURIComponent(p.ice || '')}&yTe=${encodeURIComponent(p.yTe || '')}`;
   if (mut.type === 'REGISTER_MEMBER') return `${GAS_API_URL}?action=registerMember&member=${encodeURIComponent(JSON.stringify(p))}`;
   if (mut.type === 'ADD_MEMBER') return `${GAS_API_URL}?action=addMember&member=${encodeURIComponent(JSON.stringify(p))}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
   if (mut.type === 'DELETE_MEMBER') return `${GAS_API_URL}?action=deleteMember&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
@@ -5401,7 +5829,10 @@ function dispatchBackendMutation(type, payload) {
   const url = buildMutationUrl({ type, payload });
   if (navigator.onLine && url) {
     fetch(url)
-      .then((res) => (res && res.ok ? res.json().catch(() => null) : null))
+      .then((res) => {
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+        return res.json().catch(() => null);
+      })
       .then((data) => reconcileMutationResponse(type, payload, data))
       .catch(() => enqueueOfflineMutation(type, payload));
   } else {
@@ -5420,17 +5851,19 @@ async function syncOfflineMutations(isManual = false) {
   for (const mut of batch) {
     try {
       if (mut && mut.type === 'CREATE_TASK') {
-        await fetch(`${GAS_API_URL}?action=createTask`, {
+        const res = await fetch(`${GAS_API_URL}?action=createTask`, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'createTask', task: mut.payload })
         });
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
         pushedCount++;
       } else {
         const url = buildMutationUrl(mut);
         if (!url) continue;
         const res = await fetch(url);
-        const data = (res && res.ok) ? await res.json().catch(() => null) : null;
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+        const data = await res.json().catch(() => null);
         reconcileMutationResponse(mut.type, mut.payload, data);
         pushedCount++;
       }
@@ -5467,14 +5900,27 @@ async function syncRealtimeData() {
   if (!currentUser || !navigator.onLine) return;
   if (syncInFlightPromise) return syncInFlightPromise;
 
+  const reqEpoch = authSessionEpoch;
+  const reqMemberId = currentUser.id;
+  const isStaleSession = () => (authSessionEpoch !== reqEpoch || !currentUser || currentUser.id !== reqMemberId);
+
+  syncAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+  const activeCtrl = syncAbortController;
+
   syncInFlightPromise = (async () => {
     try {
       if (offlineMutationQueue.length > 0) {
         await syncOfflineMutations(false);
       }
-      const res = await fetch(`${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(currentUser.id)}`);
+      if (isStaleSession()) return;
+
+      const res = await fetch(
+        `${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(reqMemberId)}`,
+        activeCtrl ? { signal: activeCtrl.signal } : undefined
+      );
+      if (isStaleSession() || !res || !res.ok) return;
       const data = await res.json();
-      if (!data || !data.success) return;
+      if (isStaleSession() || !data || !data.success) return;
 
       if (Array.isArray(data.deletedTaskIds)) {
         data.deletedTaskIds.forEach(id => saveDeletedTaskId(id));
@@ -5547,7 +5993,10 @@ async function syncRealtimeData() {
       if (Array.isArray(currentTasks)) {
         for (const localTask of currentTasks) {
           if (!localTask || !localTask.id || serverTaskMap.has(localTask.id) || deletedTasks.includes(localTask.id)) continue;
-          if (localTask.localCreatedAt && (Date.now() - localTask.localCreatedAt < 30000)) {
+          const hasPendingCreate = (offlineMutationQueue || []).some(
+            m => m && m.type === 'CREATE_TASK' && m.payload && m.payload.id === localTask.id
+          );
+          if (hasPendingCreate || (localTask.localCreatedAt && (Date.now() - localTask.localCreatedAt < 30000))) {
             mergedTasks.push(localTask);
           } else if (!String(localTask.id).startsWith('TASK_0')) {
             saveDeletedTaskId(localTask.id);
@@ -5556,21 +6005,37 @@ async function syncRealtimeData() {
       }
 
       currentTasks = deduplicateTasks(mergedTasks);
-      if (Array.isArray(data.swaps) && data.swaps.length > 0) {
-        const serverSwaps = data.swaps.map(normalizeSwap).filter(Boolean);
+      if (Array.isArray(data.swaps)) {
+        const queuedSwapIds = new Set(
+          (offlineMutationQueue || []).filter(m => m && m.type === 'CREATE_SWAP' && m.payload).map(m => m.payload.id)
+        );
+        const validStatus = new Set(['pending', 'approved', 'rejected']);
+        const serverSwaps = data.swaps
+          .map(normalizeSwap)
+          .filter(s => s && s.taskId !== 'SHIFT_ADJUST' && validStatus.has(String(s.status || '').trim().toLowerCase()));
         const serverIds = new Set(serverSwaps.map(s => s.id));
-        const activeServerSwaps = serverSwaps.filter(s => s.status !== 'cancelled');
-        const preservedLocal = (currentSwaps || []).filter(s => s && s.id && !serverIds.has(s.id));
-        currentSwaps = [...activeServerSwaps, ...preservedLocal];
+        const preservedLocal = (currentSwaps || []).filter(s =>
+          s && s.id && !String(s.id).includes('_SEED_') && !serverIds.has(s.id) &&
+          s.status !== 'cancelled' &&
+          (queuedSwapIds.has(s.id) || (s.localCreatedAt && (Date.now() - s.localCreatedAt < 60000)))
+        );
+        currentSwaps = [...serverSwaps, ...preservedLocal];
       }
-      if (Array.isArray(data.leaves) && data.leaves.length > 0) {
-        const serverLeaves = data.leaves.map(normalizeLeave).filter(Boolean);
+      if (Array.isArray(data.leaves)) {
+        const queuedLeaveIds = new Set(
+          (offlineMutationQueue || []).filter(m => m && m.type === 'CREATE_LEAVE' && m.payload).map(m => m.payload.id)
+        );
+        const serverLeaves = data.leaves.map(normalizeLeave).filter(l => l && l.status !== 'cancelled');
         const serverIds = new Set(serverLeaves.map(l => l.id));
-        const activeServerLeaves = serverLeaves.filter(l => l.status !== 'cancelled');
-        const preservedLocal = (currentLeaves || []).filter(l => l && l.id && !serverIds.has(l.id));
-        currentLeaves = [...activeServerLeaves, ...preservedLocal];
+        const preservedLocal = (currentLeaves || []).filter(l =>
+          l && l.id && !String(l.id).includes('_SEED_') && !serverIds.has(l.id) &&
+          l.status !== 'cancelled' &&
+          (queuedLeaveIds.has(l.id) || (l.localCreatedAt && (Date.now() - l.localCreatedAt < 60000)))
+        );
+        currentLeaves = [...serverLeaves, ...preservedLocal];
       }
 
+      if (isStaleSession()) return;
       saveLocalState();
       renderProfileData();
       updatePendingBadges();
@@ -5584,6 +6049,7 @@ async function syncRealtimeData() {
     } catch (err) {
       // Stay resilient offline
     } finally {
+      if (syncAbortController === activeCtrl) syncAbortController = null;
       syncInFlightPromise = null;
     }
   })();
@@ -5745,8 +6211,12 @@ function runSmartRotationForTask(taskId) {
 
 let qrCountdown = 45;
 let qrTimerInterval = null;
+let qrLastSlot = -1;
 let qrScannerStream = null;
 let qrScanAnimFrame = null;
+let scannerSessionId = 0;
+let lastScannedCode = '';
+let lastScannedAt = 0;
 let currentCameraFacing = 'environment';
 let isTorchOn = false;
 let currentScanTargetTaskId = null;
@@ -5865,16 +6335,26 @@ function updateQrPassDisplay() {
   safeSetText('qr-token-code', `#${uid} · ${taskId}`);
 }
 
+function calcQrSlotAndSecondsLeft() {
+  const now = Date.now();
+  const slot = Math.floor(now / 45000);
+  const secondsLeft = Math.max(1, 45 - Math.floor((now % 45000) / 1000));
+  return { slot, secondsLeft };
+}
+
 function startQrCountdown() {
-  qrCountdown = 45;
+  const { slot, secondsLeft } = calcQrSlotAndSecondsLeft();
+  qrLastSlot = slot;
+  qrCountdown = secondsLeft;
   safeSetText('qr-timer', qrCountdown + 's');
   populateQrPassTaskSelector();
   updateQrPassDisplay();
   if (qrTimerInterval) clearInterval(qrTimerInterval);
   qrTimerInterval = setInterval(() => {
-    qrCountdown--;
-    if (qrCountdown <= 0) {
-      qrCountdown = 45;
+    const cur = calcQrSlotAndSecondsLeft();
+    qrCountdown = cur.secondsLeft;
+    if (cur.slot !== qrLastSlot) {
+      qrLastSlot = cur.slot;
       updateQrPassDisplay();
     }
     safeSetText('qr-timer', qrCountdown + 's');
@@ -5901,6 +6381,7 @@ function closeQrModal() {
 }
 
 function stopQrCameraStream() {
+  scannerSessionId++;
   isTorchOn = false;
   if (qrScanAnimFrame) {
     cancelAnimationFrame(qrScanAnimFrame);
@@ -5970,29 +6451,38 @@ async function startQrScanner(targetTaskId = null) {
     return;
   }
 
+  const session = scannerSessionId;
   try {
-    qrScannerStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: currentCameraFacing, width: { ideal: 640 }, height: { ideal: 640 } },
       audio: false
     });
+    if (session !== scannerSessionId) {
+      try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      return;
+    }
+    qrScannerStream = stream;
     video.srcObject = qrScannerStream;
     const onLoaded = () => {
       video.removeEventListener('loadedmetadata', onLoaded);
+      if (session !== scannerSessionId) return;
       video.play().catch(() => {});
       if (statusEl) statusEl.textContent = 'Đưa mã QR vào khung ngắm để điểm danh tự động...';
-      tickQrScan();
+      tickQrScan(session);
     };
     video.addEventListener('loadedmetadata', onLoaded);
   } catch (err) {
-    if (statusEl) statusEl.textContent = 'Không mở được camera. Hãy chọn ảnh QR hoặc nhập Mã ID bên dưới.';
+    if (session === scannerSessionId && statusEl) {
+      statusEl.textContent = 'Không mở được camera. Hãy chọn ảnh QR hoặc nhập Mã ID bên dưới.';
+    }
   }
 }
 
-function tickQrScan() {
+function tickQrScan(session = scannerSessionId) {
   const video = document.getElementById('qrScannerVideo');
-  if (!video || !qrScannerStream) return;
+  if (!video || !qrScannerStream || session !== scannerSessionId) return;
   if (video.videoWidth === 0 || video.videoHeight === 0) {
-    qrScanAnimFrame = requestAnimationFrame(tickQrScan);
+    qrScanAnimFrame = requestAnimationFrame(() => tickQrScan(session));
     return;
   }
 
@@ -6007,17 +6497,25 @@ function tickQrScan() {
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const code = window.jsQR(imgData.data, imgData.width, imgData.height);
       if (code && code.data) {
-        handleScanQrPayload(code.data);
-        return;
+        const now = Date.now();
+        if (code.data !== lastScannedCode || (now - lastScannedAt) > 1500) {
+          lastScannedCode = code.data;
+          lastScannedAt = now;
+          handleScanQrPayload(code.data);
+        }
       }
     }
   } catch (e) {}
 
-  qrScanAnimFrame = requestAnimationFrame(tickQrScan);
+  if (session === scannerSessionId && qrScannerStream) {
+    qrScanAnimFrame = requestAnimationFrame(() => tickQrScan(session));
+  }
 }
 
 function handleQrFileSelected(event) {
-  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  const inputEl = event && event.target ? event.target : null;
+  const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+  if (inputEl) inputEl.value = '';
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
@@ -6067,6 +6565,12 @@ function handleScanQrPayload(rawCode) {
     const parts = trimmed.split(':');
     taskId = parts[2] || taskId;
     memberId = parts[3] || '';
+    const scannedSlot = Number(parts[4]);
+    const nowSlot = Math.floor(Date.now() / 45000);
+    if (!Number.isFinite(scannedSlot) || Math.abs(nowSlot - scannedSlot) > 2) {
+      showToast('Mã QR đã hết hạn (quá 90 giây), vui lòng làm mới thẻ QR.', 'error');
+      return;
+    }
   } else if (trimmed.startsWith('#')) {
     const hashBody = trimmed.slice(1).trim();
     memberId = hashBody.includes('·') ? hashBody.split('·')[0].trim() : hashBody.split(/\s+/)[0];
@@ -6140,7 +6644,7 @@ function handleQrCheckinAction(taskId, memberId) {
     saveLocalState();
     renderDispatchHub();
     renderScannerCheckedInList();
-    renderMembersModalList();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
     syncNotificationsUI();
     safeSetValue('iptManualCheckinId', '');
     triggerHaptic('success');
@@ -6155,6 +6659,7 @@ function handleQrCheckinAction(taskId, memberId) {
 
 let toastHideTimer = null;
 let toastPopoverTimer = null;
+let toastRafId = 0;
 
 function classifyToastType(message, explicitType = 'auto') {
   if (explicitType && explicitType !== 'auto') return explicitType;
@@ -6188,6 +6693,7 @@ function showToast(message, type = 'auto') {
 
   if (toastHideTimer) clearTimeout(toastHideTimer);
   if (toastPopoverTimer) clearTimeout(toastPopoverTimer);
+  if (toastRafId) cancelAnimationFrame(toastRafId);
 
   if (host && typeof host.showPopover === 'function') {
     try {
@@ -6196,7 +6702,10 @@ function showToast(message, type = 'auto') {
     } catch (e) {}
   }
 
-  requestAnimationFrame(() => toast.classList.add('active'));
+  toastRafId = requestAnimationFrame(() => {
+    toastRafId = 0;
+    toast.classList.add('active');
+  });
   toastHideTimer = setTimeout(() => {
     toast.classList.remove('active');
     toastPopoverTimer = setTimeout(() => {
@@ -6339,13 +6848,13 @@ function computeUnreadNotifSignature() {
     const checked = Boolean(uid && Array.isArray(t.checkedInMembers) && t.checkedInMembers.includes(uid));
     return `${t.id}:${mine ? 1 : 0}:${checked ? 1 : 0}:${(t.checkedInMembers || []).length}`;
   }).join(';');
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
+  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending' && s.taskId !== 'SHIFT_ADJUST').length;
   const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
   return [
     taskDigest || 'NONE',
     isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
-    (currentSwaps || []).filter(s => s.fromId === uid).map(s => `${s.id}:${s.status}`).join(','),
-    (currentLeaves || []).filter(l => l.memberId === uid).map(l => `${l.id}:${l.status}`).join(',')
+    (currentSwaps || []).filter(s => s.fromId === uid && s.taskId !== 'SHIFT_ADJUST' && s.status !== 'cancelled').map(s => `${s.id}:${s.status}`).join(','),
+    (currentLeaves || []).filter(l => l.memberId === uid && l.status !== 'cancelled').map(l => `${l.id}:${l.status}`).join(',')
   ].join('|');
 }
 
@@ -6409,7 +6918,7 @@ function renderNotificationsModalList() {
     });
   }
 
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
+  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending' && s.taskId !== 'SHIFT_ADJUST').length;
   const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
 
   if (isAdmin && (pendingSwaps + pendingLeaves > 0)) {
@@ -6427,8 +6936,8 @@ function renderNotificationsModalList() {
       }
     });
   } else if (!isAdmin && uid) {
-    const mySwaps = (currentSwaps || []).filter(s => s.fromId === uid);
-    const myLeaves = (currentLeaves || []).filter(l => l.memberId === uid);
+    const mySwaps = (currentSwaps || []).filter(s => s.fromId === uid && s.taskId !== 'SHIFT_ADJUST' && s.status !== 'cancelled');
+    const myLeaves = (currentLeaves || []).filter(l => l.memberId === uid && l.status !== 'cancelled');
     const myTotal = mySwaps.length + myLeaves.length;
     if (myTotal > 0) {
       const latest = mySwaps[0] || myLeaves[0];
@@ -6475,7 +6984,7 @@ function renderNotificationsModalList() {
       el('div', { style: { flex: '1', minWidth: '0' } },
         el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
           el('span', { style: { fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' } }, it.title),
-          el('span', { className: 'font-mono', style: { fontSize: '10px', color: '#0369a1', fontWeight: '600', flexShrink: '0' } }, it.time)
+          el('span', { className: 'font-mono', style: { fontSize: '10px', color: 'var(--accent-text)', fontWeight: '600', flexShrink: '0' } }, it.time)
         ),
         el('p', { style: { margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.5' } }, it.desc)
       )
@@ -6531,6 +7040,12 @@ function syncThemeControlUI(mode) {
     bSys.setAttribute('aria-pressed', String(active === 'system'));
   }
 
+  const activeBtn = active === 'light' ? bLight : (active === 'dark' ? bDark : bSys);
+  const segGroup = document.querySelector('#settings-modal .theme-seg-group');
+  if (segGroup && activeBtn) {
+    syncSlidingTabPill(segGroup, activeBtn, document.getElementById('settings-modal')?.open);
+  }
+
   const desc = document.getElementById('theme-mode-desc');
   if (desc) {
     if (active === 'system') {
@@ -6544,7 +7059,9 @@ function syncThemeControlUI(mode) {
 }
 
 function setColorScheme(mode = 'system', animate = true) {
+  const prevEffective = resolveEffectiveTheme(getSavedThemeMode());
   const nextMode = (mode === 'dark' || mode === 'light') ? mode : 'system';
+  const nextEffective = resolveEffectiveTheme(nextMode);
   const apply = () => {
     try {
       if (nextMode === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
@@ -6554,7 +7071,7 @@ function setColorScheme(mode = 'system', animate = true) {
   };
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (animate && typeof document.startViewTransition === 'function' && !reduce) {
+  if (animate && prevEffective !== nextEffective && typeof document.startViewTransition === 'function' && !reduce) {
     try {
       document.startViewTransition(() => apply());
       return;
@@ -6584,10 +7101,22 @@ function initThemeController() {
 }
 
 // === modals.js ===
-// SportPass V8.7 — Top-Layer <dialog closedby="any"> Lifecycle (@starting-style + fallback) & Safe Switching
+// SportPass V9.0 — Top-Layer <dialog> Lifecycle, Backdrop Dismiss, Switch Token & Swipe-to-Dismiss
 
 let celebrationTimer = null;
 let supportsDisplayTransitionCache;
+let activeModalSwitchToken = 0;
+
+function resetSheetInlineStyles(dlg) {
+  if (!dlg) return;
+  dlg.style.transition = '';
+  dlg.style.opacity = '';
+  const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
+  if (panel) {
+    panel.style.transition = '';
+    panel.style.transform = '';
+  }
+}
 
 function cleanupDialogState(id) {
   if (id === 'approve-shift-modal') stopQrCameraStream();
@@ -6598,6 +7127,7 @@ function cleanupDialogState(id) {
     clearInterval(celebrationTimer);
     celebrationTimer = null;
   }
+  resetSheetInlineStyles(document.getElementById(id));
 }
 
 function canTransitionDisplay() {
@@ -6623,9 +7153,18 @@ function openSheetDialog(id) {
   const dlg = document.getElementById(id);
   if (!dlg) return;
   dlg.removeAttribute('data-closing');
+  resetSheetInlineStyles(dlg);
   if (typeof dlg.showModal === 'function' && !dlg.open) {
     try { dlg.showModal(); } catch (e) {}
   }
+  requestAnimationFrame(() => {
+    dlg.querySelectorAll('.sheet-seg-tabs, .theme-seg-group').forEach((bar) => {
+      const activeBtn = bar.querySelector('.active');
+      if (activeBtn && typeof syncSlidingTabPill === 'function') {
+        syncSlidingTabPill(bar, activeBtn, false);
+      }
+    });
+  });
   triggerHaptic('light');
 }
 
@@ -6668,7 +7207,9 @@ async function closeSheetDialog(id) {
 }
 
 async function switchSheetDialog(fromId, toId, beforeOpenFn) {
+  const token = ++activeModalSwitchToken;
   await closeSheetDialog(fromId);
+  if (token !== activeModalSwitchToken) return;
   if (typeof beforeOpenFn === 'function') beforeOpenFn();
   openSheetDialog(toId);
 }
@@ -6730,8 +7271,109 @@ function closeAllModals() {
   stopQrCameraStream();
 }
 
+function bindSwipeToDismissSheet(dlg) {
+  if (!dlg || dlg.classList.contains('sp-center-dialog')) return;
+  const panel = dlg.querySelector('.sheet-panel');
+  const handle = dlg.querySelector('.sheet-drag-handle');
+  const header = dlg.querySelector('.sheet-header');
+  const targets = [handle, header].filter(Boolean);
+  if (!panel || targets.length === 0) return;
+
+  let activePid = null;
+  let startY = 0;
+  let lastY = 0;
+  let lastTs = 0;
+  let velocity = 0;
+  let curDy = 0;
+  let dragging = false;
+
+  const onMove = (e) => {
+    if (activePid !== e.pointerId) return;
+    const rawDy = e.clientY - startY;
+    if (!dragging) {
+      if (rawDy < 4) return;
+      dragging = true;
+      panel.style.transition = 'none';
+    }
+    curDy = Math.max(0, rawDy);
+    const now = performance.now();
+    const dt = Math.max(1, now - lastTs);
+    velocity = (e.clientY - lastY) / dt;
+    lastY = e.clientY;
+    lastTs = now;
+    panel.style.transform = `translate3d(0, ${curDy.toFixed(1)}px, 0)`;
+    dlg.style.opacity = String(Math.max(0.25, 1 - (curDy / 420)));
+  };
+
+  const finishDrag = (e, cancelled = false) => {
+    if (activePid !== e.pointerId) return;
+    const target = e.currentTarget;
+    if (target && typeof target.releasePointerCapture === 'function') {
+      try { target.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    const wasDragging = dragging;
+    const dy = curDy;
+    const vel = velocity;
+    activePid = null;
+    dragging = false;
+    curDy = 0;
+
+    if (!wasDragging) return;
+
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!cancelled && (dy > 96 || (dy > 32 && vel > 0.55))) {
+      cleanupDialogState(dlg.id);
+      if (reduce) {
+        if (dlg.open) try { dlg.close(); } catch (err) {}
+        return;
+      }
+      panel.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      panel.style.transform = 'translate3d(0, 100%, 0)';
+      dlg.style.transition = 'opacity 190ms ease-out';
+      dlg.style.opacity = '0';
+      setTimeout(() => {
+        if (dlg.open) {
+          dlg.style.transition = 'none';
+          try { dlg.close(); } catch (err) {}
+          void dlg.offsetWidth;
+        }
+        resetSheetInlineStyles(dlg);
+      }, 200);
+    } else {
+      panel.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+      panel.style.transform = 'translate3d(0, 0, 0)';
+      dlg.style.transition = 'opacity 200ms ease';
+      dlg.style.opacity = '1';
+      setTimeout(() => {
+        if (dlg.open) resetSheetInlineStyles(dlg);
+      }, 250);
+    }
+  };
+
+  targets.forEach((zone) => {
+    zone.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target && e.target.closest && e.target.closest('button, input, select, a, textarea')) return;
+      const scrollBody = panel.querySelector('.sheet-scroll-body');
+      if (zone === header && scrollBody && scrollBody.scrollTop > 2) return;
+      activePid = e.pointerId;
+      startY = e.clientY;
+      lastY = e.clientY;
+      lastTs = performance.now();
+      velocity = 0;
+      curDy = 0;
+      dragging = false;
+      if (typeof zone.setPointerCapture === 'function') {
+        try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    zone.addEventListener('pointermove', onMove);
+    zone.addEventListener('pointerup', (e) => finishDrag(e, false));
+    zone.addEventListener('pointercancel', (e) => finishDrag(e, true));
+  });
+}
+
 function initModalLifecycle() {
-  const supportsClosedBy = ('closedBy' in HTMLDialogElement.prototype);
   document.querySelectorAll('dialog.sp-sheet-dialog').forEach((dlg) => {
     dlg.addEventListener('close', () => {
       if (!dlg.open) cleanupDialogState(dlg.id);
@@ -6742,24 +7384,34 @@ function initModalLifecycle() {
       closeSheetDialog(dlg.id);
     });
 
-    if (!supportsClosedBy) {
-      let pointerDownOnBackdrop = false;
-      const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
-      const isOutside = (e) => {
-        if (!panel) return e.target === dlg;
-        const r = panel.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      dlg.addEventListener('pointerdown', (e) => {
-        pointerDownOnBackdrop = (e.target === dlg || isOutside(e));
-      });
-      dlg.addEventListener('pointerup', (e) => {
-        if (pointerDownOnBackdrop && (e.target === dlg || isOutside(e))) {
-          closeSheetDialog(dlg.id);
-        }
-        pointerDownOnBackdrop = false;
-      });
-    }
+    let pointerDownOutside = false;
+    const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
+    const isOutsidePanel = (e) => {
+      if (!panel) return e.target === dlg;
+      const r = panel.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+
+    dlg.addEventListener('pointerdown', (e) => {
+      pointerDownOutside = (e.target === dlg || isOutsidePanel(e));
+    });
+    dlg.addEventListener('pointerup', (e) => {
+      if (pointerDownOutside && (e.target === dlg || isOutsidePanel(e))) {
+        closeSheetDialog(dlg.id);
+      }
+      pointerDownOutside = false;
+    });
+
+    bindSwipeToDismissSheet(dlg);
+  });
+
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('dialog.sp-sheet-dialog[open] .sheet-seg-tabs, dialog.sp-sheet-dialog[open] .theme-seg-group').forEach((bar) => {
+      const activeBtn = bar.querySelector('.active');
+      if (activeBtn && typeof syncSlidingTabPill === 'function') {
+        syncSlidingTabPill(bar, activeBtn, false);
+      }
+    });
   });
 }
 
@@ -6932,6 +7584,10 @@ function applyStatusBadgeStyle() {
 function cycleStatus(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   if (!currentUser) return;
+  const pill = document.getElementById('hero-status-pill');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const beforeRect = pill && !reduce ? pill.getBoundingClientRect() : null;
+
   const states = ['Sẵn sàng', 'Đang bận', 'Tạm nghỉ'];
   const cur = currentUser.status || 'Sẵn sàng';
   const next = states[(states.indexOf(cur) + 1) % states.length];
@@ -6939,7 +7595,22 @@ function cycleStatus(ev) {
   saveMemberOverride(currentUser.id, { status: next });
   persistUserSession(currentUser);
   applyStatusBadgeStyle();
-  renderMembersModalList();
+
+  if (pill && beforeRect && beforeRect.width > 0) {
+    const afterRect = pill.getBoundingClientRect();
+    const sx = beforeRect.width / Math.max(afterRect.width, 1);
+    if (Math.abs(1 - sx) > 0.01) {
+      pill.style.transition = 'none';
+      pill.style.transformOrigin = 'right center';
+      pill.style.transform = `scaleX(${sx.toFixed(4)})`;
+      void pill.offsetWidth;
+      pill.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+      pill.style.transform = '';
+      setTimeout(() => { pill.style.transition = ''; pill.style.transformOrigin = ''; }, 240);
+    }
+  }
+
+  if (document.getElementById('members-modal')?.open) renderMembersModalList();
   showToast(`Trạng thái: ${next}`);
 }
 
@@ -7088,7 +7759,7 @@ function renderMembersModalList() {
           el('div', { className: `avatar-initials-circle${isMe ? ' solid' : ''}` }, getSportPassInitials(m.hoTen)),
           el('div', { style: { minWidth: '0', flex: '1' } },
             el('div', { style: { fontSize: '13.5px', fontWeight: '700', color: 'var(--text-primary)' }, className: 'truncate' }, `${m.hoTen}${isMe ? ' (Bạn)' : ''}`),
-            el('div', { className: 'font-mono truncate', style: { fontSize: '11px', color: '#0369a1' } }, idLine),
+            el('div', { className: 'font-mono truncate', style: { fontSize: '11px', color: 'var(--accent-text)' } }, idLine),
             el('div', { style: { fontSize: '11px', color: 'var(--text-muted)' }, className: 'truncate' }, `${m.chucVu} • ${m.lop || 'UHD'} • ${m.boMon || 'CLB'}`)
           )
         ),
@@ -7103,12 +7774,16 @@ function renderMembersModalList() {
           ? el('button', {
               type: 'button',
               className: 'btn-mini btn-mini-soft',
-              ariaExpanded: String(isExpanded),
+              'aria-expanded': String(isExpanded),
               onClick: () => {
                 expandedAdminMemberId = isExpanded ? null : m.id;
                 renderMembersModalList();
               }
-            }, isExpanded ? 'Thu gọn ▲' : 'Quản lý ▾')
+            },
+            el('span', {}, isExpanded ? 'Thu gọn' : 'Quản lý'),
+            svgEl('svg', { className: 'member-manage-chevron', width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+              svgEl('path', { d: 'm6 9 6 6 6-6' })
+            ))
           : null
       ),
       adminDrawer
@@ -7133,6 +7808,11 @@ function openEditProfileModal(focusFieldId = null) {
   safeSetValue('input-dob', formatMemberDob(currentUser));
   populateSelectOptions('input-dutyArea', ALL_DEPARTMENTS, currentUser.boMon || 'Ban Nhân Sự');
   populateSelectOptions('input-role', STANDARD_ROLES, normalizeRoleValue(currentUser.chucVu));
+  const roleSelect = document.getElementById('input-role');
+  if (roleSelect) {
+    roleSelect.disabled = !currentUser.isAdmin;
+    roleSelect.title = currentUser.isAdmin ? '' : 'Chỉ Quản trị viên mới có quyền đổi chức vụ';
+  }
   safeSetValue('input-phone', currentUser.sdt || '');
   safeSetValue('input-ice', currentUser.ice || currentUser.sdt || '');
   openSheetDialog('edit-profile-modal');
@@ -7147,135 +7827,139 @@ function closeEditProfileModal() {
 
 async function saveEditProfileAction() {
   if (!currentUser) return;
-  const newName = (document.getElementById('input-fullname')?.value || '').trim();
-  const newStudentCode = (document.getElementById('input-studentId')?.value || '').trim();
-  const newFaculty = (document.getElementById('input-faculty')?.value || '').trim();
-  let newDob = (document.getElementById('input-dob')?.value || '').trim();
-  const newArea = (document.getElementById('input-dutyArea')?.value || '').trim();
-  const newRole = (document.getElementById('input-role')?.value || '').trim();
-  const newPhone = (document.getElementById('input-phone')?.value || '').trim();
-  const newIce = (document.getElementById('input-ice')?.value || '').trim();
+  return withSubmitLock('edit-modal-save', async () => {
+    const newName = (document.getElementById('input-fullname')?.value || '').trim();
+    const newStudentCode = (document.getElementById('input-studentId')?.value || '').trim();
+    const newFaculty = (document.getElementById('input-faculty')?.value || '').trim();
+    let newDob = (document.getElementById('input-dob')?.value || '').trim();
+    const newArea = (document.getElementById('input-dutyArea')?.value || '').trim();
+    const requestedRole = (document.getElementById('input-role')?.value || '').trim();
+    const newRole = currentUser.isAdmin ? requestedRole : normalizeRoleValue(currentUser.chucVu);
+    const newPhone = (document.getElementById('input-phone')?.value || '').trim();
+    const newIce = (document.getElementById('input-ice')?.value || '').trim();
 
-  if (!newName) {
-    showToast('Vui lòng nhập họ và tên.');
-    document.getElementById('input-fullname')?.focus();
-    return;
-  }
-
-  if (newStudentCode) {
-    if (/[:·]/.test(newStudentCode)) {
-      showToast('Mã số sinh viên không được chứa ký tự ":" hoặc "·".');
-      document.getElementById('input-studentId')?.focus();
+    if (!newName) {
+      showToast('Vui lòng nhập họ và tên.');
+      document.getElementById('input-fullname')?.focus();
       return;
     }
-    const codeUpper = newStudentCode.toUpperCase();
-    const conflict = (membersDirectory || []).find(m =>
-      m && m.id !== currentUser.id && (
-        String(m.id || '').toUpperCase() === codeUpper ||
-        getDisplayStudentCode(m).toUpperCase() === codeUpper
-      )
-    );
-    if (conflict) {
-      showToast(`Mã số sinh viên ${newStudentCode} đã được dùng bởi ${conflict.hoTen}.`);
-      document.getElementById('input-studentId')?.focus();
-      return;
-    }
-  }
 
-  const normPhone = normalizePhoneVN(newPhone);
-  if (newPhone) {
-    if (normPhone.length < 9) {
-      showToast('Số điện thoại cần tối thiểu 9 chữ số hợp lệ.');
-      document.getElementById('input-phone')?.focus();
-      return;
+    if (newStudentCode) {
+      if (/[:·]/.test(newStudentCode)) {
+        showToast('Mã số sinh viên không được chứa ký tự ":" hoặc "·".');
+        document.getElementById('input-studentId')?.focus();
+        return;
+      }
+      const codeUpper = newStudentCode.toUpperCase();
+      const conflict = (membersDirectory || []).find(m =>
+        m && m.id !== currentUser.id && (
+          String(m.id || '').toUpperCase() === codeUpper ||
+          getDisplayStudentCode(m).toUpperCase() === codeUpper
+        )
+      );
+      if (conflict) {
+        showToast(`Mã số sinh viên ${newStudentCode} đã được dùng bởi ${conflict.hoTen}.`);
+        document.getElementById('input-studentId')?.focus();
+        return;
+      }
     }
-    const phoneConflict = (membersDirectory || []).find(m =>
-      m && m.id !== currentUser.id && normalizePhoneVN(m.sdt) === normPhone
-    );
-    if (phoneConflict) {
-      showToast(`Số điện thoại này đã được dùng bởi ${phoneConflict.hoTen}.`);
-      document.getElementById('input-phone')?.focus();
-      return;
+
+    const normPhone = normalizePhoneVN(newPhone);
+    if (newPhone) {
+      if (normPhone.length < 9) {
+        showToast('Số điện thoại cần tối thiểu 9 chữ số hợp lệ.');
+        document.getElementById('input-phone')?.focus();
+        return;
+      }
+      const phoneConflict = (membersDirectory || []).find(m =>
+        m && m.id !== currentUser.id && normalizePhoneVN(m.sdt) === normPhone
+      );
+      if (phoneConflict) {
+        showToast(`Số điện thoại này đã được dùng bởi ${phoneConflict.hoTen}.`);
+        document.getElementById('input-phone')?.focus();
+        return;
+      }
     }
-  }
 
-  if (newDob) {
-    const dobParts = newDob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-    if (dobParts) {
-      newDob = `${dobParts[1].padStart(2, '0')}/${dobParts[2].padStart(2, '0')}/${dobParts[3]}`;
+    if (newDob) {
+      const dobParts = newDob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dobParts) {
+        newDob = `${dobParts[1].padStart(2, '0')}/${dobParts[2].padStart(2, '0')}/${dobParts[3]}`;
+      }
+      if (!DOB_REGEX.test(newDob)) {
+        showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY (ví dụ: 08/06/2003).');
+        document.getElementById('input-dob')?.focus();
+        return;
+      }
     }
-    if (!DOB_REGEX.test(newDob)) {
-      showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY (ví dụ: 08/06/2003).');
-      document.getElementById('input-dob')?.focus();
-      return;
+
+    currentUser.hoTen = newName;
+    currentUser.studentCode = newStudentCode;
+    currentUser.mssv = newStudentCode;
+    if (newFaculty) currentUser.lop = newFaculty;
+    if (newDob) currentUser.ngaySinh = newDob;
+    if (newArea) {
+      currentUser.boMon = newArea;
+      if (!Array.isArray(currentUser.cacBan) || currentUser.cacBan.length <= 1) {
+        currentUser.cacBan = [newArea];
+      } else if (!currentUser.cacBan.includes(newArea)) {
+        currentUser.cacBan.push(newArea);
+      }
     }
-  }
+    if (newRole) currentUser.chucVu = newRole;
+    currentUser.sdt = normPhone || newPhone;
+    currentUser.ice = newIce;
 
-  currentUser.hoTen = newName;
-  currentUser.studentCode = newStudentCode;
-  currentUser.mssv = newStudentCode;
-  if (newFaculty) currentUser.lop = newFaculty;
-  if (newDob) currentUser.ngaySinh = newDob;
-  if (newArea) {
-    currentUser.boMon = newArea;
-    if (!Array.isArray(currentUser.cacBan) || currentUser.cacBan.length <= 1) {
-      currentUser.cacBan = [newArea];
-    } else if (!currentUser.cacBan.includes(newArea)) {
-      currentUser.cacBan.push(newArea);
+    const patch = {
+      hoTen: currentUser.hoTen,
+      studentCode: newStudentCode,
+      mssv: newStudentCode,
+      lop: currentUser.lop,
+      ngaySinh: currentUser.ngaySinh,
+      boMon: currentUser.boMon,
+      cacBan: Array.isArray(currentUser.cacBan) ? currentUser.cacBan.slice() : [currentUser.boMon],
+      chucVu: currentUser.chucVu,
+      sdt: currentUser.sdt,
+      ice: currentUser.ice
+    };
+
+    for (const m of (membersDirectory || [])) {
+      if (m.id === currentUser.id) {
+        Object.assign(m, patch);
+      }
     }
-  }
-  if (newRole) currentUser.chucVu = newRole;
-  currentUser.sdt = normPhone || newPhone;
-  currentUser.ice = newIce;
 
-  const patch = {
-    hoTen: currentUser.hoTen,
-    studentCode: newStudentCode,
-    mssv: newStudentCode,
-    lop: currentUser.lop,
-    ngaySinh: currentUser.ngaySinh,
-    boMon: currentUser.boMon,
-    cacBan: Array.isArray(currentUser.cacBan) ? currentUser.cacBan.slice() : [currentUser.boMon],
-    chucVu: currentUser.chucVu,
-    sdt: currentUser.sdt,
-    ice: currentUser.ice
-  };
-
-  for (const m of (membersDirectory || [])) {
-    if (m.id === currentUser.id) {
-      Object.assign(m, patch);
+    saveMemberOverride(currentUser.id, patch);
+    persistUserSession(currentUser);
+    saveLocalState();
+    renderProfileData();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
+    if (document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) {
+      renderDispatchHub();
     }
-  }
+    dispatchBackendMutation('UPDATE_PROFILE', {
+      memberId: currentUser.id,
+      hoTen: currentUser.hoTen || '',
+      studentCode: newStudentCode,
+      lop: currentUser.lop || '',
+      boMon: currentUser.boMon || '',
+      chucVu: currentUser.chucVu || '',
+      sdt: currentUser.sdt || '',
+      ice: currentUser.ice || '',
+      yTe: currentUser.yTe || 'Bình thường',
+      adminActorId: currentUser.isAdmin ? currentUser.id : ''
+    });
 
-  saveMemberOverride(currentUser.id, patch);
-  persistUserSession(currentUser);
-  saveLocalState();
-  renderProfileData();
-  if (document.getElementById('members-modal')?.open) renderMembersModalList();
-  if (document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) {
-    renderDispatchHub();
-  }
-  dispatchBackendMutation('UPDATE_PROFILE', {
-    memberId: currentUser.id,
-    hoTen: currentUser.hoTen || '',
-    studentCode: newStudentCode,
-    lop: currentUser.lop || '',
-    boMon: currentUser.boMon || '',
-    chucVu: currentUser.chucVu || '',
-    sdt: currentUser.sdt || '',
-    ice: currentUser.ice || '',
-    yTe: currentUser.yTe || 'Bình thường'
-  });
-
-  await closeEditProfileModal();
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO CLOUD',
-    title: 'Cập nhật hồ sơ thành công!',
-    descNodes: [
-      'Thông tin hồ sơ của ',
-      el('strong', {}, currentUser.hoTen),
-      ' đã được lưu và đồng bộ vào hệ thống SportPass.'
-    ]
+    await closeEditProfileModal();
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO CLOUD',
+      title: 'Cập nhật hồ sơ thành công!',
+      descNodes: [
+        'Thông tin hồ sơ của ',
+        el('strong', {}, currentUser.hoTen),
+        ' đã được lưu và đồng bộ vào hệ thống SportPass.'
+      ]
+    });
   });
 }
 
@@ -7316,39 +8000,41 @@ function closeChangePasswordModal() {
 async function submitChangePassword(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (!currentUser) return;
-  const curPass = (document.getElementById('iptCurrentPassword')?.value || '').trim();
-  const newPass = (document.getElementById('iptNewPassword')?.value || '').trim();
-  const confirmPass = (document.getElementById('iptConfirmPassword')?.value || '').trim();
+  return withSubmitLock('btnSavePassword', async () => {
+    const curPass = (document.getElementById('iptCurrentPassword')?.value || '').trim();
+    const newPass = (document.getElementById('iptNewPassword')?.value || '').trim();
+    const confirmPass = (document.getElementById('iptConfirmPassword')?.value || '').trim();
 
-  const curHash = await sha256Hex(curPass);
-  if (!(await verifyMemberPasswordHash(currentUser.id, curHash))) {
-    showToast('Mật khẩu hiện tại chưa chính xác.');
-    return;
-  }
-  if (newPass.length < 6) {
-    showToast('Mật khẩu mới cần tối thiểu 6 ký tự.');
-    return;
-  }
-  if (newPass !== confirmPass) {
-    showToast('Xác nhận mật khẩu chưa khớp.');
-    return;
-  }
+    const curHash = await sha256Hex(curPass);
+    if (!(await verifyMemberPasswordHash(currentUser.id, curHash))) {
+      showToast('Mật khẩu hiện tại chưa chính xác.');
+      return;
+    }
+    if (newPass.length < 6) {
+      showToast('Mật khẩu mới cần tối thiểu 6 ký tự.');
+      return;
+    }
+    if (newPass !== confirmPass) {
+      showToast('Xác nhận mật khẩu chưa khớp.');
+      return;
+    }
 
-  const newHash = await sha256Hex(newPass);
-  setStoredPasswordHash(currentUser.id, newHash);
-  currentUser.hasCustomPassword = (newHash !== DEFAULT_PASS_HASH);
-  persistUserSession(currentUser);
-  renderProfileData();
-  dispatchBackendMutation('UPDATE_PASSWORD', {
-    memberId: currentUser.id,
-    oldPasswordHash: curHash,
-    newPasswordHash: newHash
-  });
-  await closeChangePasswordModal();
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO SECURITY',
-    title: 'Đổi mật khẩu thành công!',
-    descNodes: ['Mật khẩu tài khoản ', el('strong', {}, currentUser.id), ' đã được cập nhật và đồng bộ an toàn.']
+    const newHash = await sha256Hex(newPass);
+    setStoredPasswordHash(currentUser.id, newHash);
+    currentUser.hasCustomPassword = (newHash !== DEFAULT_PASS_HASH);
+    persistUserSession(currentUser);
+    renderProfileData();
+    dispatchBackendMutation('UPDATE_PASSWORD', {
+      memberId: currentUser.id,
+      oldPasswordHash: curHash,
+      newPasswordHash: newHash
+    });
+    await closeChangePasswordModal();
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO SECURITY',
+      title: 'Đổi mật khẩu thành công!',
+      descNodes: ['Mật khẩu tài khoản ', el('strong', {}, currentUser.id), ' đã được cập nhật và đồng bộ an toàn.']
+    });
   });
 }
 
@@ -7402,72 +8088,74 @@ function checkStudentCodeAndPhoneConflict(studentCode, normPhone, excludeId = ''
 
 async function submitSelfRegisterAction(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
-  const hoTen = (document.getElementById('reg-fullname')?.value || '').trim();
-  const dob = normalizeInputDob(document.getElementById('reg-dob')?.value || '');
-  const studentCode = (document.getElementById('reg-studentId')?.value || '').trim();
-  const rawPhone = (document.getElementById('reg-phone')?.value || '').trim();
-  const normPhone = normalizePhoneVN(rawPhone);
-  const lop = (document.getElementById('reg-faculty')?.value || '').trim();
-  const boMon = (document.getElementById('reg-department')?.value || '').trim() || 'Ban Bóng Chuyền';
-  const pass = (document.getElementById('reg-password')?.value || '').trim();
-  const confirmPass = (document.getElementById('reg-confirm-password')?.value || '').trim();
+  return withSubmitLock('btnSubmitRegister', async () => {
+    const hoTen = (document.getElementById('reg-fullname')?.value || '').trim();
+    const dob = normalizeInputDob(document.getElementById('reg-dob')?.value || '');
+    const studentCode = (document.getElementById('reg-studentId')?.value || '').trim();
+    const rawPhone = (document.getElementById('reg-phone')?.value || '').trim();
+    const normPhone = normalizePhoneVN(rawPhone);
+    const lop = (document.getElementById('reg-faculty')?.value || '').trim();
+    const boMon = (document.getElementById('reg-department')?.value || '').trim() || 'Ban Bóng Chuyền';
+    const pass = (document.getElementById('reg-password')?.value || '').trim();
+    const confirmPass = (document.getElementById('reg-confirm-password')?.value || '').trim();
 
-  if (hoTen.length < 2) { showToast('Vui lòng nhập đầy đủ họ và tên.'); document.getElementById('reg-fullname')?.focus(); return; }
-  if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('reg-dob')?.focus(); return; }
-  if (!rawPhone || normPhone.length < 9) { showToast('Vui lòng nhập số điện thoại hợp lệ (>= 9 số).'); document.getElementById('reg-phone')?.focus(); return; }
-  if (!lop) { showToast('Vui lòng nhập Khoa / Lớp.'); document.getElementById('reg-faculty')?.focus(); return; }
-  if (pass.length < 6) { showToast('Mật khẩu cần tối thiểu 6 ký tự.'); document.getElementById('reg-password')?.focus(); return; }
-  if (pass !== confirmPass) { showToast('Xác nhận mật khẩu chưa khớp.'); document.getElementById('reg-confirm-password')?.focus(); return; }
+    if (hoTen.length < 2) { showToast('Vui lòng nhập đầy đủ họ và tên.'); document.getElementById('reg-fullname')?.focus(); return; }
+    if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('reg-dob')?.focus(); return; }
+    if (!rawPhone || normPhone.length < 9) { showToast('Vui lòng nhập số điện thoại hợp lệ (>= 9 số).'); document.getElementById('reg-phone')?.focus(); return; }
+    if (!lop) { showToast('Vui lòng nhập Khoa / Lớp.'); document.getElementById('reg-faculty')?.focus(); return; }
+    if (pass.length < 6) { showToast('Mật khẩu cần tối thiểu 6 ký tự.'); document.getElementById('reg-password')?.focus(); return; }
+    if (pass !== confirmPass) { showToast('Xác nhận mật khẩu chưa khớp.'); document.getElementById('reg-confirm-password')?.focus(); return; }
 
-  const dupErr = checkStudentCodeAndPhoneConflict(studentCode, normPhone);
-  if (dupErr) { showToast(dupErr); return; }
+    const dupErr = checkStudentCodeAndPhoneConflict(studentCode, normPhone);
+    if (dupErr) { showToast(dupErr); return; }
 
-  const memberId = generateClientMemberId(hoTen, dob);
-  const passHash = await sha256Hex(pass);
-  const newMember = normalizeMember({
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    mssv: studentCode,
-    lop,
-    boMon,
-    chucVu: 'Thành viên',
-    sdt: normPhone,
-    ice: normPhone,
-    yTe: 'Bình thường',
-    soCaHoanThanh: 0,
-    soCaSinhHoat: 0,
-    isAdmin: false,
-    isShiftLeader: false,
-    hasCustomPassword: passHash !== DEFAULT_PASS_HASH
-  });
+    const memberId = generateClientMemberId(hoTen, dob);
+    const passHash = await sha256Hex(pass);
+    const newMember = normalizeMember({
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      mssv: studentCode,
+      lop,
+      boMon,
+      chucVu: 'Thành viên',
+      sdt: normPhone,
+      ice: normPhone,
+      yTe: 'Bình thường',
+      soCaHoanThanh: 0,
+      soCaSinhHoat: 0,
+      isAdmin: false,
+      isShiftLeader: false,
+      hasCustomPassword: passHash !== DEFAULT_PASS_HASH
+    });
 
-  setStoredPasswordHash(memberId, passHash);
-  upsertCustomMember(newMember);
-  rebuildMembersDirectory();
-  dispatchBackendMutation('REGISTER_MEMBER', {
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    lop,
-    boMon,
-    chucVu: 'Thành viên',
-    sdt: normPhone,
-    ice: normPhone,
-    passwordHash: passHash
-  });
+    setStoredPasswordHash(memberId, passHash);
+    upsertCustomMember(newMember);
+    rebuildMembersDirectory();
+    dispatchBackendMutation('REGISTER_MEMBER', {
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      lop,
+      boMon,
+      chucVu: 'Thành viên',
+      sdt: normPhone,
+      ice: normPhone,
+      passwordHash: passHash
+    });
 
-  await closeRegisterModal();
-  completeUserLogin(newMember, true, passHash);
-  openSuccessCelebration({
-    kicker: '• THẺ MỚI ĐÃ KÍCH HOẠT',
-    title: 'Đăng ký thành công!',
-    descNodes: [
-      'Chào mừng ', el('strong', {}, hoTen), '. Mã ID CLB của bạn là ',
-      el('strong', {}, memberId), '. Bạn có thể đăng nhập bằng Mã ID, MSSV hoặc SĐT.'
-    ]
+    await closeRegisterModal();
+    await completeUserLogin(newMember, true, passHash, { silent: true, animate: false });
+    openSuccessCelebration({
+      kicker: '• THẺ MỚI ĐÃ KÍCH HOẠT',
+      title: 'Đăng ký thành công!',
+      descNodes: [
+        'Chào mừng ', el('strong', {}, hoTen), '. Mã ID CLB của bạn là ',
+        el('strong', {}, memberId), '. Bạn có thể đăng nhập bằng Mã ID, MSSV hoặc SĐT.'
+      ]
+    });
   });
 }
 
@@ -7506,76 +8194,77 @@ function closeAddMemberModal() {
 async function submitAddMemberAction(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (!currentUser || !currentUser.isAdmin) return;
+  return withSubmitLock('btnSubmitAddMember', async () => {
+    const hoTen = (document.getElementById('add-fullname')?.value || '').trim();
+    const dob = normalizeInputDob(document.getElementById('add-dob')?.value || '');
+    const manualId = (document.getElementById('add-memberId')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const studentCode = (document.getElementById('add-studentId')?.value || '').trim();
+    const rawPhone = (document.getElementById('add-phone')?.value || '').trim();
+    const normPhone = normalizePhoneVN(rawPhone);
+    const lop = (document.getElementById('add-faculty')?.value || '').trim() || 'K16-GDTC';
+    const boMon = (document.getElementById('add-department')?.value || '').trim() || 'Ban Nhân Sự';
+    const chucVu = (document.getElementById('add-role')?.value || '').trim() || 'Thành viên';
+    const initPass = (document.getElementById('add-password')?.value || '').trim() || '123456';
 
-  const hoTen = (document.getElementById('add-fullname')?.value || '').trim();
-  const dob = normalizeInputDob(document.getElementById('add-dob')?.value || '');
-  const manualId = (document.getElementById('add-memberId')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const studentCode = (document.getElementById('add-studentId')?.value || '').trim();
-  const rawPhone = (document.getElementById('add-phone')?.value || '').trim();
-  const normPhone = normalizePhoneVN(rawPhone);
-  const lop = (document.getElementById('add-faculty')?.value || '').trim() || 'K16-GDTC';
-  const boMon = (document.getElementById('add-department')?.value || '').trim() || 'Ban Nhân Sự';
-  const chucVu = (document.getElementById('add-role')?.value || '').trim() || 'Thành viên';
-  const initPass = (document.getElementById('add-password')?.value || '').trim() || '123456';
+    if (hoTen.length < 2) { showToast('Vui lòng nhập họ và tên thành viên.'); document.getElementById('add-fullname')?.focus(); return; }
+    if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('add-dob')?.focus(); return; }
+    if (initPass.length < 6) { showToast('Mật khẩu khởi tạo cần tối thiểu 6 ký tự.'); return; }
 
-  if (hoTen.length < 2) { showToast('Vui lòng nhập họ và tên thành viên.'); document.getElementById('add-fullname')?.focus(); return; }
-  if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('add-dob')?.focus(); return; }
-  if (initPass.length < 6) { showToast('Mật khẩu khởi tạo cần tối thiểu 6 ký tự.'); return; }
+    const dupErr = checkStudentCodeAndPhoneConflict(studentCode, rawPhone ? normPhone : '');
+    if (dupErr) { showToast(dupErr); return; }
 
-  const dupErr = checkStudentCodeAndPhoneConflict(studentCode, rawPhone ? normPhone : '');
-  if (dupErr) { showToast(dupErr); return; }
+    const memberId = manualId || generateClientMemberId(hoTen, dob);
+    const idTaken = (membersDirectory || []).some(m => String(m?.id || '').toUpperCase() === memberId) ||
+      getDeletedMemberIds().includes(memberId);
+    if (idTaken) {
+      showToast(`Mã ID ${memberId} đã tồn tại hoặc nằm trong danh sách đã xóa.`);
+      document.getElementById('add-memberId')?.focus();
+      return;
+    }
 
-  const memberId = manualId || generateClientMemberId(hoTen, dob);
-  const idTaken = (membersDirectory || []).some(m => String(m?.id || '').toUpperCase() === memberId) ||
-    getDeletedMemberIds().includes(memberId);
-  if (idTaken) {
-    showToast(`Mã ID ${memberId} đã tồn tại hoặc nằm trong danh sách đã xóa.`);
-    document.getElementById('add-memberId')?.focus();
-    return;
-  }
+    const passHash = await sha256Hex(initPass);
+    const newMember = normalizeMember({
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      mssv: studentCode,
+      lop,
+      boMon,
+      chucVu,
+      sdt: normPhone || rawPhone,
+      ice: normPhone || rawPhone,
+      yTe: 'Bình thường',
+      soCaHoanThanh: 0,
+      soCaSinhHoat: 0,
+      isAdmin: false,
+      isShiftLeader: false,
+      hasCustomPassword: passHash !== DEFAULT_PASS_HASH
+    });
 
-  const passHash = await sha256Hex(initPass);
-  const newMember = normalizeMember({
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    mssv: studentCode,
-    lop,
-    boMon,
-    chucVu,
-    sdt: normPhone || rawPhone,
-    ice: normPhone || rawPhone,
-    yTe: 'Bình thường',
-    soCaHoanThanh: 0,
-    soCaSinhHoat: 0,
-    isAdmin: false,
-    isShiftLeader: false,
-    hasCustomPassword: passHash !== DEFAULT_PASS_HASH
+    setStoredPasswordHash(memberId, passHash);
+    upsertCustomMember(newMember);
+    rebuildMembersDirectory();
+    saveLocalState();
+
+    dispatchBackendMutation('ADD_MEMBER', {
+      id: memberId,
+      hoTen,
+      ngaySinh: dob,
+      studentCode,
+      lop,
+      boMon,
+      chucVu,
+      sdt: newMember.sdt,
+      ice: newMember.ice,
+      passwordHash: passHash,
+      adminActorId: currentUser.id
+    });
+
+    await closeAddMemberModal();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
+    showToast(`Đã thêm ${hoTen} (${memberId}) vào ${boMon}.`);
   });
-
-  setStoredPasswordHash(memberId, passHash);
-  upsertCustomMember(newMember);
-  rebuildMembersDirectory();
-  saveLocalState();
-
-  dispatchBackendMutation('ADD_MEMBER', {
-    id: memberId,
-    hoTen,
-    ngaySinh: dob,
-    studentCode,
-    lop,
-    boMon,
-    chucVu,
-    sdt: newMember.sdt,
-    ice: newMember.ice,
-    passwordHash: passHash,
-    adminActorId: currentUser.id
-  });
-
-  await closeAddMemberModal();
-  if (document.getElementById('members-modal')?.open) renderMembersModalList();
-  showToast(`Đã thêm ${hoTen} (${memberId}) vào ${boMon}.`);
 }
 
 function openConfirmDeleteMemberModal(memberId) {
@@ -7614,46 +8303,48 @@ function closeConfirmDeleteMemberModal() {
 
 async function confirmDeleteMemberAction() {
   if (!currentUser || !currentUser.isAdmin || !pendingDeleteMemberId) return;
-  const targetId = pendingDeleteMemberId;
-  if (targetId === 'DMC0806' || targetId === currentUser.id) return;
+  return withSubmitLock('btnConfirmDeleteMember', async () => {
+    const targetId = pendingDeleteMemberId;
+    if (targetId === 'DMC0806' || targetId === currentUser.id) return;
 
-  saveDeletedMemberId(targetId);
-  removeCustomMember(targetId);
-  const customRoles = getCustomAdminRoles();
-  if (customRoles[targetId]) {
-    delete customRoles[targetId];
-    saveCustomAdminRoles(customRoles);
-  }
-  try {
-    const overrides = getMemberOverrides();
-    if (overrides[targetId]) {
-      delete overrides[targetId];
-      localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+    saveDeletedMemberId(targetId);
+    removeCustomMember(targetId);
+    const customRoles = getCustomAdminRoles();
+    if (customRoles[targetId]) {
+      delete customRoles[targetId];
+      saveCustomAdminRoles(customRoles);
     }
-    localStorage.removeItem('CLB_USER_PASS_HASH_' + targetId);
-    localStorage.removeItem('CLB_USER_PASS_' + targetId);
-  } catch (e) {}
+    try {
+      const overrides = getMemberOverrides();
+      if (overrides[targetId]) {
+        delete overrides[targetId];
+        localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+      }
+      localStorage.removeItem('CLB_USER_PASS_HASH_' + targetId);
+      localStorage.removeItem('CLB_USER_PASS_' + targetId);
+    } catch (e) {}
 
-  for (const t of (currentTasks || [])) {
-    if (!t) continue;
-    t.joinedMembers = (t.joinedMembers || []).filter(x => x !== targetId);
-    t.assignedMembers = (t.assignedMembers || []).filter(x => x !== targetId);
-    t.waitlist = (t.waitlist || []).filter(x => x !== targetId);
-  }
+    for (const t of (currentTasks || [])) {
+      if (!t) continue;
+      t.joinedMembers = (t.joinedMembers || []).filter(x => x !== targetId);
+      t.assignedMembers = (t.assignedMembers || []).filter(x => x !== targetId);
+      t.waitlist = (t.waitlist || []).filter(x => x !== targetId);
+    }
 
-  if (expandedAdminMemberId === targetId) expandedAdminMemberId = null;
-  rebuildMembersDirectory();
-  saveLocalState();
+    if (expandedAdminMemberId === targetId) expandedAdminMemberId = null;
+    rebuildMembersDirectory();
+    saveLocalState();
 
-  dispatchBackendMutation('DELETE_MEMBER', {
-    memberId: targetId,
-    adminActorId: currentUser.id
+    dispatchBackendMutation('DELETE_MEMBER', {
+      memberId: targetId,
+      adminActorId: currentUser.id
+    });
+
+    await closeConfirmDeleteMemberModal();
+    if (document.getElementById('members-modal')?.open) renderMembersModalList();
+    updatePendingBadges();
+    showToast(`Đã xóa thành viên ${targetId} và đồng bộ Google Sheet.`);
   });
-
-  await closeConfirmDeleteMemberModal();
-  if (document.getElementById('members-modal')?.open) renderMembersModalList();
-  updatePendingBadges();
-  showToast(`Đã xóa thành viên ${targetId} và đồng bộ Google Sheet.`);
 }
 
 // === render-tasks.js ===
@@ -7844,6 +8535,10 @@ function setTaskCategoryUI(category) {
   const bAct = document.getElementById('task-cat-activity');
   if (bShift) bShift.classList.toggle('active', cat === 'shift');
   if (bAct) bAct.classList.toggle('active', cat === 'activity');
+  const tabGroup = document.querySelector('#create-shift-modal .sheet-seg-tabs');
+  if (tabGroup && typeof syncSlidingTabPill === 'function') {
+    syncSlidingTabPill(tabGroup, cat === 'activity' ? bAct : bShift, document.getElementById('create-shift-modal')?.open);
+  }
 }
 
 function openCreateShiftModal(taskId = null, skipOpen = false) {
@@ -7900,90 +8595,92 @@ function closeCreateShiftModal() {
 
 async function submitCreateShiftAction() {
   if (!currentUser || !currentUser.isAdmin) return;
-  const title = (document.getElementById('iptTaskTitle')?.value || '').trim();
-  const category = (document.getElementById('iptTaskCategory')?.value === 'activity') ? 'activity' : 'shift';
-  const location = (document.getElementById('iptTaskLocation')?.value || '').trim() || 'SVĐ Trung Tâm';
-  const dateStr = (document.getElementById('iptTaskDate')?.value || '').trim();
-  const timeRange = (document.getElementById('iptTaskTime')?.value || '').trim().replace(/\s*\([^)]*\)\s*$/, '') || '13:30 - 17:30';
-  const timeFull = dateStr ? `${timeRange} (${dateStr})` : timeRange;
-  const quota = Math.max(1, Number(document.getElementById('iptTaskQuota')?.value) || 4);
-  const notes = (document.getElementById('iptTaskNotes')?.value || '').trim();
-  const wasEditing = Boolean(editingTaskId);
+  return withSubmitLock('btnSubmitTask', async () => {
+    const title = (document.getElementById('iptTaskTitle')?.value || '').trim();
+    const category = (document.getElementById('iptTaskCategory')?.value === 'activity') ? 'activity' : 'shift';
+    const location = (document.getElementById('iptTaskLocation')?.value || '').trim() || 'SVĐ Trung Tâm';
+    const dateStr = (document.getElementById('iptTaskDate')?.value || '').trim();
+    const timeRange = (document.getElementById('iptTaskTime')?.value || '').trim().replace(/\s*\([^)]*\)\s*$/, '') || '13:30 - 17:30';
+    const timeFull = dateStr ? `${timeRange} (${dateStr})` : timeRange;
+    const quota = Math.max(1, Number(document.getElementById('iptTaskQuota')?.value) || 4);
+    const notes = (document.getElementById('iptTaskNotes')?.value || '').trim();
+    const wasEditing = Boolean(editingTaskId);
 
-  if (!title) {
-    showToast('Vui lòng nhập tên ca trực.');
-    document.getElementById('iptTaskTitle')?.focus();
-    return;
-  }
-
-  const departmentQuotas = {};
-  for (const row of currentDeptQuotaDraft) {
-    if (row.dept && Number(row.count) > 0) {
-      departmentQuotas[row.dept] = (departmentQuotas[row.dept] || 0) + Number(row.count);
+    if (!title) {
+      showToast('Vui lòng nhập tên ca trực.');
+      document.getElementById('iptTaskTitle')?.focus();
+      return;
     }
-  }
 
-  let savedTask = null;
-  if (editingTaskId) {
-    const existingTask = (currentTasks || []).find(t => t.id === editingTaskId);
-    if (existingTask) {
-      existingTask.title = title;
-      existingTask.category = category;
-      existingTask.location = location;
-      existingTask.timeRange = timeRange;
-      existingTask.time = timeFull;
-      existingTask.date = dateStr;
-      existingTask.quota = quota;
-      existingTask.notes = notes;
-      existingTask.leaderId = selectedShiftLeaderId;
-      existingTask.departmentQuotas = departmentQuotas;
-      savedTask = existingTask;
+    const departmentQuotas = {};
+    for (const row of currentDeptQuotaDraft) {
+      if (row.dept && Number(row.count) > 0) {
+        departmentQuotas[row.dept] = (departmentQuotas[row.dept] || 0) + Number(row.count);
+      }
     }
-  }
 
-  if (!savedTask) {
-    savedTask = normalizeTask({
-      id: 'TASK_' + Date.now(),
-      title,
-      category,
-      location,
-      timeRange,
-      time: timeFull,
-      date: dateStr,
-      quota,
-      joinedMembers: [],
-      assignedMembers: [],
-      waitlist: [],
-      checkedInMembers: [],
-      checkinLogs: [],
-      leaderId: selectedShiftLeaderId,
-      departmentQuotas,
-      notes,
-      status: 'active',
-      localCreatedAt: Date.now()
+    let savedTask = null;
+    if (editingTaskId) {
+      const existingTask = (currentTasks || []).find(t => t.id === editingTaskId);
+      if (existingTask) {
+        existingTask.title = title;
+        existingTask.category = category;
+        existingTask.location = location;
+        existingTask.timeRange = timeRange;
+        existingTask.time = timeFull;
+        existingTask.date = dateStr;
+        existingTask.quota = quota;
+        existingTask.notes = notes;
+        existingTask.leaderId = selectedShiftLeaderId;
+        existingTask.departmentQuotas = departmentQuotas;
+        savedTask = existingTask;
+      }
+    }
+
+    if (!savedTask) {
+      savedTask = normalizeTask({
+        id: 'TASK_' + Date.now(),
+        title,
+        category,
+        location,
+        timeRange,
+        time: timeFull,
+        date: dateStr,
+        quota,
+        joinedMembers: [],
+        assignedMembers: [],
+        waitlist: [],
+        checkedInMembers: [],
+        checkinLogs: [],
+        leaderId: selectedShiftLeaderId,
+        departmentQuotas,
+        notes,
+        status: 'active',
+        localCreatedAt: Date.now()
+      });
+      currentTasks.unshift(savedTask);
+    }
+    currentScanTargetTaskId = savedTask.id;
+
+    saveLocalState();
+    syncTaskToBackend(savedTask);
+    renderDispatchHub();
+    syncNotificationsUI();
+    await closeCreateShiftModal();
+
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO SCHEDULE',
+      title: wasEditing ? 'Cập nhật ca trực thành công!' : 'Tạo ca trực mới thành công!',
+      descNodes: [
+        'Ca trực ',
+        el('strong', {}, title),
+        ' đã được lên lịch tại ',
+        el('strong', {}, location),
+        ' và phân bổ cho ',
+        el('strong', {}, `${quota} thành viên`),
+        '.'
+      ]
     });
-    currentTasks.unshift(savedTask);
-  }
-  currentScanTargetTaskId = savedTask.id;
-
-  saveLocalState();
-  syncTaskToBackend(savedTask);
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeCreateShiftModal();
-
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO SCHEDULE',
-    title: wasEditing ? 'Cập nhật ca trực thành công!' : 'Tạo ca trực mới thành công!',
-    descNodes: [
-      'Ca trực ',
-      el('strong', {}, title),
-      ' đã được lên lịch tại ',
-      el('strong', {}, location),
-      ' và phân bổ cho ',
-      el('strong', {}, `${quota} thành viên`),
-      '.'
-    ]
   });
 }
 
@@ -8008,6 +8705,12 @@ function switchApproveTab(tabName) {
     const btn = document.getElementById(`approve-tab-${t}`);
     if (btn) btn.classList.toggle('active', t === currentApproveSubTab);
   });
+
+  const tabGroup = document.querySelector('#approve-shift-modal .sheet-seg-tabs');
+  const activeTabBtn = document.getElementById(`approve-tab-${currentApproveSubTab}`);
+  if (tabGroup && activeTabBtn && typeof syncSlidingTabPill === 'function') {
+    syncSlidingTabPill(tabGroup, activeTabBtn, document.getElementById('approve-shift-modal')?.open);
+  }
 
   const isScanner = currentApproveSubTab === 'scanner';
   const cardsEl = document.getElementById('approve-cards-container');
@@ -8034,7 +8737,9 @@ function renderDispatchHub() {
   updatePendingBadges();
   populateScanTaskSelector();
   renderMissionSheetPanels();
-  updateQrPassDisplay();
+  if (document.getElementById('qr-modal')?.open) {
+    updateQrPassDisplay();
+  }
 
   const container = document.getElementById('approve-cards-container');
   if (!container) return;
@@ -8070,7 +8775,7 @@ function renderDispatchHub() {
           ),
           el('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
             el('span', { style: { color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: '0' } }, s.type === 'transfer' ? 'Đề xuất chuyển:' : 'Hoán đổi với:'),
-            el('strong', { style: { color: s.type === 'transfer' ? '#0369a1' : '#047857', textAlign: 'right' } }, s.type === 'transfer' ? s.toName : `${s.toName} ✓`)
+            el('strong', { style: { color: s.type === 'transfer' ? 'var(--accent-text)' : 'var(--success-text)', textAlign: 'right' } }, s.type === 'transfer' ? s.toName : `${s.toName} ✓`)
           ),
           el('div', { style: { borderTop: '1px solid var(--border-subtle)', paddingTop: '5px', marginTop: '3px', color: 'var(--text-secondary)' } },
             el('strong', {}, 'Lý do: '),
@@ -8146,9 +8851,9 @@ function renderDispatchHub() {
       );
     }
 
-    return el('article', { className: 'dispatch-card' },
+    return el('article', { className: 'dispatch-card', dataset: { flipKey: `TASK_${t.id}` } },
       el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
-        el('span', { className: 'font-mono', style: { fontSize: '10.5px', color: '#0369a1', fontWeight: '600' } }, `${t.id} · ${occupied.length}/${quota} nhân sự`),
+        el('span', { className: 'font-mono', style: { fontSize: '10.5px', color: 'var(--accent-text)', fontWeight: '600' } }, `${t.id} · ${occupied.length}/${quota} nhân sự`),
         el('span', { className: t.category === 'activity' ? 'ready-badge-pill' : 'role-pill-badge' }, catLabel)
       ),
       el('div', { style: { fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)' } }, t.title),
@@ -8212,32 +8917,36 @@ function applyLeaveApproval(leave) {
     }
     syncTaskToBackend(task);
   }
-
-  dispatchBackendMutation('WITHDRAW_TASK', {
-    taskId: leave.taskId,
-    memberId: leave.memberId,
-    reason: leave.reason || ''
-  });
 }
 
 function animateAndResolveSwap(ev, swapId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
-  if (card) card.classList.add('dismissing');
+  if (card) {
+    if (card.dataset.resolving === '1') return;
+    card.dataset.resolving = '1';
+    card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    card.classList.add('dismissing');
+  }
   setTimeout(() => resolveSwapAction(swapId, isApproved), card ? 200 : 0);
 }
 
 function animateAndResolveLeave(ev, leaveId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
-  if (card) card.classList.add('dismissing');
+  if (card) {
+    if (card.dataset.resolving === '1') return;
+    card.dataset.resolving = '1';
+    card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    card.classList.add('dismissing');
+  }
   setTimeout(() => resolveLeaveAction(leaveId, isApproved), card ? 200 : 0);
 }
 
 function resolveSwapAction(swapId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const swap = (currentSwaps || []).find(s => s.id === swapId);
-  if (!swap) return;
+  if (!swap || swap.status !== 'pending') return;
   if (isApproved) applySwapApproval(swap);
   else swap.status = 'rejected';
   dispatchBackendMutation('RESOLVE_SWAP', {
@@ -8247,7 +8956,12 @@ function resolveSwapAction(swapId, isApproved) {
   });
   saveLocalState();
   renderProfileData();
-  renderDispatchHub();
+  const cardsContainer = document.getElementById('approve-cards-container');
+  if (cardsContainer && typeof playFlipReflow === 'function') {
+    playFlipReflow(cardsContainer, () => renderDispatchHub());
+  } else {
+    renderDispatchHub();
+  }
   syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt đổi ca cho ${swap.fromName}.` : `Đã từ chối đơn của ${swap.fromName}.`);
 }
@@ -8255,7 +8969,7 @@ function resolveSwapAction(swapId, isApproved) {
 function resolveLeaveAction(leaveId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const leave = (currentLeaves || []).find(l => l.id === leaveId);
-  if (!leave) return;
+  if (!leave || leave.status !== 'pending') return;
   if (isApproved) applyLeaveApproval(leave);
   else leave.status = 'rejected';
   dispatchBackendMutation('RESOLVE_LEAVE', {
@@ -8265,37 +8979,44 @@ function resolveLeaveAction(leaveId, isApproved) {
   });
   saveLocalState();
   renderProfileData();
-  renderDispatchHub();
+  const cardsContainer = document.getElementById('approve-cards-container');
+  if (cardsContainer && typeof playFlipReflow === 'function') {
+    playFlipReflow(cardsContainer, () => renderDispatchHub());
+  } else {
+    renderDispatchHub();
+  }
   syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt yêu cầu của ${leave.memberName}.` : 'Đã từ chối yêu cầu.');
 }
 
 async function approveAllPendingRequests() {
   if (!currentUser || !currentUser.isAdmin) return;
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending');
-  const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending');
-  const count = pendingSwaps.length + pendingLeaves.length;
-  if (count === 0) return;
+  return withSubmitLock('btnApproveAllRequests', async () => {
+    const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending');
+    const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending');
+    const count = pendingSwaps.length + pendingLeaves.length;
+    if (count === 0) return;
 
-  pendingSwaps.forEach((s) => {
-    applySwapApproval(s);
-    dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
-  });
-  pendingLeaves.forEach((l) => {
-    applyLeaveApproval(l);
-    dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
-  });
+    pendingSwaps.forEach((s) => {
+      applySwapApproval(s);
+      dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
+    });
+    pendingLeaves.forEach((l) => {
+      applyLeaveApproval(l);
+      dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
+    });
 
-  saveLocalState();
-  renderProfileData();
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeApproveShiftModal();
+    saveLocalState();
+    renderProfileData();
+    renderDispatchHub();
+    syncNotificationsUI();
+    await closeApproveShiftModal();
 
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO DISPATCH',
-    title: `Đã phê duyệt ${count} yêu cầu điều động!`,
-    descNodes: ['Các ca trực đã được cập nhật lịch trình và đồng bộ tự động tới các thành viên liên quan.']
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO DISPATCH',
+      title: `Đã phê duyệt ${count} yêu cầu điều động!`,
+      descNodes: ['Các ca trực đã được cập nhật lịch trình và đồng bộ tự động tới các thành viên liên quan.']
+    });
   });
 }
 
@@ -8353,7 +9074,7 @@ function withdrawFromWaitlist(taskId) {
   task.waitlist = (task.waitlist || []).filter(id => id !== currentUser.id);
   saveLocalState();
   renderDispatchHub();
-  dispatchBackendMutation('WITHDRAW_TASK', { taskId, memberId: currentUser.id, reason: 'Rút khỏi danh sách dự bị' });
+  syncTaskToBackend(task);
   showToast('Đã rút khỏi danh sách dự bị.');
 }
 
@@ -8409,6 +9130,10 @@ function switchMissionTab(tabName) {
   const p1 = document.getElementById('mission-panel-swap');
   if (b0) b0.classList.toggle('active', currentMissionTab === 'shifts');
   if (b1) b1.classList.toggle('active', currentMissionTab === 'swap');
+  const tabGroup = document.querySelector('#task-mission-modal .sheet-seg-tabs');
+  if (tabGroup && typeof syncSlidingTabPill === 'function') {
+    syncSlidingTabPill(tabGroup, currentMissionTab === 'swap' ? b1 : b0, document.getElementById('task-mission-modal')?.open);
+  }
   if (p0) {
     p0.classList.toggle('hidden', currentMissionTab !== 'shifts');
     if (currentMissionTab === 'shifts') replayTabEntrance(p0);
@@ -8568,76 +9293,94 @@ function renderMissionSheetPanels(preselectTaskId = null) {
   }
 }
 
+let isMemberReqSubmitting = false;
+
 async function submitMemberSwapRequest() {
-  if (!currentUser) return;
+  if (!currentUser || isMemberReqSubmitting) return;
   const taskId = document.getElementById('selMissionTaskId')?.value || '';
   if (!taskId) {
     showToast('Vui lòng đăng ký nhận ca trước khi gửi đơn đổi ca.');
     return;
   }
-  const toId = document.getElementById('selMissionTargetMember')?.value || '';
-  const target = toId ? (membersDirectory || []).find(m => m.id === toId) : null;
-  const task = (currentTasks || []).find(t => t.id === taskId);
-  const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
+  isMemberReqSubmitting = true;
+  try {
+    return await withSubmitLock('btnSubmitMemberSwap', async () => {
+      const toId = document.getElementById('selMissionTargetMember')?.value || '';
+      const target = toId ? (membersDirectory || []).find(m => m.id === toId) : null;
+      const task = (currentTasks || []).find(t => t.id === taskId);
+      const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
 
-  const swapObj = {
-    id: 'SWAP_' + Date.now(),
-    taskId,
-    taskTitle: task ? task.title : taskId,
-    fromId: currentUser.id,
-    fromName: currentUser.hoTen,
-    fromClass: currentUser.lop,
-    toId: toId || 'CA_DIEU_PHOI',
-    toName: target ? target.hoTen : 'Ban Điều Phối sắp xếp',
-    currentShift: task ? `${task.location} (${task.time})` : taskId,
-    reason,
-    type: target ? 'swap' : 'transfer',
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-  currentSwaps.unshift(swapObj);
+      const swapObj = {
+        id: 'SWAP_' + Date.now(),
+        taskId,
+        taskTitle: task ? task.title : taskId,
+        fromId: currentUser.id,
+        fromName: currentUser.hoTen,
+        fromClass: currentUser.lop,
+        toId: toId || 'CA_DIEU_PHOI',
+        toName: target ? target.hoTen : 'Ban Điều Phối sắp xếp',
+        currentShift: task ? `${task.location} (${task.time})` : taskId,
+        reason,
+        type: target ? 'swap' : 'transfer',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        localCreatedAt: Date.now()
+      };
+      currentSwaps.unshift(swapObj);
 
-  safeSetValue('iptMissionReason', '');
-  dispatchBackendMutation('CREATE_SWAP', swapObj);
-  saveLocalState();
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeTaskMissionModal();
-  showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
+      safeSetValue('iptMissionReason', '');
+      dispatchBackendMutation('CREATE_SWAP', swapObj);
+      saveLocalState();
+      renderDispatchHub();
+      syncNotificationsUI();
+      await closeTaskMissionModal();
+      showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
+    });
+  } finally {
+    isMemberReqSubmitting = false;
+  }
 }
 
 async function submitMemberLeaveRequest() {
-  if (!currentUser) return;
+  if (!currentUser || isMemberReqSubmitting) return;
   const taskId = document.getElementById('selMissionTaskId')?.value || '';
   if (!taskId) {
     showToast('Vui lòng đăng ký nhận ca trước khi xin rút ca.');
     return;
   }
-  const task = (currentTasks || []).find(t => t.id === taskId);
-  const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
+  isMemberReqSubmitting = true;
+  try {
+    return await withSubmitLock('btnSubmitMemberLeave', async () => {
+      const task = (currentTasks || []).find(t => t.id === taskId);
+      const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
 
-  const leaveObj = {
-    id: 'LEAVE_' + Date.now(),
-    taskId,
-    taskTitle: task ? task.title : taskId,
-    memberId: currentUser.id,
-    memberName: currentUser.hoTen,
-    dept: currentUser.boMon || '',
-    timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
-    reason,
-    urgent: false,
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-  currentLeaves.unshift(leaveObj);
+      const leaveObj = {
+        id: 'LEAVE_' + Date.now(),
+        taskId,
+        taskTitle: task ? task.title : taskId,
+        memberId: currentUser.id,
+        memberName: currentUser.hoTen,
+        dept: currentUser.boMon || '',
+        timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
+        reason,
+        urgent: false,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        localCreatedAt: Date.now()
+      };
+      currentLeaves.unshift(leaveObj);
 
-  safeSetValue('iptMissionReason', '');
-  dispatchBackendMutation('CREATE_LEAVE', leaveObj);
-  saveLocalState();
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeTaskMissionModal();
-  showToast('Đã gửi đơn xin rút ca chờ duyệt!');
+      safeSetValue('iptMissionReason', '');
+      dispatchBackendMutation('CREATE_LEAVE', leaveObj);
+      saveLocalState();
+      renderDispatchHub();
+      syncNotificationsUI();
+      await closeTaskMissionModal();
+      showToast('Đã gửi đơn xin rút ca chờ duyệt!');
+    });
+  } finally {
+    isMemberReqSubmitting = false;
+  }
 }
 
 function toggleMemberRole(memberId, roleType) {
@@ -8652,7 +9395,11 @@ function toggleMemberRole(memberId, roleType) {
   const target = (membersDirectory || []).find(m => m.id === memberId);
   if (!target) return;
   const nextAdmin = roleType === 'admin' ? !target.isAdmin : Boolean(target.isAdmin);
-  const nextLeader = roleType === 'admin' ? (nextAdmin ? true : Boolean(target.isShiftLeader)) : !target.isShiftLeader;
+  if (roleType === 'leader' && nextAdmin && target.isShiftLeader) {
+    showToast('Quản trị viên luôn có quyền Trưởng ca.');
+    return;
+  }
+  const nextLeader = nextAdmin ? true : (roleType === 'leader' ? !target.isShiftLeader : Boolean(target.isShiftLeader));
 
   for (const m of (membersDirectory || [])) {
     if (m.id === memberId) {

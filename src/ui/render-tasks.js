@@ -185,6 +185,10 @@ function setTaskCategoryUI(category) {
   const bAct = document.getElementById('task-cat-activity');
   if (bShift) bShift.classList.toggle('active', cat === 'shift');
   if (bAct) bAct.classList.toggle('active', cat === 'activity');
+  const tabGroup = document.querySelector('#create-shift-modal .sheet-seg-tabs');
+  if (tabGroup && typeof syncSlidingTabPill === 'function') {
+    syncSlidingTabPill(tabGroup, cat === 'activity' ? bAct : bShift, document.getElementById('create-shift-modal')?.open);
+  }
 }
 
 function openCreateShiftModal(taskId = null, skipOpen = false) {
@@ -241,90 +245,92 @@ function closeCreateShiftModal() {
 
 async function submitCreateShiftAction() {
   if (!currentUser || !currentUser.isAdmin) return;
-  const title = (document.getElementById('iptTaskTitle')?.value || '').trim();
-  const category = (document.getElementById('iptTaskCategory')?.value === 'activity') ? 'activity' : 'shift';
-  const location = (document.getElementById('iptTaskLocation')?.value || '').trim() || 'SVĐ Trung Tâm';
-  const dateStr = (document.getElementById('iptTaskDate')?.value || '').trim();
-  const timeRange = (document.getElementById('iptTaskTime')?.value || '').trim().replace(/\s*\([^)]*\)\s*$/, '') || '13:30 - 17:30';
-  const timeFull = dateStr ? `${timeRange} (${dateStr})` : timeRange;
-  const quota = Math.max(1, Number(document.getElementById('iptTaskQuota')?.value) || 4);
-  const notes = (document.getElementById('iptTaskNotes')?.value || '').trim();
-  const wasEditing = Boolean(editingTaskId);
+  return withSubmitLock('btnSubmitTask', async () => {
+    const title = (document.getElementById('iptTaskTitle')?.value || '').trim();
+    const category = (document.getElementById('iptTaskCategory')?.value === 'activity') ? 'activity' : 'shift';
+    const location = (document.getElementById('iptTaskLocation')?.value || '').trim() || 'SVĐ Trung Tâm';
+    const dateStr = (document.getElementById('iptTaskDate')?.value || '').trim();
+    const timeRange = (document.getElementById('iptTaskTime')?.value || '').trim().replace(/\s*\([^)]*\)\s*$/, '') || '13:30 - 17:30';
+    const timeFull = dateStr ? `${timeRange} (${dateStr})` : timeRange;
+    const quota = Math.max(1, Number(document.getElementById('iptTaskQuota')?.value) || 4);
+    const notes = (document.getElementById('iptTaskNotes')?.value || '').trim();
+    const wasEditing = Boolean(editingTaskId);
 
-  if (!title) {
-    showToast('Vui lòng nhập tên ca trực.');
-    document.getElementById('iptTaskTitle')?.focus();
-    return;
-  }
-
-  const departmentQuotas = {};
-  for (const row of currentDeptQuotaDraft) {
-    if (row.dept && Number(row.count) > 0) {
-      departmentQuotas[row.dept] = (departmentQuotas[row.dept] || 0) + Number(row.count);
+    if (!title) {
+      showToast('Vui lòng nhập tên ca trực.');
+      document.getElementById('iptTaskTitle')?.focus();
+      return;
     }
-  }
 
-  let savedTask = null;
-  if (editingTaskId) {
-    const existingTask = (currentTasks || []).find(t => t.id === editingTaskId);
-    if (existingTask) {
-      existingTask.title = title;
-      existingTask.category = category;
-      existingTask.location = location;
-      existingTask.timeRange = timeRange;
-      existingTask.time = timeFull;
-      existingTask.date = dateStr;
-      existingTask.quota = quota;
-      existingTask.notes = notes;
-      existingTask.leaderId = selectedShiftLeaderId;
-      existingTask.departmentQuotas = departmentQuotas;
-      savedTask = existingTask;
+    const departmentQuotas = {};
+    for (const row of currentDeptQuotaDraft) {
+      if (row.dept && Number(row.count) > 0) {
+        departmentQuotas[row.dept] = (departmentQuotas[row.dept] || 0) + Number(row.count);
+      }
     }
-  }
 
-  if (!savedTask) {
-    savedTask = normalizeTask({
-      id: 'TASK_' + Date.now(),
-      title,
-      category,
-      location,
-      timeRange,
-      time: timeFull,
-      date: dateStr,
-      quota,
-      joinedMembers: [],
-      assignedMembers: [],
-      waitlist: [],
-      checkedInMembers: [],
-      checkinLogs: [],
-      leaderId: selectedShiftLeaderId,
-      departmentQuotas,
-      notes,
-      status: 'active',
-      localCreatedAt: Date.now()
+    let savedTask = null;
+    if (editingTaskId) {
+      const existingTask = (currentTasks || []).find(t => t.id === editingTaskId);
+      if (existingTask) {
+        existingTask.title = title;
+        existingTask.category = category;
+        existingTask.location = location;
+        existingTask.timeRange = timeRange;
+        existingTask.time = timeFull;
+        existingTask.date = dateStr;
+        existingTask.quota = quota;
+        existingTask.notes = notes;
+        existingTask.leaderId = selectedShiftLeaderId;
+        existingTask.departmentQuotas = departmentQuotas;
+        savedTask = existingTask;
+      }
+    }
+
+    if (!savedTask) {
+      savedTask = normalizeTask({
+        id: 'TASK_' + Date.now(),
+        title,
+        category,
+        location,
+        timeRange,
+        time: timeFull,
+        date: dateStr,
+        quota,
+        joinedMembers: [],
+        assignedMembers: [],
+        waitlist: [],
+        checkedInMembers: [],
+        checkinLogs: [],
+        leaderId: selectedShiftLeaderId,
+        departmentQuotas,
+        notes,
+        status: 'active',
+        localCreatedAt: Date.now()
+      });
+      currentTasks.unshift(savedTask);
+    }
+    currentScanTargetTaskId = savedTask.id;
+
+    saveLocalState();
+    syncTaskToBackend(savedTask);
+    renderDispatchHub();
+    syncNotificationsUI();
+    await closeCreateShiftModal();
+
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO SCHEDULE',
+      title: wasEditing ? 'Cập nhật ca trực thành công!' : 'Tạo ca trực mới thành công!',
+      descNodes: [
+        'Ca trực ',
+        el('strong', {}, title),
+        ' đã được lên lịch tại ',
+        el('strong', {}, location),
+        ' và phân bổ cho ',
+        el('strong', {}, `${quota} thành viên`),
+        '.'
+      ]
     });
-    currentTasks.unshift(savedTask);
-  }
-  currentScanTargetTaskId = savedTask.id;
-
-  saveLocalState();
-  syncTaskToBackend(savedTask);
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeCreateShiftModal();
-
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO SCHEDULE',
-    title: wasEditing ? 'Cập nhật ca trực thành công!' : 'Tạo ca trực mới thành công!',
-    descNodes: [
-      'Ca trực ',
-      el('strong', {}, title),
-      ' đã được lên lịch tại ',
-      el('strong', {}, location),
-      ' và phân bổ cho ',
-      el('strong', {}, `${quota} thành viên`),
-      '.'
-    ]
   });
 }
 
@@ -349,6 +355,12 @@ function switchApproveTab(tabName) {
     const btn = document.getElementById(`approve-tab-${t}`);
     if (btn) btn.classList.toggle('active', t === currentApproveSubTab);
   });
+
+  const tabGroup = document.querySelector('#approve-shift-modal .sheet-seg-tabs');
+  const activeTabBtn = document.getElementById(`approve-tab-${currentApproveSubTab}`);
+  if (tabGroup && activeTabBtn && typeof syncSlidingTabPill === 'function') {
+    syncSlidingTabPill(tabGroup, activeTabBtn, document.getElementById('approve-shift-modal')?.open);
+  }
 
   const isScanner = currentApproveSubTab === 'scanner';
   const cardsEl = document.getElementById('approve-cards-container');
@@ -375,7 +387,9 @@ function renderDispatchHub() {
   updatePendingBadges();
   populateScanTaskSelector();
   renderMissionSheetPanels();
-  updateQrPassDisplay();
+  if (document.getElementById('qr-modal')?.open) {
+    updateQrPassDisplay();
+  }
 
   const container = document.getElementById('approve-cards-container');
   if (!container) return;
@@ -411,7 +425,7 @@ function renderDispatchHub() {
           ),
           el('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
             el('span', { style: { color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: '0' } }, s.type === 'transfer' ? 'Đề xuất chuyển:' : 'Hoán đổi với:'),
-            el('strong', { style: { color: s.type === 'transfer' ? '#0369a1' : '#047857', textAlign: 'right' } }, s.type === 'transfer' ? s.toName : `${s.toName} ✓`)
+            el('strong', { style: { color: s.type === 'transfer' ? 'var(--accent-text)' : 'var(--success-text)', textAlign: 'right' } }, s.type === 'transfer' ? s.toName : `${s.toName} ✓`)
           ),
           el('div', { style: { borderTop: '1px solid var(--border-subtle)', paddingTop: '5px', marginTop: '3px', color: 'var(--text-secondary)' } },
             el('strong', {}, 'Lý do: '),
@@ -487,9 +501,9 @@ function renderDispatchHub() {
       );
     }
 
-    return el('article', { className: 'dispatch-card' },
+    return el('article', { className: 'dispatch-card', dataset: { flipKey: `TASK_${t.id}` } },
       el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
-        el('span', { className: 'font-mono', style: { fontSize: '10.5px', color: '#0369a1', fontWeight: '600' } }, `${t.id} · ${occupied.length}/${quota} nhân sự`),
+        el('span', { className: 'font-mono', style: { fontSize: '10.5px', color: 'var(--accent-text)', fontWeight: '600' } }, `${t.id} · ${occupied.length}/${quota} nhân sự`),
         el('span', { className: t.category === 'activity' ? 'ready-badge-pill' : 'role-pill-badge' }, catLabel)
       ),
       el('div', { style: { fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)' } }, t.title),
@@ -553,32 +567,36 @@ function applyLeaveApproval(leave) {
     }
     syncTaskToBackend(task);
   }
-
-  dispatchBackendMutation('WITHDRAW_TASK', {
-    taskId: leave.taskId,
-    memberId: leave.memberId,
-    reason: leave.reason || ''
-  });
 }
 
 function animateAndResolveSwap(ev, swapId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
-  if (card) card.classList.add('dismissing');
+  if (card) {
+    if (card.dataset.resolving === '1') return;
+    card.dataset.resolving = '1';
+    card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    card.classList.add('dismissing');
+  }
   setTimeout(() => resolveSwapAction(swapId, isApproved), card ? 200 : 0);
 }
 
 function animateAndResolveLeave(ev, leaveId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
-  if (card) card.classList.add('dismissing');
+  if (card) {
+    if (card.dataset.resolving === '1') return;
+    card.dataset.resolving = '1';
+    card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    card.classList.add('dismissing');
+  }
   setTimeout(() => resolveLeaveAction(leaveId, isApproved), card ? 200 : 0);
 }
 
 function resolveSwapAction(swapId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const swap = (currentSwaps || []).find(s => s.id === swapId);
-  if (!swap) return;
+  if (!swap || swap.status !== 'pending') return;
   if (isApproved) applySwapApproval(swap);
   else swap.status = 'rejected';
   dispatchBackendMutation('RESOLVE_SWAP', {
@@ -588,7 +606,12 @@ function resolveSwapAction(swapId, isApproved) {
   });
   saveLocalState();
   renderProfileData();
-  renderDispatchHub();
+  const cardsContainer = document.getElementById('approve-cards-container');
+  if (cardsContainer && typeof playFlipReflow === 'function') {
+    playFlipReflow(cardsContainer, () => renderDispatchHub());
+  } else {
+    renderDispatchHub();
+  }
   syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt đổi ca cho ${swap.fromName}.` : `Đã từ chối đơn của ${swap.fromName}.`);
 }
@@ -596,7 +619,7 @@ function resolveSwapAction(swapId, isApproved) {
 function resolveLeaveAction(leaveId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const leave = (currentLeaves || []).find(l => l.id === leaveId);
-  if (!leave) return;
+  if (!leave || leave.status !== 'pending') return;
   if (isApproved) applyLeaveApproval(leave);
   else leave.status = 'rejected';
   dispatchBackendMutation('RESOLVE_LEAVE', {
@@ -606,37 +629,44 @@ function resolveLeaveAction(leaveId, isApproved) {
   });
   saveLocalState();
   renderProfileData();
-  renderDispatchHub();
+  const cardsContainer = document.getElementById('approve-cards-container');
+  if (cardsContainer && typeof playFlipReflow === 'function') {
+    playFlipReflow(cardsContainer, () => renderDispatchHub());
+  } else {
+    renderDispatchHub();
+  }
   syncNotificationsUI();
   showToast(isApproved ? `Đã phê duyệt yêu cầu của ${leave.memberName}.` : 'Đã từ chối yêu cầu.');
 }
 
 async function approveAllPendingRequests() {
   if (!currentUser || !currentUser.isAdmin) return;
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending');
-  const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending');
-  const count = pendingSwaps.length + pendingLeaves.length;
-  if (count === 0) return;
+  return withSubmitLock('btnApproveAllRequests', async () => {
+    const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending');
+    const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending');
+    const count = pendingSwaps.length + pendingLeaves.length;
+    if (count === 0) return;
 
-  pendingSwaps.forEach((s) => {
-    applySwapApproval(s);
-    dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
-  });
-  pendingLeaves.forEach((l) => {
-    applyLeaveApproval(l);
-    dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
-  });
+    pendingSwaps.forEach((s) => {
+      applySwapApproval(s);
+      dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
+    });
+    pendingLeaves.forEach((l) => {
+      applyLeaveApproval(l);
+      dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
+    });
 
-  saveLocalState();
-  renderProfileData();
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeApproveShiftModal();
+    saveLocalState();
+    renderProfileData();
+    renderDispatchHub();
+    syncNotificationsUI();
+    await closeApproveShiftModal();
 
-  openSuccessCelebration({
-    kicker: '• SPORTPASS PRO DISPATCH',
-    title: `Đã phê duyệt ${count} yêu cầu điều động!`,
-    descNodes: ['Các ca trực đã được cập nhật lịch trình và đồng bộ tự động tới các thành viên liên quan.']
+    openSuccessCelebration({
+      kicker: '• SPORTPASS PRO DISPATCH',
+      title: `Đã phê duyệt ${count} yêu cầu điều động!`,
+      descNodes: ['Các ca trực đã được cập nhật lịch trình và đồng bộ tự động tới các thành viên liên quan.']
+    });
   });
 }
 
@@ -694,7 +724,7 @@ function withdrawFromWaitlist(taskId) {
   task.waitlist = (task.waitlist || []).filter(id => id !== currentUser.id);
   saveLocalState();
   renderDispatchHub();
-  dispatchBackendMutation('WITHDRAW_TASK', { taskId, memberId: currentUser.id, reason: 'Rút khỏi danh sách dự bị' });
+  syncTaskToBackend(task);
   showToast('Đã rút khỏi danh sách dự bị.');
 }
 
@@ -750,6 +780,10 @@ function switchMissionTab(tabName) {
   const p1 = document.getElementById('mission-panel-swap');
   if (b0) b0.classList.toggle('active', currentMissionTab === 'shifts');
   if (b1) b1.classList.toggle('active', currentMissionTab === 'swap');
+  const tabGroup = document.querySelector('#task-mission-modal .sheet-seg-tabs');
+  if (tabGroup && typeof syncSlidingTabPill === 'function') {
+    syncSlidingTabPill(tabGroup, currentMissionTab === 'swap' ? b1 : b0, document.getElementById('task-mission-modal')?.open);
+  }
   if (p0) {
     p0.classList.toggle('hidden', currentMissionTab !== 'shifts');
     if (currentMissionTab === 'shifts') replayTabEntrance(p0);
@@ -909,76 +943,94 @@ function renderMissionSheetPanels(preselectTaskId = null) {
   }
 }
 
+let isMemberReqSubmitting = false;
+
 async function submitMemberSwapRequest() {
-  if (!currentUser) return;
+  if (!currentUser || isMemberReqSubmitting) return;
   const taskId = document.getElementById('selMissionTaskId')?.value || '';
   if (!taskId) {
     showToast('Vui lòng đăng ký nhận ca trước khi gửi đơn đổi ca.');
     return;
   }
-  const toId = document.getElementById('selMissionTargetMember')?.value || '';
-  const target = toId ? (membersDirectory || []).find(m => m.id === toId) : null;
-  const task = (currentTasks || []).find(t => t.id === taskId);
-  const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
+  isMemberReqSubmitting = true;
+  try {
+    return await withSubmitLock('btnSubmitMemberSwap', async () => {
+      const toId = document.getElementById('selMissionTargetMember')?.value || '';
+      const target = toId ? (membersDirectory || []).find(m => m.id === toId) : null;
+      const task = (currentTasks || []).find(t => t.id === taskId);
+      const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
 
-  const swapObj = {
-    id: 'SWAP_' + Date.now(),
-    taskId,
-    taskTitle: task ? task.title : taskId,
-    fromId: currentUser.id,
-    fromName: currentUser.hoTen,
-    fromClass: currentUser.lop,
-    toId: toId || 'CA_DIEU_PHOI',
-    toName: target ? target.hoTen : 'Ban Điều Phối sắp xếp',
-    currentShift: task ? `${task.location} (${task.time})` : taskId,
-    reason,
-    type: target ? 'swap' : 'transfer',
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-  currentSwaps.unshift(swapObj);
+      const swapObj = {
+        id: 'SWAP_' + Date.now(),
+        taskId,
+        taskTitle: task ? task.title : taskId,
+        fromId: currentUser.id,
+        fromName: currentUser.hoTen,
+        fromClass: currentUser.lop,
+        toId: toId || 'CA_DIEU_PHOI',
+        toName: target ? target.hoTen : 'Ban Điều Phối sắp xếp',
+        currentShift: task ? `${task.location} (${task.time})` : taskId,
+        reason,
+        type: target ? 'swap' : 'transfer',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        localCreatedAt: Date.now()
+      };
+      currentSwaps.unshift(swapObj);
 
-  safeSetValue('iptMissionReason', '');
-  dispatchBackendMutation('CREATE_SWAP', swapObj);
-  saveLocalState();
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeTaskMissionModal();
-  showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
+      safeSetValue('iptMissionReason', '');
+      dispatchBackendMutation('CREATE_SWAP', swapObj);
+      saveLocalState();
+      renderDispatchHub();
+      syncNotificationsUI();
+      await closeTaskMissionModal();
+      showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
+    });
+  } finally {
+    isMemberReqSubmitting = false;
+  }
 }
 
 async function submitMemberLeaveRequest() {
-  if (!currentUser) return;
+  if (!currentUser || isMemberReqSubmitting) return;
   const taskId = document.getElementById('selMissionTaskId')?.value || '';
   if (!taskId) {
     showToast('Vui lòng đăng ký nhận ca trước khi xin rút ca.');
     return;
   }
-  const task = (currentTasks || []).find(t => t.id === taskId);
-  const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
+  isMemberReqSubmitting = true;
+  try {
+    return await withSubmitLock('btnSubmitMemberLeave', async () => {
+      const task = (currentTasks || []).find(t => t.id === taskId);
+      const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
 
-  const leaveObj = {
-    id: 'LEAVE_' + Date.now(),
-    taskId,
-    taskTitle: task ? task.title : taskId,
-    memberId: currentUser.id,
-    memberName: currentUser.hoTen,
-    dept: currentUser.boMon || '',
-    timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
-    reason,
-    urgent: false,
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-  currentLeaves.unshift(leaveObj);
+      const leaveObj = {
+        id: 'LEAVE_' + Date.now(),
+        taskId,
+        taskTitle: task ? task.title : taskId,
+        memberId: currentUser.id,
+        memberName: currentUser.hoTen,
+        dept: currentUser.boMon || '',
+        timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
+        reason,
+        urgent: false,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        localCreatedAt: Date.now()
+      };
+      currentLeaves.unshift(leaveObj);
 
-  safeSetValue('iptMissionReason', '');
-  dispatchBackendMutation('CREATE_LEAVE', leaveObj);
-  saveLocalState();
-  renderDispatchHub();
-  syncNotificationsUI();
-  await closeTaskMissionModal();
-  showToast('Đã gửi đơn xin rút ca chờ duyệt!');
+      safeSetValue('iptMissionReason', '');
+      dispatchBackendMutation('CREATE_LEAVE', leaveObj);
+      saveLocalState();
+      renderDispatchHub();
+      syncNotificationsUI();
+      await closeTaskMissionModal();
+      showToast('Đã gửi đơn xin rút ca chờ duyệt!');
+    });
+  } finally {
+    isMemberReqSubmitting = false;
+  }
 }
 
 function toggleMemberRole(memberId, roleType) {
@@ -993,7 +1045,11 @@ function toggleMemberRole(memberId, roleType) {
   const target = (membersDirectory || []).find(m => m.id === memberId);
   if (!target) return;
   const nextAdmin = roleType === 'admin' ? !target.isAdmin : Boolean(target.isAdmin);
-  const nextLeader = roleType === 'admin' ? (nextAdmin ? true : Boolean(target.isShiftLeader)) : !target.isShiftLeader;
+  if (roleType === 'leader' && nextAdmin && target.isShiftLeader) {
+    showToast('Quản trị viên luôn có quyền Trưởng ca.');
+    return;
+  }
+  const nextLeader = nextAdmin ? true : (roleType === 'leader' ? !target.isShiftLeader : Boolean(target.isShiftLeader));
 
   for (const m of (membersDirectory || [])) {
     if (m.id === memberId) {

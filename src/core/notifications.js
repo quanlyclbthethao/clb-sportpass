@@ -2,6 +2,7 @@
 
 let toastHideTimer = null;
 let toastPopoverTimer = null;
+let toastRafId = 0;
 
 function classifyToastType(message, explicitType = 'auto') {
   if (explicitType && explicitType !== 'auto') return explicitType;
@@ -35,6 +36,7 @@ function showToast(message, type = 'auto') {
 
   if (toastHideTimer) clearTimeout(toastHideTimer);
   if (toastPopoverTimer) clearTimeout(toastPopoverTimer);
+  if (toastRafId) cancelAnimationFrame(toastRafId);
 
   if (host && typeof host.showPopover === 'function') {
     try {
@@ -43,7 +45,10 @@ function showToast(message, type = 'auto') {
     } catch (e) {}
   }
 
-  requestAnimationFrame(() => toast.classList.add('active'));
+  toastRafId = requestAnimationFrame(() => {
+    toastRafId = 0;
+    toast.classList.add('active');
+  });
   toastHideTimer = setTimeout(() => {
     toast.classList.remove('active');
     toastPopoverTimer = setTimeout(() => {
@@ -186,13 +191,13 @@ function computeUnreadNotifSignature() {
     const checked = Boolean(uid && Array.isArray(t.checkedInMembers) && t.checkedInMembers.includes(uid));
     return `${t.id}:${mine ? 1 : 0}:${checked ? 1 : 0}:${(t.checkedInMembers || []).length}`;
   }).join(';');
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
+  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending' && s.taskId !== 'SHIFT_ADJUST').length;
   const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
   return [
     taskDigest || 'NONE',
     isAdmin ? `${pendingSwaps}-${pendingLeaves}` : uid,
-    (currentSwaps || []).filter(s => s.fromId === uid).map(s => `${s.id}:${s.status}`).join(','),
-    (currentLeaves || []).filter(l => l.memberId === uid).map(l => `${l.id}:${l.status}`).join(',')
+    (currentSwaps || []).filter(s => s.fromId === uid && s.taskId !== 'SHIFT_ADJUST' && s.status !== 'cancelled').map(s => `${s.id}:${s.status}`).join(','),
+    (currentLeaves || []).filter(l => l.memberId === uid && l.status !== 'cancelled').map(l => `${l.id}:${l.status}`).join(',')
   ].join('|');
 }
 
@@ -256,7 +261,7 @@ function renderNotificationsModalList() {
     });
   }
 
-  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending').length;
+  const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending' && s.taskId !== 'SHIFT_ADJUST').length;
   const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending').length;
 
   if (isAdmin && (pendingSwaps + pendingLeaves > 0)) {
@@ -274,8 +279,8 @@ function renderNotificationsModalList() {
       }
     });
   } else if (!isAdmin && uid) {
-    const mySwaps = (currentSwaps || []).filter(s => s.fromId === uid);
-    const myLeaves = (currentLeaves || []).filter(l => l.memberId === uid);
+    const mySwaps = (currentSwaps || []).filter(s => s.fromId === uid && s.taskId !== 'SHIFT_ADJUST' && s.status !== 'cancelled');
+    const myLeaves = (currentLeaves || []).filter(l => l.memberId === uid && l.status !== 'cancelled');
     const myTotal = mySwaps.length + myLeaves.length;
     if (myTotal > 0) {
       const latest = mySwaps[0] || myLeaves[0];
@@ -322,7 +327,7 @@ function renderNotificationsModalList() {
       el('div', { style: { flex: '1', minWidth: '0' } },
         el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
           el('span', { style: { fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' } }, it.title),
-          el('span', { className: 'font-mono', style: { fontSize: '10px', color: '#0369a1', fontWeight: '600', flexShrink: '0' } }, it.time)
+          el('span', { className: 'font-mono', style: { fontSize: '10px', color: 'var(--accent-text)', fontWeight: '600', flexShrink: '0' } }, it.time)
         ),
         el('p', { style: { margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.5' } }, it.desc)
       )
