@@ -5,3 +5,4 @@ temp_profile_*/
 archive_legacy/
 
 .gas-clasp/
+node_modules/

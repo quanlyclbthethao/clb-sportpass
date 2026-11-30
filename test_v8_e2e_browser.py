@@ -25,10 +25,22 @@ sys.path.insert(0, str(AUDITOR_DIR))
 from live_dom_auditor import DOM_PROBE_JS, VIEWPORTS  # noqa: E402
 
 
+DEFAULT_PASS_HASH = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
+
+
 class TestSportPassV88BrowserE2E(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        import subprocess
+        node_code = (
+            "const fs=require('fs'),vm=require('vm');"
+            "const code=fs.readFileSync(process.argv[1],'utf8');"
+            "const ctx={};vm.runInNewContext(code+'\\nthis.out=DEFAULT_MEMBERS_DIRECTORY;',ctx);"
+            "console.log(JSON.stringify(ctx.out));"
+        )
+        raw = subprocess.check_output(['node', '-e', node_code, str(BASE_DIR / 'src' / 'data' / 'members.js')], text=True, encoding='utf-8')
+        cls.base_members = json.loads(raw)
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch(headless=True, channel='chrome')
 
@@ -37,12 +49,66 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
 
+    def _norm_phone(self, raw):
+        digits = ''.join(ch for ch in str(raw or '') if ch.isdigit())
+        if digits.startswith('84') and len(digits) >= 11:
+            digits = '0' + digits[2:].lstrip('0')
+        elif not digits.startswith('0') and len(digits) == 9:
+            digits = '0' + digits
+        return digits
+
+    def _find_member_by_ident(self, ident, directory):
+        q = str(ident or '').strip().lower()
+        q_phone = self._norm_phone(ident)
+        for m in directory:
+            if not m:
+                continue
+            mid = str(m.get('id', '')).strip().lower()
+            scode = str(m.get('studentCode') or '').strip().lower()
+            phone = self._norm_phone(m.get('sdt') or '')
+            name = str(m.get('hoTen') or '').strip().lower()
+            if q and (q == mid or (scode and q == scode) or (len(q_phone) >= 9 and phone and q_phone == phone) or q == name):
+                return m
+        return None
+
     def _attach_gas_mock(self, ctx):
-        mock_gas = lambda route: route.fulfill(
-            status=200,
-            content_type='application/json',
-            body='{"success":false,"mocked":true}'
-        )
+        state_members = [dict(m) for m in self.base_members]
+        pass_hashes = {}
+
+        def mock_gas(route):
+            qs = parse_qs(urlparse(route.request.url).query)
+            act = qs.get('action', [''])[0]
+            if act == 'login':
+                ident = qs.get('identifier', [''])[0]
+                ph = qs.get('passwordHash', [''])[0].lower()
+                found = self._find_member_by_ident(ident, state_members)
+                if not found:
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': False, 'message': 'Not found'}))
+                    return
+                expected = pass_hashes.get(found['id'], DEFAULT_PASS_HASH)
+                if ph != expected:
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': False, 'code': 'WRONG_PASSWORD'}))
+                    return
+                route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': found, 'sessionToken': 'MOCK_TOKEN'}))
+                return
+            if act == 'updateProfile':
+                mid = qs.get('memberId', [''])[0]
+                sc = qs.get('studentCode', [''])[0]
+                for m in state_members:
+                    if m.get('id') == mid and sc:
+                        m['studentCode'] = sc
+                        m['mssv'] = sc
+                route.fulfill(status=200, content_type='application/json', body='{"success":true}')
+                return
+            if act == 'updatePassword':
+                mid = qs.get('memberId', [''])[0]
+                nh = qs.get('newPasswordHash', [''])[0].lower()
+                if mid and nh:
+                    pass_hashes[mid] = nh
+                route.fulfill(status=200, content_type='application/json', body='{"success":true}')
+                return
+            route.fulfill(status=200, content_type='application/json', body='{"success":false,"mocked":true}')
+
         ctx.route('**/*script.google.com/**', mock_gas)
         ctx.route('**/*script.googleusercontent.com/**', mock_gas)
 
@@ -98,11 +164,31 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
 
     def test_02_fast_login_phone_mssv_id_separation_and_profile_dropdowns(self):
         ctx = self.browser.new_context(viewport={'width': 375, 'height': 812})
+        state_members = [dict(m) for m in self.base_members]
 
         def delayed_gas_route(route):
-            if 'action=login' in route.request.url:
-                time.sleep(1.8)
-            route.fulfill(status=200, content_type='application/json', body='{"success":true}')
+            qs = parse_qs(urlparse(route.request.url).query)
+            act = qs.get('action', [''])[0]
+            if act == 'login':
+                time.sleep(0.4)
+                ident = qs.get('identifier', [''])[0]
+                ph = qs.get('passwordHash', [''])[0].lower()
+                found = self._find_member_by_ident(ident, state_members)
+                if found and ph == DEFAULT_PASS_HASH:
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': found, 'sessionToken': 'MOCK_TOKEN'}))
+                    return
+                route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': False, 'code': 'WRONG_PASSWORD'}))
+                return
+            if act == 'updateProfile':
+                mid = qs.get('memberId', [''])[0]
+                sc = qs.get('studentCode', [''])[0]
+                for m in state_members:
+                    if m.get('id') == mid and sc:
+                        m['studentCode'] = sc
+                        m['mssv'] = sc
+                route.fulfill(status=200, content_type='application/json', body='{"success":true}')
+                return
+            route.fulfill(status=200, content_type='application/json', body='{"success":false,"mocked":true}')
 
         ctx.route('**/*script.google.com/**', delayed_gas_route)
         ctx.route('**/*script.googleusercontent.com/**', delayed_gas_route)
@@ -113,15 +199,12 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
 
         page.goto(INDEX_URL, wait_until='domcontentloaded')
 
-        # 1. Verify Phone login works across +84 / 84 / spaces / missing leading zero formats and stays < 400ms despite slow GAS
+        # 1. Verify Phone login works across +84 / 84 / spaces / missing leading zero formats (online-first verified)
         for phone_ident in ('+84862020080', '84 862 020 080', '862020080', '0862020080'):
             page.fill('#iptUser', phone_ident)
             page.fill('#iptPass', '123456')
-            t0 = time.perf_counter()
             page.click('#btnLoginSubmit')
             page.wait_for_selector('#viewMainAppContainer:not(.hidden)')
-            elapsed = (time.perf_counter() - t0) * 1000
-            self.assertLess(elapsed, 450, f'Phone login ({phone_ident}) blocked UI: {elapsed:.1f}ms')
             self.assertEqual(page.text_content('#card-member-id').strip(), 'NDA0407')
             self.assertEqual(page.text_content('#card-mssv').strip(), 'Chưa cập nhật')
             self.assertEqual(page.text_content('#display-memberId').strip(), 'NDA0407')
@@ -192,6 +275,15 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         recorded_actions = []
         remote_deleted_ids = []
 
+        dynamic_members = [
+            {
+                'id': 'LDH0912', 'hoTen': 'Lương Đình Hiếu', 'lop': 'K13.GDTC', 'boMon': 'Ban Chủ Nhiệm',
+                'chucVu': 'Trưởng ban cầu lông', 'sdt': '0787246014', 'ice': '0787246014',
+                'soCa': 1, 'soCaHoanThanh': 1, 'soCaSinhHoat': 0, 'isAdmin': True, 'isShiftLeader': True, 'studentCode': ''
+            },
+            *[dict(m) for m in self.base_members]
+        ]
+
         def full_gas_route(route):
             req_url = route.request.url
             parsed = urlparse(req_url)
@@ -201,9 +293,11 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
 
             if act == 'registerMember':
                 mem = json.loads(qs['member'][0])
-                route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': mem}))
+                dynamic_members.insert(0, mem)
+                route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': mem, 'sessionToken': 'MOCK_TOKEN'}))
             elif act == 'addMember':
                 mem = json.loads(qs['member'][0])
+                dynamic_members.insert(0, mem)
                 route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': mem}))
             elif act == 'deleteMember':
                 mid = qs['memberId'][0]
@@ -211,10 +305,12 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
                     remote_deleted_ids.append(mid)
                 route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'memberId': mid}))
             elif act == 'login':
+                ident = qs.get('identifier', [''])[0]
+                found = self._find_member_by_ident(ident, dynamic_members) or dynamic_members[0]
                 route.fulfill(
                     status=200,
                     content_type='application/json',
-                    body='{"success":true,"member":{"id":"LDH0912","hoTen":"Lương Đình Hiếu","lop":"K13.GDTC","boMon":"Ban Chủ Nhiệm","chucVu":"Trưởng ban cầu lông","sdt":"0787246014","ice":"0787246014","soCa":1,"soCaHoanThanh":1,"soCaSinhHoat":0,"isAdmin":true,"isShiftLeader":true,"studentCode":""}}'
+                    body=json.dumps({'success': True, 'member': found, 'sessionToken': 'MOCK_TOKEN'})
                 )
             elif act == 'syncAll':
                 req_mid = qs.get('memberId', [''])[0]
@@ -317,7 +413,7 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
 
         # Expand Manage drawer on PMK1508 & delete
         page.fill('#iptSearchMembers', 'PMK1508')
-        page.wait_for_timeout(120)
+        page.wait_for_timeout(200)
         page.locator('#membersModalList button:has-text("Quản lý")').first.click()
         page.wait_for_timeout(120)
         page.screenshot(path=str(SHOTS_DIR / '16_admin_members_manage_drawer.png'))
@@ -332,7 +428,7 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         self.assertNotIn('PMK1508', page.text_content('#membersModalList'))
         # Self DMC0806 must NOT show delete button
         page.fill('#iptSearchMembers', 'DMC0806')
-        page.wait_for_timeout(120)
+        page.wait_for_timeout(200)
         page.locator('#membersModalList button:has-text("Quản lý")').first.click()
         page.wait_for_timeout(120)
         self.assertEqual(page.locator('#membersModalList button:has-text("Xóa thành viên")').count(), 0)
@@ -369,6 +465,18 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
             qs = parse_qs(urlparse(route.request.url).query)
             act = qs.get('action', [''])[0]
             recorded_actions.append(act)
+            if act == 'login':
+                ident = qs.get('identifier', [''])[0]
+                ph = qs.get('passwordHash', [''])[0].lower()
+                found = self._find_member_by_ident(ident, self.base_members)
+                if found and ph == DEFAULT_PASS_HASH:
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': found, 'sessionToken': 'MOCK_TOKEN'}))
+                    return
+                route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': False, 'code': 'WRONG_PASSWORD'}))
+                return
+            if act == 'syncAll':
+                route.fulfill(status=200, content_type='application/json', body='{"success":false,"mocked":true}')
+                return
             route.fulfill(status=200, content_type='application/json', body='{"success":true}')
 
         ctx.route('**/*script.google.com/**', sync_route)
@@ -459,6 +567,15 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
             qs = parse_qs(urlparse(url).query)
             action = (qs.get('action') or [''])[0]
             mid = (qs.get('memberId') or [''])[0]
+            if action == 'login':
+                ident = (qs.get('identifier') or [''])[0]
+                ph = (qs.get('passwordHash') or [''])[0].lower()
+                found = self._find_member_by_ident(ident, self.base_members)
+                if found and ph == DEFAULT_PASS_HASH:
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': True, 'member': found, 'sessionToken': 'MOCK_TOKEN'}))
+                    return
+                route.fulfill(status=200, content_type='application/json', body=json.dumps({'success': False, 'code': 'WRONG_PASSWORD'}))
+                return
             if action == 'syncAll' and mid == 'DMC0806':
                 deadline = time.time() + 1.5
                 while not release_dmc_sync['ready'] and time.time() < deadline:
@@ -503,6 +620,13 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         self.assertEqual(page.get_attribute('#iptPass', 'type'), 'text')
         page.click('#btnTogglePass')
         self.assertEqual(page.get_attribute('#iptPass', 'type'), 'password')
+
+        # 3b. INV-C13: Online DMC0806 wrong password must be rejected
+        page.fill('#iptUser', 'DMC0806')
+        page.fill('#iptPass', '999999')
+        page.click('#btnLoginSubmit')
+        page.wait_for_timeout(260)
+        self.assertTrue(page.is_visible('#viewLoginContainer'), 'Wrong online password was accepted!')
 
         # 5. Cross-account session-race regression: login DMC0806 (triggers in-flight syncAll), logout immediately, login NDA0407
         page.fill('#iptUser', 'DMC0806')
@@ -591,6 +715,28 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.wait_for_timeout(450)
         after_count = page.evaluate('currentTasks.length')
         self.assertEqual(after_count, before_count + 1, 'Double click created duplicate tasks!')
+        page.click('#celebration-confirm-btn')
+        page.wait_for_timeout(240)
+
+        # 8. INV-C3: Forged & expired QR rejected on camera path
+        checked_before = page.evaluate('(currentTasks[0]?.checkedInMembers || []).length')
+        page.evaluate("""() => {
+            handleCameraQrPayload(JSON.stringify({ memberId: 'DMC0806', taskId: currentTasks[0]?.id || 'TASK_01' }));
+            handleCameraQrPayload('SPORTPASS:CHECKIN:TASK_01:DMC0806:100');
+        }""")
+        page.wait_for_timeout(120)
+        checked_after = page.evaluate('(currentTasks[0]?.checkedInMembers || []).length')
+        self.assertEqual(checked_after, checked_before, 'Forged or expired QR bypassed camera guard!')
+
+        # 9. Debounced member directory search (#iptSearchMembers)
+        page.click('#members-trigger')
+        page.wait_for_timeout(200)
+        page.fill('#iptSearchMembers', 'DMC0806')
+        page.wait_for_timeout(220)
+        search_txt = page.text_content('#membersModalList')
+        self.assertIn('Đỗ Mạnh Cường', search_txt)
+        page.click('#members-modal-close-x')
+        page.wait_for_timeout(240)
 
         self.assertEqual(errors, [], f'Browser runtime errors: {errors}')
         ctx.close()

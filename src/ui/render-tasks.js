@@ -433,8 +433,8 @@ function renderDispatchHub() {
           )
         ),
         el('div', { className: 'dispatch-btn-pair' },
-          el('button', { type: 'button', className: 'btn-card-reject', onClick: (ev) => animateAndResolveSwap(ev, s.id, false) }, 'Từ chối'),
-          el('button', { type: 'button', className: 'btn-card-approve water-ripple-target', onClick: (ev) => animateAndResolveSwap(ev, s.id, true) }, '✓ Phê duyệt')
+          el('button', { type: 'button', className: 'btn-card-reject', onClick: (ev) => animateAndResolveRequest(ev, 'swap', s.id, false) }, 'Từ chối'),
+          el('button', { type: 'button', className: 'btn-card-approve water-ripple-target', onClick: (ev) => animateAndResolveRequest(ev, 'swap', s.id, true) }, '✓ Phê duyệt')
         )
       );
     });
@@ -464,8 +464,8 @@ function renderDispatchHub() {
           el('span', { style: { color: 'var(--text-primary)', lineHeight: '1.45' } }, l.reason)
         ),
         el('div', { className: 'dispatch-btn-pair' },
-          el('button', { type: 'button', className: 'btn-card-reject', onClick: (ev) => animateAndResolveLeave(ev, l.id, false) }, 'Từ chối'),
-          el('button', { type: 'button', className: 'btn-card-approve water-ripple-target', onClick: (ev) => animateAndResolveLeave(ev, l.id, true) }, '✓ Phê duyệt')
+          el('button', { type: 'button', className: 'btn-card-reject', onClick: (ev) => animateAndResolveRequest(ev, 'leave', l.id, false) }, 'Từ chối'),
+          el('button', { type: 'button', className: 'btn-card-approve water-ripple-target', onClick: (ev) => animateAndResolveRequest(ev, 'leave', l.id, true) }, '✓ Phê duyệt')
         )
       )
     );
@@ -569,7 +569,7 @@ function applyLeaveApproval(leave) {
   }
 }
 
-function animateAndResolveSwap(ev, swapId, isApproved) {
+function animateAndResolveRequest(ev, kind, reqId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
   const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
   if (card) {
@@ -578,29 +578,22 @@ function animateAndResolveSwap(ev, swapId, isApproved) {
     card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     card.classList.add('dismissing');
   }
-  setTimeout(() => resolveSwapAction(swapId, isApproved), card ? 200 : 0);
+  setTimeout(() => resolveRequestAction(kind, reqId, isApproved), card ? 200 : 0);
 }
 
-function animateAndResolveLeave(ev, leaveId, isApproved) {
+function resolveRequestAction(kind, reqId, isApproved) {
   if (!currentUser || !currentUser.isAdmin) return;
-  const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
-  if (card) {
-    if (card.dataset.resolving === '1') return;
-    card.dataset.resolving = '1';
-    card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-    card.classList.add('dismissing');
+  const isSwap = kind === 'swap';
+  const item = (isSwap ? currentSwaps : currentLeaves || []).find(x => x.id === reqId);
+  if (!item || item.status !== 'pending') return;
+  if (isApproved) {
+    if (isSwap) applySwapApproval(item);
+    else applyLeaveApproval(item);
+  } else {
+    item.status = 'rejected';
   }
-  setTimeout(() => resolveLeaveAction(leaveId, isApproved), card ? 200 : 0);
-}
-
-function resolveSwapAction(swapId, isApproved) {
-  if (!currentUser || !currentUser.isAdmin) return;
-  const swap = (currentSwaps || []).find(s => s.id === swapId);
-  if (!swap || swap.status !== 'pending') return;
-  if (isApproved) applySwapApproval(swap);
-  else swap.status = 'rejected';
-  dispatchBackendMutation('RESOLVE_SWAP', {
-    id: swap.id,
+  dispatchBackendMutation(isSwap ? 'RESOLVE_SWAP' : 'RESOLVE_LEAVE', {
+    id: item.id,
     status: isApproved ? 'approved' : 'rejected',
     resolvedBy: currentUser.id
   });
@@ -613,30 +606,8 @@ function resolveSwapAction(swapId, isApproved) {
     renderDispatchHub();
   }
   syncNotificationsUI();
-  showToast(isApproved ? `Đã phê duyệt đổi ca cho ${swap.fromName}.` : `Đã từ chối đơn của ${swap.fromName}.`);
-}
-
-function resolveLeaveAction(leaveId, isApproved) {
-  if (!currentUser || !currentUser.isAdmin) return;
-  const leave = (currentLeaves || []).find(l => l.id === leaveId);
-  if (!leave || leave.status !== 'pending') return;
-  if (isApproved) applyLeaveApproval(leave);
-  else leave.status = 'rejected';
-  dispatchBackendMutation('RESOLVE_LEAVE', {
-    id: leave.id,
-    status: isApproved ? 'approved' : 'rejected',
-    resolvedBy: currentUser.id
-  });
-  saveLocalState();
-  renderProfileData();
-  const cardsContainer = document.getElementById('approve-cards-container');
-  if (cardsContainer && typeof playFlipReflow === 'function') {
-    playFlipReflow(cardsContainer, () => renderDispatchHub());
-  } else {
-    renderDispatchHub();
-  }
-  syncNotificationsUI();
-  showToast(isApproved ? `Đã phê duyệt yêu cầu của ${leave.memberName}.` : 'Đã từ chối yêu cầu.');
+  const who = isSwap ? item.fromName : item.memberName;
+  showToast(isApproved ? `Đã phê duyệt yêu cầu của ${who}.` : `Đã từ chối đơn của ${who}.`);
 }
 
 async function approveAllPendingRequests() {
@@ -945,93 +916,59 @@ function renderMissionSheetPanels(preselectTaskId = null) {
 
 let isMemberReqSubmitting = false;
 
-async function submitMemberSwapRequest() {
+async function submitMemberRequest(kind) {
   if (!currentUser || isMemberReqSubmitting) return;
+  const isSwap = kind === 'swap';
   const taskId = document.getElementById('selMissionTaskId')?.value || '';
   if (!taskId) {
-    showToast('Vui lòng đăng ký nhận ca trước khi gửi đơn đổi ca.');
+    showToast(isSwap ? 'Vui lòng đăng ký nhận ca trước khi gửi đơn đổi ca.' : 'Vui lòng đăng ký nhận ca trước khi xin rút ca.');
     return;
   }
   isMemberReqSubmitting = true;
   try {
-    return await withSubmitLock('btnSubmitMemberSwap', async () => {
-      const toId = document.getElementById('selMissionTargetMember')?.value || '';
-      const target = toId ? (membersDirectory || []).find(m => m.id === toId) : null;
+    return await withSubmitLock(isSwap ? 'btnSubmitMemberSwap' : 'btnSubmitMemberLeave', async () => {
       const task = (currentTasks || []).find(t => t.id === taskId);
-      const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Đổi lịch cá nhân';
-
-      const swapObj = {
-        id: 'SWAP_' + Date.now(),
-        taskId,
-        taskTitle: task ? task.title : taskId,
-        fromId: currentUser.id,
-        fromName: currentUser.hoTen,
-        fromClass: currentUser.lop,
-        toId: toId || 'CA_DIEU_PHOI',
-        toName: target ? target.hoTen : 'Ban Điều Phối sắp xếp',
-        currentShift: task ? `${task.location} (${task.time})` : taskId,
-        reason,
-        type: target ? 'swap' : 'transfer',
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-        localCreatedAt: Date.now()
-      };
-      currentSwaps.unshift(swapObj);
-
+      const rawReason = (document.getElementById('iptMissionReason')?.value || '').trim();
+      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      if (isSwap) {
+        const toId = document.getElementById('selMissionTargetMember')?.value || '';
+        const target = toId ? getMemberById(toId) : null;
+        const swapObj = {
+          id: 'SWAP_' + nowMs, taskId, taskTitle: task ? task.title : taskId,
+          fromId: currentUser.id, fromName: currentUser.hoTen, fromClass: currentUser.lop,
+          toId: toId || 'CA_DIEU_PHOI', toName: target ? target.hoTen : 'Ban Điều Phối sắp xếp',
+          currentShift: task ? `${task.location} (${task.time})` : taskId,
+          reason: rawReason || 'Đổi lịch cá nhân', type: target ? 'swap' : 'transfer',
+          status: 'pending', createdAt: nowIso, localCreatedAt: nowMs
+        };
+        currentSwaps.unshift(swapObj);
+        dispatchBackendMutation('CREATE_SWAP', swapObj);
+      } else {
+        const leaveObj = {
+          id: 'LEAVE_' + nowMs, taskId, taskTitle: task ? task.title : taskId,
+          memberId: currentUser.id, memberName: currentUser.hoTen, dept: currentUser.boMon || '',
+          timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
+          reason: rawReason || 'Xin vắng có lý do', urgent: false,
+          status: 'pending', createdAt: nowIso, localCreatedAt: nowMs
+        };
+        currentLeaves.unshift(leaveObj);
+        dispatchBackendMutation('CREATE_LEAVE', leaveObj);
+      }
       safeSetValue('iptMissionReason', '');
-      dispatchBackendMutation('CREATE_SWAP', swapObj);
       saveLocalState();
       renderDispatchHub();
       syncNotificationsUI();
       await closeTaskMissionModal();
-      showToast('Đã gửi yêu cầu đổi ca tới Ban Điều Phối!');
+      showToast(isSwap ? 'Đã gửi yêu cầu đổi ca tới Ban Điều Phối!' : 'Đã gửi đơn xin rút ca chờ duyệt!');
     });
   } finally {
     isMemberReqSubmitting = false;
   }
 }
 
-async function submitMemberLeaveRequest() {
-  if (!currentUser || isMemberReqSubmitting) return;
-  const taskId = document.getElementById('selMissionTaskId')?.value || '';
-  if (!taskId) {
-    showToast('Vui lòng đăng ký nhận ca trước khi xin rút ca.');
-    return;
-  }
-  isMemberReqSubmitting = true;
-  try {
-    return await withSubmitLock('btnSubmitMemberLeave', async () => {
-      const task = (currentTasks || []).find(t => t.id === taskId);
-      const reason = (document.getElementById('iptMissionReason')?.value || '').trim() || 'Xin vắng có lý do';
-
-      const leaveObj = {
-        id: 'LEAVE_' + Date.now(),
-        taskId,
-        taskTitle: task ? task.title : taskId,
-        memberId: currentUser.id,
-        memberName: currentUser.hoTen,
-        dept: currentUser.boMon || '',
-        timeLabel: task ? `${task.location} · ${task.time}` : `Ca ${taskId}`,
-        reason,
-        urgent: false,
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-        localCreatedAt: Date.now()
-      };
-      currentLeaves.unshift(leaveObj);
-
-      safeSetValue('iptMissionReason', '');
-      dispatchBackendMutation('CREATE_LEAVE', leaveObj);
-      saveLocalState();
-      renderDispatchHub();
-      syncNotificationsUI();
-      await closeTaskMissionModal();
-      showToast('Đã gửi đơn xin rút ca chờ duyệt!');
-    });
-  } finally {
-    isMemberReqSubmitting = false;
-  }
-}
+function submitMemberSwapRequest() { return submitMemberRequest('swap'); }
+function submitMemberLeaveRequest() { return submitMemberRequest('leave'); }
 
 function toggleMemberRole(memberId, roleType) {
   if (!currentUser || !currentUser.isAdmin) {

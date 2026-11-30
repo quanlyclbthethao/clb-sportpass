@@ -56,6 +56,111 @@ function sha256HexServer(str) {
   return out;
 }
 
+function bytesToHex_(bytes) {
+  var out = '';
+  for (var i = 0; i < bytes.length; i++) {
+    out += ('0' + ((bytes[i] & 0xff).toString(16))).slice(-2);
+  }
+  return out;
+}
+
+function getOrInitHmacSecret_() {
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('SP_HMAC_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + ':' + sha256HexServer(String(Date.now()) + Math.random());
+    props.setProperty('SP_HMAC_SECRET', secret);
+  }
+  return secret;
+}
+
+function b64UrlEncode_(str) {
+  return Utilities.base64EncodeWebSafe(Utilities.newBlob(String(str || ''), 'text/plain', 'UTF-8').getBytes()).replace(/=+$/, '');
+}
+
+function b64UrlDecode_(b64) {
+  var clean = String(b64 || '').replace(/=+$/, '');
+  var bytes = Utilities.base64DecodeWebSafe(clean);
+  return Utilities.newBlob(bytes).getDataAsString('UTF-8');
+}
+
+function issueSessionToken_(memberId, isAdmin) {
+  var nowSec = Math.floor(Date.now() / 1000);
+  var expSec = nowSec + (7 * 86400);
+  var payload = {
+    mid: String(memberId || '').trim(),
+    adm: Boolean(isAdmin),
+    iat: nowSec,
+    exp: expSec
+  };
+  var enc = b64UrlEncode_(JSON.stringify(payload));
+  var sig = bytesToHex_(Utilities.computeHmacSha256Signature(enc, getOrInitHmacSecret_()));
+  return { token: enc + '.' + sig, exp: expSec * 1000 };
+}
+
+function verifySessionToken_(ss, token) {
+  var raw = String(token || '').trim();
+  if (!raw || raw.indexOf('.') === -1) return { valid: false, reason: 'MISSING_TOKEN' };
+  var parts = raw.split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return { valid: false, reason: 'BAD_TOKEN' };
+  var expectedSig = bytesToHex_(Utilities.computeHmacSha256Signature(parts[0], getOrInitHmacSecret_()));
+  if (parts[1] !== expectedSig) return { valid: false, reason: 'BAD_SIGNATURE' };
+  var payload = parseJsonSafe(b64UrlDecode_(parts[0]), null);
+  if (!payload || !payload.mid || !payload.exp) return { valid: false, reason: 'BAD_PAYLOAD' };
+  if (Math.floor(Date.now() / 1000) > Number(payload.exp)) return { valid: false, reason: 'EXPIRED_TOKEN' };
+  var mid = String(payload.mid).trim();
+  return {
+    valid: true,
+    memberId: mid,
+    isAdmin: isActorAdminServer(ss, mid)
+  };
+}
+
+function getSyncCacheKey_() {
+  var cache = CacheService.getScriptCache();
+  var ver = cache.get('SP_SYNC_VER');
+  if (!ver) {
+    ver = String(Date.now());
+    try { cache.put('SP_SYNC_VER', ver, 21600); } catch (e) {}
+  }
+  return 'SP_SYNC_SNAP_V2_' + ver;
+}
+
+function invalidateSyncCache_() {
+  try {
+    CacheService.getScriptCache().put('SP_SYNC_VER', String(Date.now()) + '_' + Math.floor(Math.random() * 10000), 21600);
+  } catch (e) {}
+}
+
+function isActorAuthorizedScanner_(ss, actorId) {
+  if (isActorAdminServer(ss, actorId)) return true;
+  var clean = String(actorId || '').trim().toUpperCase();
+  if (!clean) return false;
+  var rolesSheet = ss.getSheetByName('AdminRoles');
+  if (rolesSheet) {
+    var rRows = rolesSheet.getDataRange().getValues();
+    for (var ri = 1; ri < rRows.length; ri++) {
+      if (String(rRows[ri][0] || '').trim().toUpperCase() === clean) {
+        var rAdmin = (rRows[ri][1] === true || String(rRows[ri][1]).toLowerCase() === 'true');
+        var rLeader = (rRows[ri][2] === true || String(rRows[ri][2]).toLowerCase() === 'true');
+        return rAdmin || rLeader;
+      }
+    }
+  }
+  for (var d = 0; d < DEPARTMENT_SHEETS.length; d++) {
+    var sh = ss.getSheetByName(DEPARTMENT_SHEETS[d]);
+    if (!sh) continue;
+    var rows = sh.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim().toUpperCase() === clean) {
+        var cv = String(rows[i][4] || '').toLowerCase();
+        if (cv.indexOf('trưởng ban') !== -1 || cv.indexOf('phó ban') !== -1) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function getAuthCredentialsMap(ss) {
   var map = {};
   try {
@@ -123,1272 +228,7 @@ function isActorAdminServer(ss, actorId) {
   return false;
 }
 
-var SEED_DATA = {
-  "Ban Chủ Nhiệm": [
-    {
-      "id": "NTD2108",
-      "hoTen": "Nguyễn Tiến Duy",
-      "lop": "K13A.SPTOAN",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Phó chủ nhiệm",
-      "yTe": "Bình thường",
-      "sdt": "0399757027",
-      "ice": "0399757027"
-    },
-    {
-      "id": "LDH0912",
-      "hoTen": "Lương Đình Hiếu",
-      "lop": "K13.GDTC",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Trưởng ban cầu lông",
-      "yTe": "Bình thường",
-      "sdt": "0787246014",
-      "ice": "0787246014"
-    },
-    {
-      "id": "NLH1312",
-      "hoTen": "Nguyễn Lê Hoàng",
-      "lop": "K13-GDTC",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Phó chủ nhiệm",
-      "yTe": "Bình thường",
-      "sdt": "0827055999",
-      "ice": "0827055999"
-    },
-    {
-      "id": "TTTL1805",
-      "hoTen": "Tào Thị Tuyết Linh",
-      "lop": "K15D.GDTH",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Trưởng ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0394828197",
-      "ice": "0394828197"
-    },
-    {
-      "id": "HDP2106",
-      "hoTen": "Hoàng Duy Phong",
-      "lop": "K13B.SPTOAN",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Tổng thư ký",
-      "yTe": "Bình thường",
-      "sdt": "0971466280",
-      "ice": "0971466280"
-    },
-    {
-      "id": "TCT0803",
-      "hoTen": "Triệu Chiến Thái",
-      "lop": "K13.SPLS",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Trưởng ban Bóng Chuyền",
-      "yTe": "Bình thường",
-      "sdt": "0354269904",
-      "ice": "0354269904"
-    },
-    {
-      "id": "TVT3006",
-      "hoTen": "Trần Văn Tiệp",
-      "lop": "K13-GDTC",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Chủ nhiệm clb",
-      "yTe": "Bình thường",
-      "sdt": "082214976",
-      "ice": "082214976"
-    },
-    {
-      "id": "LNT1805",
-      "hoTen": "Lương Nhật Tân",
-      "lop": "K13-GDTC",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Thủ quỹ",
-      "yTe": "Bình thường",
-      "sdt": "0822131805",
-      "ice": "0822131805"
-    },
-    {
-      "id": "NQD1509",
-      "hoTen": "Ngô Quang Đoàn",
-      "lop": "K15C.GDTC",
-      "boMon": "Ban Chủ Nhiệm",
-      "chucVu": "Trưởng ban bóng đá nam",
-      "yTe": "Bình thường",
-      "sdt": "0867322795",
-      "ice": "0867322795"
-    }
-  ],
-  "Ban Nhân Sự": [
-    {
-      "id": "DMC0806",
-      "hoTen": "Đỗ Mạnh Cường",
-      "lop": "K13.GDTC",
-      "boMon": "Ban Nhân Sự",
-      "chucVu": "Trưởng ban nhân sự",
-      "yTe": "Bình thường",
-      "sdt": "",
-      "ice": ""
-    },
-    {
-      "id": "NHN1502",
-      "hoTen": "Nguyễn Hoài Nam",
-      "lop": "K13B.SPToan",
-      "boMon": "Ban Nhân Sự",
-      "chucVu": "Phó ban nhân sự",
-      "yTe": "Bình thường",
-      "sdt": "",
-      "ice": ""
-    },
-    {
-      "id": "NTDL0303",
-      "hoTen": "Nguyễn Thị Diệu Linh",
-      "lop": "K15A.GDTH",
-      "boMon": "Ban Nhân Sự",
-      "chucVu": "Phó ban nhân sự",
-      "yTe": "Bình thường",
-      "sdt": "0967182101",
-      "ice": "0967182101"
-    }
-  ],
-  "Ban Bóng Chuyền": [
-    {
-      "id": "NLA0611",
-      "hoTen": "Nguyễn Long An",
-      "lop": "K12NNA",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "",
-      "ice": ""
-    },
-    {
-      "id": "NDA0407",
-      "hoTen": "Nguyễn Đức Anh",
-      "lop": "K16-KHTN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0862020080",
-      "ice": "0862020080"
-    },
-    {
-      "id": "TMA1812",
-      "hoTen": "Trần Minh Anh",
-      "lop": "K15B.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0862231812",
-      "ice": "0862231812"
-    },
-    {
-      "id": "LTTB2810",
-      "hoTen": "Lò Thị Thảo Biên",
-      "lop": "K15C.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0333014010",
-      "ice": "0333014010"
-    },
-    {
-      "id": "VHB0201",
-      "hoTen": "Vương Hoàng Bắc",
-      "lop": "K16B.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành Viên",
-      "yTe": "Bình thường",
-      "sdt": "0356749335",
-      "ice": "0356749335"
-    },
-    {
-      "id": "BTC2907",
-      "hoTen": "Bùi Thu Cúc",
-      "lop": "K16A.SPDIA",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0362105729",
-      "ice": "0362105729"
-    },
-    {
-      "id": "TPD2809",
-      "hoTen": "Tòng Phương Duy",
-      "lop": "K15C-GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Phó ban chuyên môn",
-      "yTe": "Bình thường",
-      "sdt": "0829782899",
-      "ice": "0829782899"
-    },
-    {
-      "id": "HDD2302",
-      "hoTen": "Hà Đức Dũng",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0338578667",
-      "ice": "0338578667"
-    },
-    {
-      "id": "TTD0302",
-      "hoTen": "Trần Tiến Dũng",
-      "lop": "K16.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0342344521",
-      "ice": "0342344521"
-    },
-    {
-      "id": "BTD2411",
-      "hoTen": "Bùi Trịnh Dương",
-      "lop": "K16. QTDVDL",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0374136827",
-      "ice": "0374136827"
-    },
-    {
-      "id": "HCTD1207",
-      "hoTen": "Hoàng Châu Thái Dương",
-      "lop": "K15C.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0366289127",
-      "ice": "0366289127"
-    },
-    {
-      "id": "DTBD3008",
-      "hoTen": "Đinh Thị Bình Dương",
-      "lop": "K48C-GDMN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0382247405",
-      "ice": "0382247405"
-    },
-    {
-      "id": "TTHG1803",
-      "hoTen": "Trương Thị Hà Giang",
-      "lop": "K16.Sp Toán",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0862394839",
-      "ice": "0862394839"
-    },
-    {
-      "id": "PMH2211",
-      "hoTen": "Phạm Minh Hiếu",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0865789135",
-      "ice": "0865789135"
-    },
-    {
-      "id": "NTTH0403",
-      "hoTen": "Nguyễn Thị Thanh Hoa",
-      "lop": "K15B.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0353992007",
-      "ice": "0353992007"
-    },
-    {
-      "id": "MCH0312",
-      "hoTen": "Ma Công Hoàng",
-      "lop": "K14.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0325481411",
-      "ice": "0325481411"
-    },
-    {
-      "id": "LMH0208",
-      "hoTen": "Lê Minh Hùng",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0837430777",
-      "ice": "0837430777"
-    },
-    {
-      "id": "PTH2409",
-      "hoTen": "Phạm Thị Hạnh",
-      "lop": "K16.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0392736086",
-      "ice": "0392736086"
-    },
-    {
-      "id": "DMH2510",
-      "hoTen": "Đinh Minh Hằng",
-      "lop": "K16B.VAN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0985983840",
-      "ice": "0985983840"
-    },
-    {
-      "id": "TCK0603",
-      "hoTen": "Trần Công Kiên",
-      "lop": "K14- GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0357397824",
-      "ice": "0357397824"
-    },
-    {
-      "id": "TTL3108",
-      "hoTen": "Trịnh Thị Lan",
-      "lop": "K16A.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0369375145",
-      "ice": "0369375145"
-    },
-    {
-      "id": "HKL2104",
-      "hoTen": "Hà Khánh Linh",
-      "lop": "K16D.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0982471505",
-      "ice": "0982471505"
-    },
-    {
-      "id": "VTTL1012",
-      "hoTen": "Vũ Thị Thuỳ Linh",
-      "lop": "K49.GDMN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0347515236",
-      "ice": "0347515236"
-    },
-    {
-      "id": "DHL3005",
-      "hoTen": "Đỗ Hiền Linh",
-      "lop": "K13A-SPAnh",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0386159238",
-      "ice": "0386159238"
-    },
-    {
-      "id": "GVL1911",
-      "hoTen": "Giàng Văn Long",
-      "lop": "K16.SP Địa",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0372084594",
-      "ice": "0372084594"
-    },
-    {
-      "id": "LTHM0803",
-      "hoTen": "Lê Thị Hồng Minh",
-      "lop": "K13E.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Phó ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0829488725",
-      "ice": "0829488725"
-    },
-    {
-      "id": "LTN1207",
-      "hoTen": "Lê Thảo Nhi",
-      "lop": "K16.SP Hoá",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0917775464",
-      "ice": "0917775464"
-    },
-    {
-      "id": "TTYN2111",
-      "hoTen": "Trần Thị Yến Nhi",
-      "lop": "K15A. SP Toán",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0988473222",
-      "ice": "0988473222"
-    },
-    {
-      "id": "NPN2309",
-      "hoTen": "Nguyễn Phương Như",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0936536859",
-      "ice": "0936536859"
-    },
-    {
-      "id": "NTKO1901",
-      "hoTen": "Nguyễn Thị Kim Oanh",
-      "lop": "k16B. spvăn",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0334337410",
-      "ice": "0334337410"
-    },
-    {
-      "id": "HDP2106",
-      "hoTen": "Hoàng Duy Phong",
-      "lop": "K13B.SPTOAN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0971466280",
-      "ice": "0971466280"
-    },
-    {
-      "id": "LMP0308",
-      "hoTen": "Lê Minh Phong",
-      "lop": "k15A-SPVL",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0971154906",
-      "ice": "0971154906"
-    },
-    {
-      "id": "DTP2203",
-      "hoTen": "Đặng Thanh Phong",
-      "lop": "K15A.CNTT",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0564067036",
-      "ice": "0564067036"
-    },
-    {
-      "id": "DHQP2004",
-      "hoTen": "Đặng Hữu Quốc Pháp",
-      "lop": "K16A.SPDIA",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0356869620",
-      "ice": "0356869620"
-    },
-    {
-      "id": "HTP1608",
-      "hoTen": "Hồ Tấn Phát",
-      "lop": "K15.SPKHTN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0369724633",
-      "ice": "0369724633"
-    },
-    {
-      "id": "DHP2510",
-      "hoTen": "Đinh Hồng Phú",
-      "lop": "K16.SP Tin",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0962107151",
-      "ice": "0962107151"
-    },
-    {
-      "id": "TCS1206",
-      "hoTen": "Trần Cao Sơn",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0862384582",
-      "ice": "0862384582"
-    },
-    {
-      "id": "LTTT0210",
-      "hoTen": "Lê Thị Tâm Thanh",
-      "lop": "K16A.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0334741502",
-      "ice": "0334741502"
-    },
-    {
-      "id": "MTT2508",
-      "hoTen": "Ma Thị Thuyết",
-      "lop": "K15A.GDMN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0833226289",
-      "ice": "0833226289"
-    },
-    {
-      "id": "TCT0308",
-      "hoTen": "Triệu Chiến Thái",
-      "lop": "K13.SPLSU",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Trưởng ban Bóng chuyền",
-      "yTe": "Bình thường",
-      "sdt": "0354269904",
-      "ice": "0354269904"
-    },
-    {
-      "id": "BAT1003",
-      "hoTen": "Bùi Anh Thương",
-      "lop": "K15C.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0349403164",
-      "ice": "0349403164"
-    },
-    {
-      "id": "HTPT1709",
-      "hoTen": "Hà Thị Phương Thảo",
-      "lop": "K15C.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0988852507",
-      "ice": "0988852507"
-    },
-    {
-      "id": "KVHT2207",
-      "hoTen": "Kiều Vũ Hồng Thảo",
-      "lop": "K15A.SP Toán",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0867733592",
-      "ice": "0867733592"
-    },
-    {
-      "id": "PMT1908",
-      "hoTen": "Phùng Minh Thảo",
-      "lop": "K15C.SPVAN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0386616269",
-      "ice": "0386616269"
-    },
-    {
-      "id": "LNT2108",
-      "hoTen": "Lò Ngọc Thế",
-      "lop": "K15A.KTD",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0914270871",
-      "ice": "0914270871"
-    },
-    {
-      "id": "MTT1209",
-      "hoTen": "Mai Thị Trang",
-      "lop": "K15B.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0397056215",
-      "ice": "0397056215"
-    },
-    {
-      "id": "STQT2011",
-      "hoTen": "Sầm Thị Quỳnh Trang",
-      "lop": "K15A. SP DIA LI",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0795110756",
-      "ice": "0795110756"
-    },
-    {
-      "id": "HNT1706",
-      "hoTen": "Hoàng Ngọc Trâm",
-      "lop": "K16A.SPANH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0962425044",
-      "ice": "0962425044"
-    },
-    {
-      "id": "HBT2510",
-      "hoTen": "Hờ Bá Trưởng",
-      "lop": "K15B-SPTOAN",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0347598476",
-      "ice": "0347598476"
-    },
-    {
-      "id": "TMT1404",
-      "hoTen": "Trần Mạnh Tuấn",
-      "lop": "K15B-GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0877661191",
-      "ice": "0877661191"
-    },
-    {
-      "id": "NNT3009",
-      "hoTen": "Nguyễn Như Tài",
-      "lop": "K16.GDTC",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0968580853",
-      "ice": "0968580853"
-    },
-    {
-      "id": "TVT0912",
-      "hoTen": "Trần Văn Tài",
-      "lop": "K15D.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0965554923",
-      "ice": "0965554923"
-    },
-    {
-      "id": "VQT1204",
-      "hoTen": "Vì Quang Tạo",
-      "lop": "K14 CNTT",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành Viên",
-      "yTe": "Bình thường",
-      "sdt": "0393224983",
-      "ice": "0393224983"
-    },
-    {
-      "id": "NTTV2308",
-      "hoTen": "Nguyễn Thị Thảo Vân",
-      "lop": "K15B.GDTH",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0856076668",
-      "ice": "0856076668"
-    },
-    {
-      "id": "MTD0212",
-      "hoTen": "Mai Thế Đăng",
-      "lop": "K15A-SPVL",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0399732007",
-      "ice": "0399732007"
-    },
-    {
-      "id": "LTD1409",
-      "hoTen": "Lường Thành Đạt",
-      "lop": "K14.GDMN.VHVL",
-      "boMon": "Ban Bóng Chuyền",
-      "chucVu": "Thành viên",
-      "yTe": "Bình thường",
-      "sdt": "0339416044",
-      "ice": "0339416044"
-    }
-  ],
-  "Ban Bóng Đá Nam": [
-    {
-      "id": "NQA1302",
-      "hoTen": "Ngô Quốc An",
-      "lop": "k15A-GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0789377952",
-      "ice": "0789377952"
-    },
-    {
-      "id": "PTA0808",
-      "hoTen": "Phạm Tuấn Anh",
-      "lop": "K15A GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0385202407",
-      "ice": "0385202407"
-    },
-    {
-      "id": "DPA1711",
-      "hoTen": "Đoàn Phan Anh",
-      "lop": "K16A.CĐT",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0835122299",
-      "ice": "0835122299"
-    },
-    {
-      "id": "LMC0801",
-      "hoTen": "Lê Minh Chiến",
-      "lop": "K15A.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0963230064",
-      "ice": "0963230064"
-    },
-    {
-      "id": "DDC3007",
-      "hoTen": "Đặng Duy Cương",
-      "lop": "K16A QTKD",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0931762637",
-      "ice": "0931762637"
-    },
-    {
-      "id": "TMH0103",
-      "hoTen": "Trần Mạnh Hà",
-      "lop": "K15A.Kinh tế",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0912491307",
-      "ice": "0912491307"
-    },
-    {
-      "id": "DVH1303",
-      "hoTen": "Đặng Văn Hùng",
-      "lop": "K16B-GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0364917959",
-      "ice": "0364917959"
-    },
-    {
-      "id": "NGH0108",
-      "hoTen": "Nguyễn Gia Hưng",
-      "lop": "K16A-CDT",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0972789358",
-      "ice": "0972789358"
-    },
-    {
-      "id": "LVH1810",
-      "hoTen": "Lê Văn Hướng",
-      "lop": "K16B-CDT",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0912296068",
-      "ice": "0912296068"
-    },
-    {
-      "id": "CSH1102",
-      "hoTen": "Cao Sơn Hải",
-      "lop": "K15C.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0981482364",
-      "ice": "0981482364"
-    },
-    {
-      "id": "VNH0902",
-      "hoTen": "Vũ Ngọc Hải",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0982091671",
-      "ice": "0982091671"
-    },
-    {
-      "id": "TVL1408",
-      "hoTen": "Trần Văn Long",
-      "lop": "K15A-GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0936864936",
-      "ice": "0936864936"
-    },
-    {
-      "id": "LHTN2902",
-      "hoTen": "Lưu Hữu Thiện Nhân",
-      "lop": "k16A.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0916173056",
-      "ice": "0916173056"
-    },
-    {
-      "id": "VKP0310",
-      "hoTen": "Vũ Kim Phúc",
-      "lop": "K15A-KTĐ",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0977323116",
-      "ice": "0977323116"
-    },
-    {
-      "id": "BVQ3009",
-      "hoTen": "Bùi Việt Quang",
-      "lop": "K16B-GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0364036198",
-      "ice": "0364036198"
-    },
-    {
-      "id": "VVMQ1809",
-      "hoTen": "Vũ Văn Minh Quân",
-      "lop": "K15A.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0393902677",
-      "ice": "0393902677"
-    },
-    {
-      "id": "NQT1112",
-      "hoTen": "Nguyễn Quang Thắng",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0395662248",
-      "ice": "0395662248"
-    },
-    {
-      "id": "NAT0408",
-      "hoTen": "Nguyễn Anh Tuấn",
-      "lop": "K16A.SPDIA",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0329055362",
-      "ice": "0329055362"
-    },
-    {
-      "id": "TMT1404",
-      "hoTen": "Trần Mạnh Tuấn",
-      "lop": "K15B.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Phó Ban",
-      "yTe": "Bình thường",
-      "sdt": "0877661191",
-      "ice": "0877661191"
-    },
-    {
-      "id": "NQD1509",
-      "hoTen": "Ngô Quang Đoàn",
-      "lop": "K15C.GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "Trưởng ban bóng đá nam",
-      "yTe": "Bình thường",
-      "sdt": "0867322795",
-      "ice": "0867322795"
-    },
-    {
-      "id": "CMD0402",
-      "hoTen": "Chu Minh Đức",
-      "lop": "k15A-GDTC",
-      "boMon": "Ban Bóng Đá Nam",
-      "chucVu": "thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0394594078",
-      "ice": "0394594078"
-    }
-  ],
-  "Ban Bóng Đá Nữ": [
-    {
-      "id": "TPC1107",
-      "hoTen": "Trần Phương Cúc",
-      "lop": "K15ASPSU",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0868208922",
-      "ice": "0868208922"
-    },
-    {
-      "id": "DTH0111",
-      "hoTen": "Đồng Thanh Hiền",
-      "lop": "K15C SPTOAN",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0398509120",
-      "ice": "0398509120"
-    },
-    {
-      "id": "NTNH1912",
-      "hoTen": "Nguyễn Thị Ngọc Huyền",
-      "lop": "K14B.NNA",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0982636974",
-      "ice": "0982636974"
-    },
-    {
-      "id": "NTHH1401",
-      "hoTen": "Nguyễn Trần Huyền Hạnh",
-      "lop": "K14C.GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên bóng đá nữ",
-      "yTe": "Bình thường",
-      "sdt": "0915748614",
-      "ice": "0915748614"
-    },
-    {
-      "id": "PTH2409",
-      "hoTen": "Phạm Thị Hạnh",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0392736086",
-      "ice": "0392736086"
-    },
-    {
-      "id": "NTLH1203",
-      "hoTen": "Nguyễn Thị Lâm Hằng",
-      "lop": "K15B.KT",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0373256635",
-      "ice": "0373256635"
-    },
-    {
-      "id": "LTKK2504",
-      "hoTen": "Lê Thị Kim Khánh",
-      "lop": "K16B-GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0348135923",
-      "ice": "0348135923"
-    },
-    {
-      "id": "LTL0902",
-      "hoTen": "Lương Thanh Lam",
-      "lop": "k16. SP Hoá",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0829262712",
-      "ice": "0829262712"
-    },
-    {
-      "id": "NTL0912",
-      "hoTen": "Nguyễn Thị Linh",
-      "lop": "K16B-NNA",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0335402186",
-      "ice": "0335402186"
-    },
-    {
-      "id": "TTTL1805",
-      "hoTen": "Tào Thị Tuyết Linh",
-      "lop": "K15D.GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0394828197",
-      "ice": "0394828197"
-    },
-    {
-      "id": "NTKL1305",
-      "hoTen": "Nguyễn Thị Khánh Ly",
-      "lop": "K15G.GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0336821586",
-      "ice": "0336821586"
-    },
-    {
-      "id": "VQM1712",
-      "hoTen": "Vũ Quỳnh Mai",
-      "lop": "K15A-GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0865563238",
-      "ice": "0865563238"
-    },
-    {
-      "id": "TTTN1610",
-      "hoTen": "Trần Thị Tuyết Nhung",
-      "lop": "K16D.GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0962118003",
-      "ice": "0962118003"
-    },
-    {
-      "id": "MTMT1305",
-      "hoTen": "Ma Thị Mai Thoa",
-      "lop": "K16A.SPTOAN",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0962729061",
-      "ice": "0962729061"
-    },
-    {
-      "id": "LTT1001",
-      "hoTen": "La Thị Thuý",
-      "lop": "K15A.SP SU",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0347685459",
-      "ice": "0347685459"
-    },
-    {
-      "id": "NTT2407",
-      "hoTen": "Nguyễn Thị Thuận",
-      "lop": "K14G-GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0967683506",
-      "ice": "0967683506"
-    },
-    {
-      "id": "PAT2011",
-      "hoTen": "Phạm Anh Thư",
-      "lop": "K16A.GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0344821428",
-      "ice": "0344821428"
-    },
-    {
-      "id": "HTTT2211",
-      "hoTen": "Hoàng Thị Thanh Thảo",
-      "lop": "K14G-GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0354100952",
-      "ice": "0354100952"
-    },
-    {
-      "id": "NTPT2604",
-      "hoTen": "Nguyễn Thị Phương Thảo",
-      "lop": "K16A- GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0385256670",
-      "ice": "0385256670"
-    },
-    {
-      "id": "NBT0605",
-      "hoTen": "Nguyễn Bảo Trâm",
-      "lop": "K16B-GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0962857725",
-      "ice": "0962857725"
-    },
-    {
-      "id": "LTNT2912",
-      "hoTen": "Lường Thị Ngọc Tuyến",
-      "lop": "K14-GDCT",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0343797536",
-      "ice": "0343797536"
-    },
-    {
-      "id": "HHTV0511",
-      "hoTen": "Hoàng Hà Thanh Vân",
-      "lop": "K15B.GDTC",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0868057090",
-      "ice": "0868057090"
-    },
-    {
-      "id": "TTHY0308",
-      "hoTen": "Trần Thị Hoa Yên",
-      "lop": "K15D.GDTH",
-      "boMon": "Ban Bóng Đá Nữ",
-      "chucVu": "Thành viên ban bóng đá",
-      "yTe": "Bình thường",
-      "sdt": "0345826551",
-      "ice": "0345826551"
-    }
-  ],
-  "Ban Cầu Lông": [
-    {
-      "id": "LDH0912",
-      "hoTen": "Lương Đình Hiếu",
-      "lop": "K13.GDTC",
-      "boMon": "Ban Cầu Lông",
-      "chucVu": "Trưởng ban cầu lông",
-      "yTe": "Bình thường",
-      "sdt": "0787246014",
-      "ice": "0787246014"
-    },
-    {
-      "id": "DDH1011",
-      "hoTen": "Đinh Đức Huy",
-      "lop": "K15A.GDTC",
-      "boMon": "Ban Cầu Lông",
-      "chucVu": "Phó ban cầu lông",
-      "yTe": "Bình thường",
-      "sdt": "0362936958",
-      "ice": "0362936958"
-    }
-  ],
-  "Ban Truyền Thông": [
-    {
-      "id": "TTNA0809",
-      "hoTen": "Trương Thị Ngọc Anh",
-      "lop": "K15.SP Vật lí",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0944212679",
-      "ice": "0944212679"
-    },
-    {
-      "id": "PTND2909",
-      "hoTen": "Phạm Thị Ngọc Duyên",
-      "lop": "K15E.GDTH",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0379230662",
-      "ice": "0379230662"
-    },
-    {
-      "id": "DNHH2205",
-      "hoTen": "Đỗ Nguyệt Hải Hà",
-      "lop": "K15A SP Toán",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0335897056",
-      "ice": "0335897056"
-    },
-    {
-      "id": "TTTL1805",
-      "hoTen": "Tào Thị Tuyết Linh",
-      "lop": "K15D.GDTH",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Trưởng ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0394828197",
-      "ice": "0394828197"
-    },
-    {
-      "id": "LKN1707",
-      "hoTen": "Lê Kim Ngân",
-      "lop": "K15E.GDTH",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0376009544",
-      "ice": "0376009544"
-    },
-    {
-      "id": "BTP2006",
-      "hoTen": "Bùi Thị Phương",
-      "lop": "K48C GDMN",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0338540588",
-      "ice": "0338540588"
-    },
-    {
-      "id": "LTTP1710",
-      "hoTen": "Lê Thị Thu Phương",
-      "lop": "K15E.GDTH",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0362495007",
-      "ice": "0362495007"
-    },
-    {
-      "id": "VMQ2311",
-      "hoTen": "Vũ Minh Quang",
-      "lop": "K15.GDTC",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Phó ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0866189811",
-      "ice": "0866189811"
-    },
-    {
-      "id": "LTTT2112",
-      "hoTen": "Lê Thị Thu Thương",
-      "lop": "K13G.GDTH",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0704128206",
-      "ice": "0704128206"
-    },
-    {
-      "id": "NNT2202",
-      "hoTen": "Nguyễn Nhật Tân",
-      "lop": "K16 SP Vật Lý",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0396291862",
-      "ice": "0396291862"
-    },
-    {
-      "id": "PTD2507",
-      "hoTen": "Phạm Tiến Đạt",
-      "lop": "K16.GDTC",
-      "boMon": "Ban Truyền Thông",
-      "chucVu": "Thành viên ban truyền thông",
-      "yTe": "Bình thường",
-      "sdt": "0967395691",
-      "ice": "0967395691"
-    }
-  ]
-};
+
 
 function doGet(e) {
   return handleRequest(e);
@@ -1411,8 +251,6 @@ function handleRequest(e) {
       postData = JSON.parse(e.postData.contents);
     } catch(err) {}
   }
-  
-  // Merge params
   if (postData) {
     for (var key in postData) {
       if (params[key] === undefined) params[key] = postData[key];
@@ -1425,250 +263,261 @@ function handleRequest(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // 0. CHẠY THIẾT LẬP TỰ ĐỘNG TỪ XA
-    if (action === 'setup') {
-      setupMultiSheetDatabase();
-      responseData = { success: true, message: 'Đã hoàn tất dọn dẹp và khởi tạo 7 ban cùng dữ liệu 125 thành viên chuẩn 8 cột!' };
+    if (action === 'publicTaskPing') {
+      var tasksPing = getTasksList(ss);
+      var latest = null;
+      for (var ti = tasksPing.length - 1; ti >= 0; ti--) {
+        if (tasksPing[ti] && !/^(MUT_TASK_|TASK_TEST_WITHDRAW_|TASK_ROTATION_)/.test(String(tasksPing[ti].id || ''))) {
+          latest = tasksPing[ti];
+          break;
+        }
+      }
+      return createJsonResponse({
+        success: true,
+        latestTaskId: latest ? latest.id : '',
+        latestTaskTitle: latest ? latest.title : ''
+      });
     }
-    // 1. ĐĂNG NHẬP (Tìm kiếm thông minh theo Mã ID, MSSV, SĐT đã chuẩn hóa hoặc Họ tên)
-    else if (action === 'login') {
+
+    if (action === 'login') {
       var rawIdent = String(params.identifier || '').trim();
       var identifier = rawIdent.toLowerCase();
+      var suppliedHash = String(params.passwordHash || '').trim().toLowerCase();
       if (!identifier) {
-        responseData = { success: false, message: 'Vui lòng nhập Mã ID, MSSV hoặc Số điện thoại' };
-      } else {
-        var allMembers = getAllMembersFromDepartments(ss);
-        var foundMember = null;
-        var hasLetters = /[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]/.test(rawIdent);
-        var cleanIdentPhone = !hasLetters ? cleanPhone(rawIdent) : '';
-        var byIdMatch = null;
-        var byCodeMatch = null;
-        var byPhoneMatch = null;
-        var byNameMatch = null;
-
-        for (var i = 0; i < allMembers.length; i++) {
-          var m = allMembers[i];
-          var mId = String(m.id || '').trim().toLowerCase();
-          var mSdt = cleanPhone(m.sdt || '');
-          var mName = String(m.hoTen || '').trim().toLowerCase();
-          var mMssv = String(m.studentCode || '').trim().toLowerCase();
-
-          if (!byIdMatch && mId === identifier) byIdMatch = m;
-          if (!byCodeMatch && mMssv && mMssv === identifier) byCodeMatch = m;
-          if (!byPhoneMatch && cleanIdentPhone.length >= 9 && mSdt && mSdt === cleanIdentPhone) byPhoneMatch = m;
-          if (!byNameMatch && mName === identifier) byNameMatch = m;
-        }
-
-        var chosen = byIdMatch || byCodeMatch || byPhoneMatch || byNameMatch;
-        if (chosen) {
-          foundMember = JSON.parse(JSON.stringify(chosen));
-        }
-
-        if (foundMember) {
-          var suppliedHash = String(params.passwordHash || '').trim().toLowerCase();
-          if (suppliedHash) {
-            var authMap = getAuthCredentialsMap(ss);
-            var expectedHash = authMap[String(foundMember.id || '').toUpperCase()] || DEFAULT_PASS_HASH_HEX;
-            if (suppliedHash !== expectedHash) {
-              responseData = { success: false, code: 'WRONG_PASSWORD', message: 'Mật khẩu chưa chính xác.' };
-              return createJsonResponse(responseData);
-            }
-          }
-          responseData = { success: true, member: foundMember };
-        } else {
-          responseData = { success: false, message: 'Không tìm thấy thành viên: ' + rawIdent };
-        }
+        return createJsonResponse({ success: false, message: 'Vui lòng nhập Mã ID, MSSV hoặc Số điện thoại' });
       }
-    }
-    // 2. ĐỒNG BỘ TOÀN BỘ DỮ LIỆU APP (syncAll)
-    else if (action === 'syncAll') {
-      var memberId = (params.memberId || '').trim();
-      var membersList = getAllMembersFromDepartments(ss);
-      var currentMember = null;
-      if (memberId) {
-        for (var k = 0; k < membersList.length; k++) {
-          if (membersList[k].id === memberId) {
-            if (!currentMember) {
-              currentMember = JSON.parse(JSON.stringify(membersList[k]));
-            } else {
-              if (membersList[k].isAdmin && !currentMember.isAdmin) {
-                currentMember.isAdmin = true;
-                currentMember.isShiftLeader = true;
-                currentMember.chucVu = membersList[k].chucVu;
-                currentMember.boMon = membersList[k].boMon;
-              } else if (membersList[k].isShiftLeader && !currentMember.isShiftLeader) {
-                currentMember.isShiftLeader = true;
-                currentMember.chucVu = membersList[k].chucVu;
-                currentMember.boMon = membersList[k].boMon;
-              } else {
-                currentMember.isAdmin = currentMember.isAdmin || membersList[k].isAdmin;
-                currentMember.isShiftLeader = currentMember.isShiftLeader || membersList[k].isShiftLeader;
-              }
-              if (!currentMember.sdt && membersList[k].sdt) {
-                currentMember.sdt = membersList[k].sdt;
-                currentMember.ice = membersList[k].sdt;
-              }
-              if (!currentMember.ice && membersList[k].ice) {
-                currentMember.ice = membersList[k].ice;
-              }
-            }
-          }
-        }
+      if (!suppliedHash) {
+        return createJsonResponse({ success: false, code: 'PASSWORD_REQUIRED', message: 'Vui lòng nhập mật khẩu.' });
+      }
+      var allMembers = getAllMembersFromDepartments(ss);
+      var foundMember = null;
+      var hasLetters = /[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]/.test(rawIdent);
+      var cleanIdentPhone = !hasLetters ? cleanPhone(rawIdent) : '';
+      var byIdMatch = null, byCodeMatch = null, byPhoneMatch = null, byNameMatch = null;
+
+      for (var i = 0; i < allMembers.length; i++) {
+        var m = allMembers[i];
+        var mId = String(m.id || '').trim().toLowerCase();
+        var mSdt = cleanPhone(m.sdt || '');
+        var mName = String(m.hoTen || '').trim().toLowerCase();
+        var mMssv = String(m.studentCode || '').trim().toLowerCase();
+        if (!byIdMatch && mId === identifier) byIdMatch = m;
+        if (!byCodeMatch && mMssv && mMssv === identifier) byCodeMatch = m;
+        if (!byPhoneMatch && cleanIdentPhone.length >= 9 && mSdt && mSdt === cleanIdentPhone) byPhoneMatch = m;
+        if (!byNameMatch && mName === identifier) byNameMatch = m;
       }
 
-      var tasksList = getTasksList(ss);
-      var swapsList = getSwapsList(ss);
-      var leavesList = getLeavesList(ss);
-      var tombstones = getDeletedTombstones(ss);
-
-      responseData = {
+      var chosen = byIdMatch || byCodeMatch || byPhoneMatch || byNameMatch;
+      if (!chosen) {
+        return createJsonResponse({ success: false, message: 'Không tìm thấy thành viên: ' + rawIdent });
+      }
+      foundMember = JSON.parse(JSON.stringify(chosen));
+      var authMap = getAuthCredentialsMap(ss);
+      var expectedHash = authMap[String(foundMember.id || '').toUpperCase()] || DEFAULT_PASS_HASH_HEX;
+      if (suppliedHash !== expectedHash) {
+        return createJsonResponse({ success: false, code: 'WRONG_PASSWORD', message: 'Mật khẩu chưa chính xác.' });
+      }
+      var tok = issueSessionToken_(foundMember.id, foundMember.isAdmin);
+      return createJsonResponse({
         success: true,
-        member: currentMember,
-        membersList: membersList,
-        tasks: tasksList,
-        swaps: swapsList,
-        leaves: leavesList,
-        deletedTaskIds: tombstones.taskIds,
-        deletedMemberIds: tombstones.memberIds
-      };
-    }
-    // 3. ĐĂNG KÝ CA TRỰC (claimTask)
-    else if (action === 'claimTask') {
-      responseData = withScriptLock_(function() {
-        return handleClaimTask(ss, params.taskId, params.memberId, params.waitlist === 'true' || params.waitlist === true);
+        member: foundMember,
+        sessionToken: tok.token,
+        tokenExp: tok.exp
       });
     }
-    // 4. XIN RÚT CA (withdrawTask)
-    else if (action === 'withdrawTask') {
-      responseData = withScriptLock_(function() {
-        return handleWithdrawTask(ss, params.taskId, params.memberId, params.reason || '');
-      });
-    }
-    // 5. ĐIỂM DANH HIỆN TRƯỜNG BẰNG QR (checkinMember)
-    else if (action === 'checkinMember') {
-      responseData = withScriptLock_(function() {
-        return handleCheckinMember(ss, params.taskId, params.memberId, params.adminId);
-      });
-    }
-    // 6. TẠO CA TRỰC MỚI (createTask)
-    else if (action === 'createTask') {
-      var taskObj = params.task ? parseJsonSafe(params.task, null) : params;
-      responseData = withScriptLock_(function() {
-        return handleCreateTask(ss, taskObj);
-      });
-    }
-    // 7. XÓA LỆNH ĐIỀU ĐỘNG (deleteTask)
-    else if (action === 'deleteTask') {
-      responseData = withScriptLock_(function() {
-        return handleDeleteTask(ss, params.taskId);
-      });
-    }
-    // 8. ĐỒNG BỘ ĐƠN ĐỔI CA & XIN VẮNG (createSwap / createLeave / resolveSwap / resolveLeave)
-    else if (action === 'createSwap') {
-      var swapObj = params.swap ? parseJsonSafe(params.swap, null) : params;
-      responseData = withScriptLock_(function() { return handleCreateSwap(ss, swapObj); });
-    }
-    else if (action === 'createLeave') {
-      var leaveObj = params.leave ? parseJsonSafe(params.leave, null) : params;
-      responseData = withScriptLock_(function() { return handleCreateLeave(ss, leaveObj); });
-    }
-    else if (action === 'resolveSwap') {
-      responseData = withScriptLock_(function() {
-        return handleResolveSwap(ss, params.swapId || params.id, params.status, params.resolvedBy);
-      });
-    }
-    else if (action === 'resolveLeave') {
-      responseData = withScriptLock_(function() {
-        return handleResolveLeave(ss, params.leaveId || params.id, params.status, params.resolvedBy);
-      });
-    }
-    // 10. CẬP NHẬT HỒ SƠ THÀNH VIÊN VÀ ĐỒNG BỘ GOOGLE SHEET (updateProfile)
-    else if (action === 'updateProfile') {
-      responseData = withScriptLock_(function() {
-        return handleUpdateProfile(
-          ss,
-          params.memberId,
-          params.lop,
-          params.sdt,
-          params.ice,
-          params.yTe,
-          params.hoTen,
-          params.studentCode,
-          params.chucVu,
-          params.boMon,
-          params.adminActorId || ''
-        );
-      });
-    }
-    // 11. CẬP NHẬT PHÂN QUYỀN ADMIN / TRƯỞNG CA (updateMemberRole)
-    else if (action === 'updateMemberRole') {
-      var memberId = params.memberId;
-      var isAdmin = params.isAdmin === 'true' || params.isAdmin === true;
-      var isShiftLeader = params.isShiftLeader === 'true' || params.isShiftLeader === true;
-      var adminActorId = params.adminActorId || '';
-      responseData = withScriptLock_(function() {
-        return handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActorId);
-      });
-    }
-    // 12. ĐIỀU CHỈNH SỐ CA TRỰC / SINH HOẠT THỦ CÔNG CHO ADMIN (adjustMemberShifts)
-    else if (action === 'adjustMemberShifts') {
-      var memberId = params.memberId;
-      var delta = Number(params.delta) || 0;
-      var reason = params.reason || '';
-      var adminActorId = params.adminActorId || '';
-      var metric = params.metric || 'shift';
-      responseData = withScriptLock_(function() {
-        return handleAdjustMemberShifts(ss, memberId, delta, reason, adminActorId, metric);
-      });
-    }
-    // 13. TỰ ĐĂNG KÝ / ADMIN THÊM THÀNH VIÊN MỚI
-    else if (action === 'registerMember' || action === 'addMember') {
+
+    if (action === 'registerMember') {
       var mObj = params.member ? parseJsonSafe(params.member, null) : params;
       responseData = withScriptLock_(function() {
-        return handleAddOrRegisterMember(ss, mObj, action === 'addMember' ? 'add' : 'register', params.adminActorId || '');
+        return handleAddOrRegisterMember(ss, mObj, 'register', '');
       });
-    }
-    // 14. ADMIN XÓA THÀNH VIÊN KHỎI CLB (Archive + Tombstone + Xóa toàn Sheet Ban)
-    else if (action === 'deleteMember') {
-      responseData = withScriptLock_(function() {
-        return handleDeleteMember(ss, params.memberId, params.adminActorId || '');
-      });
-    }
-    // 15. ĐỔI MẬT KHẨU ĐỒNG BỘ XUYÊN THIẾT BỊ (AuthCredentials SHA-256)
-    else if (action === 'updatePassword') {
-      responseData = withScriptLock_(function() {
-        return handleUpdatePassword(ss, params.memberId, params.oldPasswordHash, params.newPasswordHash);
-      });
-    }
-    // 16. KIỂM TRA & TỐI ƯU TRÌNH BÀY GOOGLE SHEET (inspectSheets / optimizeSheets / cleanupTestTasks)
-    else if (action === 'inspectSheets') {
-      responseData = handleInspectSheets(ss);
-    }
-    else if (action === 'optimizeSheets') {
-      if (!isActorAdminServer(ss, params.adminActorId || '')) {
-        responseData = { success: false, message: 'Chỉ Quản trị viên mới có quyền tối ưu hóa Google Sheet.' };
-      } else {
-        var hideSys = params.hideSystem !== 'false' && params.hideSystem !== false;
-        responseData = withScriptLock_(function() {
-          return handleOptimizeAndBeautifySheets(ss, hideSys);
-        });
+      if (responseData && responseData.success && responseData.member) {
+        invalidateSyncCache_();
+        var regTok = issueSessionToken_(responseData.member.id, false);
+        responseData.sessionToken = regTok.token;
+        responseData.tokenExp = regTok.exp;
       }
-    }
-    else if (action === 'cleanupTestTasks') {
-      if (!isActorAdminServer(ss, params.adminActorId || '')) {
-        responseData = { success: false, message: 'Chỉ Quản trị viên mới có quyền dọn dẹp dữ liệu kiểm thử.' };
-      } else {
-        responseData = withScriptLock_(function() {
-          return handleCleanupTestTasks(ss);
-        });
-      }
+      return createJsonResponse(responseData);
     }
 
+    // Mọi thao tác còn lại yêu cầu HMAC Session Token hợp lệ
+    var actor = verifySessionToken_(ss, params.sessionToken || params.token || '');
+    if (!actor.valid) {
+      return createJsonResponse({
+        success: false,
+        code: 'UNAUTHORIZED',
+        message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.'
+      });
+    }
+
+    if (action === 'syncAll') {
+      responseData = buildSyncResponse_(ss, actor.memberId);
+    } else if (action === 'batchMutate') {
+      var mutList = parseJsonSafe(params.mutations, []);
+      if (!Array.isArray(mutList)) mutList = [];
+      responseData = withScriptLock_(function() {
+        var results = [];
+        for (var mi = 0; mi < mutList.length; mi++) {
+          var item = mutList[mi];
+          if (!item || !item.action) continue;
+          var r = dispatchVerifiedAction_(ss, String(item.action), item.params || {}, actor);
+          results.push({ id: item.id || '', action: item.action, result: r });
+        }
+        invalidateSyncCache_();
+        return { success: true, results: results };
+      });
+    } else {
+      responseData = withScriptLock_(function() {
+        var res = dispatchVerifiedAction_(ss, action, params, actor);
+        if (res && res.success) invalidateSyncCache_();
+        return res;
+      });
+    }
   } catch(error) {
     responseData = { success: false, message: 'Lỗi máy chủ: ' + error.toString() };
   }
 
   return createJsonResponse(responseData);
+}
+
+function buildSyncResponse_(ss, actorMemberId) {
+  var cache = CacheService.getScriptCache();
+  var cacheKey = getSyncCacheKey_();
+  var snapshot = null;
+  try {
+    var cachedStr = cache.get(cacheKey);
+    if (cachedStr) snapshot = JSON.parse(cachedStr);
+  } catch (e) {}
+
+  if (!snapshot) {
+    var taskSheet = ss.getSheetByName('Tasks');
+    var rawTaskRows = taskSheet ? taskSheet.getDataRange().getValues() : null;
+    var tombstones = getDeletedTombstones(ss);
+    var membersList = getAllMembersFromDepartments(ss, rawTaskRows, tombstones);
+    var tasksList = getTasksList(ss, rawTaskRows);
+    var swapsList = getSwapsList(ss);
+    var leavesList = getLeavesList(ss);
+    snapshot = {
+      membersList: membersList,
+      tasks: tasksList,
+      swaps: swapsList,
+      leaves: leavesList,
+      deletedTaskIds: tombstones.taskIds,
+      deletedMemberIds: tombstones.memberIds
+    };
+    try {
+      var serialized = JSON.stringify(snapshot);
+      if (serialized.length < 95000) cache.put(cacheKey, serialized, 20);
+    } catch (e) {}
+  }
+
+  var currentMember = null;
+  var mList = snapshot.membersList || [];
+  var targetUpper = String(actorMemberId || '').trim().toUpperCase();
+  for (var k = 0; k < mList.length; k++) {
+    if (String(mList[k].id || '').trim().toUpperCase() === targetUpper) {
+      currentMember = JSON.parse(JSON.stringify(mList[k]));
+      break;
+    }
+  }
+
+  return {
+    success: true,
+    member: currentMember,
+    membersList: mList,
+    tasks: snapshot.tasks || [],
+    swaps: snapshot.swaps || [],
+    leaves: snapshot.leaves || [],
+    deletedTaskIds: snapshot.deletedTaskIds || [],
+    deletedMemberIds: snapshot.deletedMemberIds || []
+  };
+}
+
+function dispatchVerifiedAction_(ss, action, params, actor) {
+  var denyAdmin = { success: false, code: 'FORBIDDEN', message: 'Chỉ Quản trị viên mới được thực hiện thao tác này.' };
+  if (action === 'claimTask') {
+    var targetClaimId = (actor.isAdmin && params.memberId) ? params.memberId : actor.memberId;
+    return handleClaimTask(ss, params.taskId, targetClaimId, params.waitlist === 'true' || params.waitlist === true);
+  }
+  if (action === 'withdrawTask') {
+    var targetWithdrawId = (actor.isAdmin && params.memberId) ? params.memberId : actor.memberId;
+    return handleWithdrawTask(ss, params.taskId, targetWithdrawId, params.reason || '');
+  }
+  if (action === 'checkinMember') {
+    if (!isActorAuthorizedScanner_(ss, actor.memberId)) {
+      return { success: false, code: 'FORBIDDEN', message: 'Chỉ Ban Chủ Nhiệm hoặc Trưởng/Phó ban mới được điểm danh.' };
+    }
+    return handleCheckinMember(ss, params.taskId, params.memberId, actor.memberId);
+  }
+  if (action === 'createTask') {
+    if (!actor.isAdmin) return denyAdmin;
+    var taskObj = params.task ? parseJsonSafe(params.task, null) : params;
+    return handleCreateTask(ss, taskObj);
+  }
+  if (action === 'deleteTask') {
+    if (!actor.isAdmin) return denyAdmin;
+    return handleDeleteTask(ss, params.taskId);
+  }
+  if (action === 'createSwap') {
+    var swapObj = params.swap ? parseJsonSafe(params.swap, null) : params;
+    if (swapObj && !actor.isAdmin) swapObj.fromId = actor.memberId;
+    return handleCreateSwap(ss, swapObj);
+  }
+  if (action === 'createLeave') {
+    var leaveObj = params.leave ? parseJsonSafe(params.leave, null) : params;
+    if (leaveObj && !actor.isAdmin) leaveObj.memberId = actor.memberId;
+    return handleCreateLeave(ss, leaveObj);
+  }
+  if (action === 'resolveSwap') {
+    return handleResolveSwap(ss, params.swapId || params.id, params.status, actor.memberId);
+  }
+  if (action === 'resolveLeave') {
+    return handleResolveLeave(ss, params.leaveId || params.id, params.status, actor.memberId);
+  }
+  if (action === 'updateProfile') {
+    var targetProfId = (actor.isAdmin && params.memberId) ? params.memberId : actor.memberId;
+    return handleUpdateProfile(
+      ss,
+      targetProfId,
+      params.lop,
+      params.sdt,
+      params.ice,
+      params.yTe,
+      params.hoTen,
+      params.studentCode,
+      params.chucVu,
+      params.boMon,
+      actor.isAdmin ? actor.memberId : ''
+    );
+  }
+  if (action === 'updateMemberRole') {
+    if (!actor.isAdmin) return denyAdmin;
+    var isAdmin = params.isAdmin === 'true' || params.isAdmin === true;
+    var isShiftLeader = params.isShiftLeader === 'true' || params.isShiftLeader === true;
+    return handleUpdateMemberRole(ss, params.memberId, isAdmin, isShiftLeader, actor.memberId);
+  }
+  if (action === 'adjustMemberShifts') {
+    if (!actor.isAdmin) return denyAdmin;
+    return handleAdjustMemberShifts(ss, params.memberId, Number(params.delta) || 0, params.reason || '', actor.memberId, params.metric || 'shift');
+  }
+  if (action === 'addMember') {
+    if (!actor.isAdmin) return denyAdmin;
+    var mObj = params.member ? parseJsonSafe(params.member, null) : params;
+    return handleAddOrRegisterMember(ss, mObj, 'add', actor.memberId);
+  }
+  if (action === 'deleteMember') {
+    if (!actor.isAdmin) return denyAdmin;
+    return handleDeleteMember(ss, params.memberId, actor.memberId);
+  }
+  if (action === 'updatePassword') {
+    var targetPassId = (actor.isAdmin && params.memberId) ? params.memberId : actor.memberId;
+    return handleUpdatePassword(ss, targetPassId, params.oldPasswordHash, params.newPasswordHash);
+  }
+  if (action === 'cleanupTestTasks') {
+    if (!actor.isAdmin) return denyAdmin;
+    return handleCleanupTestTasks(ss);
+  }
+  return { success: false, message: 'Hành động không hợp lệ: ' + action };
 }
 
 /**
@@ -1682,40 +531,37 @@ function handleRequest(e) {
  * Cột 7: Số điện thoại
  * Cột 8: Liên hệ khẩn cấp
  */
-function getAllMembersFromDepartments(ss) {
+function getAllMembersFromDepartments(ss, optTaskRows, optTombstones) {
   var membersMap = {};
   var order = [];
-  var tombstones = getDeletedTombstones(ss);
+  var tombstones = optTombstones || getDeletedTombstones(ss);
   var deletedMemberMap = {};
   for (var di = 0; di < (tombstones.memberIds || []).length; di++) {
     deletedMemberMap[String(tombstones.memberIds[di]).toUpperCase()] = true;
   }
   var authMap = getAuthCredentialsMap(ss);
 
-  // Đọc danh sách ca trực để tính số ca hoàn thành thực tế từ Tasks sheet
-  var taskSheet = ss.getSheetByName('Tasks');
+  // Đọc danh sách ca trực (tái dùng nếu đã đọc ở syncAll) để tính số ca hoàn thành
   var taskShiftCheckins = {};
   var taskActivityCheckins = {};
-  if (taskSheet) {
-    try {
-      var tRows = taskSheet.getDataRange().getValues();
-      if (tRows.length > 1) {
-        var checkColIdx = tRows[0].indexOf('checkedInMembers');
-        var catColIdx = tRows[0].indexOf('category');
-        if (checkColIdx !== -1) {
-          for (var tr = 1; tr < tRows.length; tr++) {
-            var isAct = catColIdx !== -1 && String(tRows[tr][catColIdx] || '').trim() === 'activity';
-            var cList = parseJsonSafe(tRows[tr][checkColIdx], []);
-            for (var ci = 0; ci < cList.length; ci++) {
-              var cId = String(cList[ci]).trim();
-              if (isAct) taskActivityCheckins[cId] = (taskActivityCheckins[cId] || 0) + 1;
-              else taskShiftCheckins[cId] = (taskShiftCheckins[cId] || 0) + 1;
-            }
+  try {
+    var tRows = optTaskRows || (ss.getSheetByName('Tasks') ? ss.getSheetByName('Tasks').getDataRange().getValues() : null);
+    if (tRows && tRows.length > 1) {
+      var checkColIdx = tRows[0].indexOf('checkedInMembers');
+      var catColIdx = tRows[0].indexOf('category');
+      if (checkColIdx !== -1) {
+        for (var tr = 1; tr < tRows.length; tr++) {
+          var isAct = catColIdx !== -1 && String(tRows[tr][catColIdx] || '').trim() === 'activity';
+          var cList = parseJsonSafe(tRows[tr][checkColIdx], []);
+          for (var ci = 0; ci < cList.length; ci++) {
+            var cId = String(cList[ci]).trim();
+            if (isAct) taskActivityCheckins[cId] = (taskActivityCheckins[cId] || 0) + 1;
+            else taskShiftCheckins[cId] = (taskShiftCheckins[cId] || 0) + 1;
           }
         }
       }
-    } catch(tErr) {}
-  }
+    }
+  } catch(tErr) {}
 
   for (var d = 0; d < DEPARTMENT_SHEETS.length; d++) {
     var deptName = DEPARTMENT_SHEETS[d];
@@ -1844,7 +690,7 @@ function getAllMembersFromDepartments(ss) {
             membersMap[rId].isShiftLeader = true;
           } else {
             membersMap[rId].isAdmin = (rIsAdmin === true || String(rIsAdmin).toLowerCase() === 'true');
-            membersMap[rId].isShiftLeader = (rIsLeader === true || String(rIsLeader).toLowerCase() === 'true');
+            membersMap[rId].isShiftLeader = membersMap[rId].isAdmin || (rIsLeader === true || String(rIsLeader).toLowerCase() === 'true');
           }
         }
       }
@@ -1867,11 +713,13 @@ function getAllMembersFromDepartments(ss) {
 function cleanPhone(val) {
   if (!val) return '';
   var s = String(val).trim().replace(/[^0-9]/g, '');
-  if (s.indexOf('84') === 0 && s.length >= 11) {
-    s = '0' + s.substring(2);
-  } else if (s.indexOf('0') !== 0 && s.length === 9) {
+  while (s.indexOf('84') === 0 && s.length >= 11) {
+    s = s.substring(2);
+    while (s.length > 9 && s.indexOf('0') === 0) s = s.substring(1);
     s = '0' + s;
   }
+  while (s.indexOf('00') === 0 && s.length >= 11) s = s.substring(1);
+  if (s.indexOf('0') !== 0 && s.length === 9) s = '0' + s;
   return s;
 }
 
@@ -1918,26 +766,39 @@ function generateMemberIdFromInfo(name, dob) {
 /**
  * Lấy danh sách Ca Trực
  */
-function getTasksList(ss) {
-  var sheet = ss.getSheetByName('Tasks');
-  if (!sheet) return [];
-  var rows = sheet.getDataRange().getValues();
-  if (rows.length <= 1) return [];
+function mergeUniqueArr_(a, b) {
+  var seen = {};
+  var out = [];
+  var lists = [a || [], b || []];
+  for (var li = 0; li < lists.length; li++) {
+    for (var i = 0; i < lists[li].length; i++) {
+      var v = String(lists[li][i] || '').trim();
+      if (v && !seen[v]) {
+        seen[v] = true;
+        out.push(v);
+      }
+    }
+  }
+  return out;
+}
+
+function getTasksList(ss, optRows) {
+  var rows = optRows;
+  if (!rows) {
+    var sheet = ss.getSheetByName('Tasks');
+    if (!sheet) return [];
+    rows = sheet.getDataRange().getValues();
+  }
+  if (!rows || rows.length <= 1) return [];
   var headers = rows[0];
   var tasks = [];
+  var bySemKey = {};
   var seenIds = {};
-  var seenSemantics = {};
   for (var i = 1; i < rows.length; i++) {
     var t = rowToObject(headers, rows[i]);
     if (!t) continue;
     var tid = String(t.id || '').trim();
-    var semKey = (String(t.title || '').trim().toLowerCase()) + '|' + (String(t.time || '').trim().toLowerCase()) + '|' + (String(t.location || '').trim().toLowerCase());
-    if (tid && seenIds[tid]) continue;
-    if (semKey && seenSemantics[semKey]) continue;
-    if (tid) seenIds[tid] = true;
-    if (semKey) seenSemantics[semKey] = true;
-
-    t.quota = Number(t.quota) || 6;
+    t.quota = Math.max(1, Number(t.quota) || 4);
     t.joinedMembers = parseJsonSafe(t.joinedMembers, []);
     t.assignedMembers = parseJsonSafe(t.assignedMembers, []);
     t.waitlist = parseJsonSafe(t.waitlist, []);
@@ -1945,6 +806,20 @@ function getTasksList(ss) {
     t.checkinLogs = parseJsonSafe(t.checkinLogs, []);
     t.departmentQuotas = parseJsonSafe(t.departmentQuotas, {});
     t.category = (String(t.category || '').trim() === 'activity') ? 'activity' : 'shift';
+
+    var semKey = (String(t.title || '').trim().toLowerCase()) + '|' + (String(t.time || '').trim().toLowerCase()) + '|' + (String(t.location || '').trim().toLowerCase());
+    var dup = (tid && seenIds[tid]) || (semKey && bySemKey[semKey]);
+    if (dup) {
+      dup.joinedMembers = mergeUniqueArr_(dup.joinedMembers, t.joinedMembers);
+      dup.assignedMembers = mergeUniqueArr_(dup.assignedMembers, t.assignedMembers);
+      dup.waitlist = mergeUniqueArr_(dup.waitlist, t.waitlist);
+      dup.checkedInMembers = mergeUniqueArr_(dup.checkedInMembers, t.checkedInMembers);
+      if (t.checkinLogs.length > dup.checkinLogs.length) dup.checkinLogs = t.checkinLogs;
+      dup.quota = Math.max(dup.quota, t.quota);
+      continue;
+    }
+    if (tid) seenIds[tid] = t;
+    if (semKey) bySemKey[semKey] = t;
     tasks.push(t);
   }
   return tasks;
@@ -2375,9 +1250,12 @@ function handleWithdrawTask(ss, taskId, memberId, reason) {
         decrementMemberCompletedShifts(ss, memberId, withdrawMetric);
       }
 
-      // Nếu có người trong hàng chờ, đôn lên vị trí chính thức
-      var quota = Number(rows[i][headers.indexOf('quota')]) || 6;
-      if (wait.length > 0 && (joined.length + assigned.length) < quota) {
+      // Nếu có người trong hàng chờ, đôn lên vị trí chính thức (hợp tập joined U assigned)
+      var quota = Math.max(1, Number(rows[i][headers.indexOf('quota')]) || 4);
+      var occMap = {};
+      for (var oj = 0; oj < joined.length; oj++) occMap[String(joined[oj])] = true;
+      for (var oa = 0; oa < assigned.length; oa++) occMap[String(assigned[oa])] = true;
+      if (wait.length > 0 && Object.keys(occMap).length < quota) {
         var promoted = wait.shift();
         joined.push(promoted);
       }
@@ -2625,7 +1503,7 @@ function handleCreateTask(ss, taskObj) {
     title: taskObj.title || 'Ca trực mới',
     location: taskObj.location || 'Sân trường',
     time: taskObj.time || '',
-    quota: Number(taskObj.quota) || 6,
+    quota: Math.max(1, Number(taskObj.quota) || 4),
     joinedMembers: typeof taskObj.joinedMembers === 'string' ? taskObj.joinedMembers : JSON.stringify(taskObj.joinedMembers || []),
     assignedMembers: typeof taskObj.assignedMembers === 'string' ? taskObj.assignedMembers : JSON.stringify(taskObj.assignedMembers || []),
     waitlist: typeof taskObj.waitlist === 'string' ? taskObj.waitlist : JSON.stringify(taskObj.waitlist || []),
@@ -2668,9 +1546,19 @@ function recordDeletedTombstone(ss, id, type) {
       sheet.setFrozenRows(1);
     }
     sheet.appendRow([String(id).trim(), String(type).trim(), new Date().toISOString()]);
-    var lastRow = sheet.getLastRow();
-    if (lastRow > 501) {
-      sheet.deleteRows(2, lastRow - 501);
+    var rows = sheet.getDataRange().getValues();
+    var taskRows = [];
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][1] || '').trim().toLowerCase() === 'task') {
+        taskRows.push(i + 1);
+      }
+    }
+    // Chỉ dọn bớt tombstone dạng task quá 500 dòng; giữ vĩnh viễn toàn bộ member tombstones
+    if (taskRows.length > 500) {
+      var excess = taskRows.slice(0, taskRows.length - 500).reverse();
+      for (var k = 0; k < excess.length; k++) {
+        sheet.deleteRow(excess[k]);
+      }
     }
   } catch (e) {
     Logger.log('Error recording tombstone: ' + e);
@@ -2786,33 +1674,36 @@ function handleUpdateProfile(ss, memberId, lop, sdt, ice, yTe, hoTen, studentCod
     var s = entry.sheet;
     var rowNum = entry.rowNum;
     var hdr = entry.headerRow;
-
-    if (hoTen !== undefined && hoTen !== null && String(hoTen).trim() !== '') {
-      s.getRange(rowNum, 2).setValue(String(hoTen).trim());
-    }
-    if (lop !== undefined && lop !== null && String(lop).trim() !== '') {
-      s.getRange(rowNum, 3).setValue(String(lop).trim());
-    }
-    if (matchedRows.length === 1 && cleanBoMon) {
-      s.getRange(rowNum, 4).setValue(cleanBoMon);
-    }
-    if (canEditRole && chucVu !== undefined && chucVu !== null && String(chucVu).trim() !== '') {
-      s.getRange(rowNum, 5).setValue(String(chucVu).trim());
-    }
-    if (yTe !== undefined && yTe !== null && String(yTe).trim() !== '') {
-      s.getRange(rowNum, 6).setValue(String(yTe).trim());
-    }
-    if (sdt !== undefined && sdt !== null) {
-      s.getRange(rowNum, 7).setValue(normSdt ? ("'" + normSdt) : '');
-    }
-    if (ice !== undefined && ice !== null) {
-      var cleanIce = String(ice).trim();
-      s.getRange(rowNum, 8).setValue(cleanIce ? ("'" + cleanIce) : '');
-    }
     if (studentCode !== undefined && studentCode !== null) {
       ensureDepartmentColumnsAndFormat(s, hdr);
-      s.getRange(rowNum, 11).setValue(cleanCode ? ("'" + cleanCode) : '');
     }
+    var targetCols = Math.max(11, entry.rowData.length);
+    var rowVals = entry.rowData.slice(0, targetCols);
+    while (rowVals.length < targetCols) rowVals.push('');
+
+    if (hoTen !== undefined && hoTen !== null && String(hoTen).trim() !== '') rowVals[1] = String(hoTen).trim();
+    if (lop !== undefined && lop !== null && String(lop).trim() !== '') rowVals[2] = String(lop).trim();
+    if (cleanBoMon && (matchedRows.length === 1 || s.getName() === cleanBoMon || m === 0)) rowVals[3] = cleanBoMon;
+    if (canEditRole && chucVu !== undefined && chucVu !== null && String(chucVu).trim() !== '') rowVals[4] = String(chucVu).trim();
+    if (yTe !== undefined && yTe !== null && String(yTe).trim() !== '') rowVals[5] = String(yTe).trim();
+
+    if (sdt !== undefined && sdt !== null) rowVals[6] = normSdt ? ("'" + normSdt) : '';
+    else if (rowVals[6]) rowVals[6] = "'" + cleanPhone(rowVals[6]);
+
+    if (ice !== undefined && ice !== null) {
+      var cleanIce = String(ice).trim();
+      rowVals[7] = cleanIce ? ("'" + cleanIce) : '';
+    } else if (rowVals[7]) {
+      rowVals[7] = "'" + String(rowVals[7]).replace(/^'/, '');
+    }
+
+    if (studentCode !== undefined && studentCode !== null) {
+      rowVals[10] = cleanCode ? ("'" + cleanCode) : '';
+    } else if (rowVals[10]) {
+      rowVals[10] = "'" + String(rowVals[10]).replace(/^'/, '');
+    }
+
+    s.getRange(rowNum, 1, 1, rowVals.length).setValues([rowVals]);
   }
 
   if (shouldMoveSheet) {
@@ -2994,6 +1885,31 @@ function handleDeleteMember(ss, memberId, adminActorId) {
 
   removeAuthCredential(ss, cleanId);
   recordDeletedTombstone(ss, cleanId, 'member');
+
+  // Gỡ thành viên đã xóa khỏi mọi ca trực trong Tasks (chặn hồi sinh quota ở syncAll sau)
+  var taskSheet = ss.getSheetByName('Tasks');
+  if (taskSheet && taskSheet.getLastRow() > 1) {
+    var tRows = taskSheet.getDataRange().getValues();
+    var tHdr = tRows[0];
+    var jCol = tHdr.indexOf('joinedMembers');
+    var aCol = tHdr.indexOf('assignedMembers');
+    var wCol = tHdr.indexOf('waitlist');
+    for (var ti = 1; ti < tRows.length; ti++) {
+      var scrub = function(colIdx) {
+        if (colIdx === -1) return;
+        var arr = parseJsonSafe(tRows[ti][colIdx], []);
+        if (!Array.isArray(arr) || arr.length === 0) return;
+        var filtered = arr.filter(function(x) { return String(x || '').trim().toUpperCase() !== cleanUpper; });
+        if (filtered.length !== arr.length) {
+          taskSheet.getRange(ti + 1, colIdx + 1).setValue(JSON.stringify(filtered));
+        }
+      };
+      scrub(jCol);
+      scrub(aCol);
+      scrub(wCol);
+    }
+  }
+
   SpreadsheetApp.flush();
 
   return {
@@ -3027,9 +1943,18 @@ function handleUpdatePassword(ss, memberId, oldPasswordHash, newPasswordHash) {
  * Xử lý cập nhật quyền Admin / Trưởng ca từ xa và lưu vào Sheet AdminRoles
  */
 function handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActorId) {
-  if (!memberId) {
+  if (!isActorAdminServer(ss, adminActorId)) {
+    return { success: false, code: 'FORBIDDEN', message: 'Chỉ Quản trị viên mới được phép thay đổi phân quyền.' };
+  }
+  var cleanTarget = String(memberId || '').trim();
+  if (!cleanTarget) {
     return { success: false, message: 'Thiếu Mã ID thành viên cần cấp quyền' };
   }
+  if (cleanTarget.toUpperCase() === 'DMC0806') {
+    return { success: false, message: 'Quyền Quản trị gốc DMC0806 được bảo vệ vĩnh viễn.' };
+  }
+  var nextAdmin = Boolean(isAdmin);
+  var nextLeader = nextAdmin ? true : Boolean(isShiftLeader);
 
   var rolesSheet = ss.getSheetByName('AdminRoles');
   if (!rolesSheet) {
@@ -3042,7 +1967,7 @@ function handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActor
   var rRows = rolesSheet.getDataRange().getValues();
   var foundRowIdx = -1;
   for (var i = 1; i < rRows.length; i++) {
-    if (String(rRows[i][0] || '').trim() === memberId) {
+    if (String(rRows[i][0] || '').trim().toUpperCase() === cleanTarget.toUpperCase()) {
       foundRowIdx = i + 1;
       break;
     }
@@ -3050,573 +1975,18 @@ function handleUpdateMemberRole(ss, memberId, isAdmin, isShiftLeader, adminActor
 
   var now = new Date().toISOString();
   if (foundRowIdx !== -1) {
-    rolesSheet.getRange(foundRowIdx, 2, 1, 4).setValues([[isAdmin, isShiftLeader, adminActorId, now]]);
+    rolesSheet.getRange(foundRowIdx, 2, 1, 4).setValues([[nextAdmin, nextLeader, adminActorId, now]]);
   } else {
-    rolesSheet.appendRow([memberId, isAdmin, isShiftLeader, adminActorId, now]);
+    rolesSheet.appendRow([cleanTarget, nextAdmin, nextLeader, adminActorId, now]);
   }
 
   SpreadsheetApp.flush();
   return {
     success: true,
-    message: 'Đã cập nhật phân quyền thành công cho ' + memberId,
-    memberId: memberId,
-    isAdmin: isAdmin,
-    isShiftLeader: isShiftLeader
+    message: 'Đã cập nhật phân quyền thành công cho ' + cleanTarget,
+    memberId: cleanTarget,
+    isAdmin: nextAdmin,
+    isShiftLeader: nextLeader
   };
 }
 
-/**
- * ==============================================================================
- * HÀM KHỞI TẠO VÀ DỌN DẸP TOÀN BỘ CƠ SỞ DỮ LIỆU MULTI-SHEET CHUẨN 8 CỘT
- * Chạy hàm này một lần duy nhất từ menu Trình chỉnh sửa Apps Script
- * ==============================================================================
- */
-function setupMultiSheetDatabase() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var header = ['Mã ID', 'Họ và Tên', 'Lớp', 'Ban chuyên môn', 'Chức vụ', 'Y tế', 'Số điện thoại', 'Liên hệ khẩn cấp'];
-  var totalSeeded = 0;
-
-  // 1. Khởi tạo 7 Sheet Ban chuyên môn chuẩn 8 cột
-  for (var d = 0; d < DEPARTMENT_SHEETS.length; d++) {
-    var deptName = DEPARTMENT_SHEETS[d];
-    var sheet = ss.getSheetByName(deptName);
-    if (!sheet) {
-      sheet = ss.insertSheet(deptName);
-    }
-    sheet.clear();
-
-    // Thiết lập Header thẩm mỹ Navy sang trọng
-    sheet.appendRow(header);
-    var headerRange = sheet.getRange(1, 1, 1, header.length);
-    headerRange.setBackground('#0f172a'); // Navy đậm sang trọng
-    headerRange.setFontColor('#ffffff');
-    headerRange.setFontWeight('bold');
-    headerRange.setHorizontalAlignment('center');
-    headerRange.setFontSize(11);
-    sheet.setRowHeight(1, 30);
-    sheet.setFrozenRows(1);
-
-    // Lấy dữ liệu thành viên của Ban
-    var members = SEED_DATA[deptName] || [];
-    if (members.length > 0) {
-      var rows = [];
-      for (var m = 0; m < members.length; m++) {
-        var mem = members[m];
-        var sdtStr = mem.sdt ? ("'" + mem.sdt) : "";
-        var iceStr = mem.ice ? ("'" + mem.ice) : (mem.sdt ? ("'" + mem.sdt) : "");
-        rows.push([
-          mem.id,
-          mem.hoTen,
-          mem.lop,
-          deptName,
-          mem.chucVu,
-          mem.yTe || 'Bình thường',
-          sdtStr,
-          iceStr
-        ]);
-      }
-      sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
-
-      // Căn chỉnh giao diện đẹp mắt
-      sheet.getRange(2, 1, rows.length, 1).setHorizontalAlignment('center').setFontColor('#0369a1').setFontWeight('bold');
-      sheet.getRange(2, 2, rows.length, 1).setHorizontalAlignment('left').setFontWeight('bold');
-      sheet.getRange(2, 3, rows.length, 1).setHorizontalAlignment('center');
-      sheet.getRange(2, 4, rows.length, 2).setHorizontalAlignment('left');
-      sheet.getRange(2, 6, rows.length, 1).setHorizontalAlignment('center');
-      sheet.getRange(2, 7, rows.length, 1).setHorizontalAlignment('center').setFontColor('#047857').setFontWeight('bold');
-      sheet.getRange(2, 8, rows.length, 1).setHorizontalAlignment('center').setFontColor('#be123c').setFontWeight('bold');
-
-      totalSeeded += rows.length;
-    }
-
-    // Định dạng Text @ cho toàn bộ các cột để người dùng thêm dòng sau không bị mất số 0
-    sheet.getRange('A:A').setNumberFormat('@');
-    sheet.getRange('B:B').setNumberFormat('@');
-    sheet.getRange('C:C').setNumberFormat('@');
-    sheet.getRange('D:D').setNumberFormat('@');
-    sheet.getRange('E:E').setNumberFormat('@');
-    sheet.getRange('F:F').setNumberFormat('@');
-    sheet.getRange('G:G').setNumberFormat('@');
-    sheet.getRange('H:H').setNumberFormat('@');
-
-    // Đặt độ rộng cột tiêu chuẩn cho máy tính và điện thoại
-    sheet.setColumnWidth(1, 110); // Mã ID
-    sheet.setColumnWidth(2, 190); // Họ và Tên
-    sheet.setColumnWidth(3, 130); // Lớp
-    sheet.setColumnWidth(4, 160); // Ban chuyên môn
-    sheet.setColumnWidth(5, 170); // Chức vụ
-    sheet.setColumnWidth(6, 130); // Y tế
-    sheet.setColumnWidth(7, 140); // SĐT
-    sheet.setColumnWidth(8, 150); // Liên hệ khẩn cấp
-  }
-
-  // 2. Khởi tạo 3 Sheet Nghiệp vụ App (Tasks, Swaps, Leaves)
-  var taskSheet = ss.getSheetByName('Tasks');
-  if (!taskSheet) taskSheet = ss.insertSheet('Tasks');
-  taskSheet.clear();
-  var taskHeaders = ['id', 'title', 'location', 'time', 'quota', 'joinedMembers', 'assignedMembers', 'waitlist', 'leaderId', 'checkedInMembers', 'checkinLogs', 'lockDeadline', 'status', 'departmentQuotas', 'notes', 'category'];
-  taskSheet.appendRow(taskHeaders);
-  taskSheet.getRange(1, 1, 1, taskHeaders.length).setBackground('#3b0764').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
-  taskSheet.setFrozenRows(1);
-  taskSheet.appendRow([
-    'TASK_01',
-    'Trực bàn giải Cầu lông - Tân Sinh Viên K16',
-    'Nhà Thi Đấu ĐH Hải Dương',
-    '14:00 - 18:00 Thứ Bảy',
-    6,
-    JSON.stringify(['DMC0806', 'DDH1011']),
-    '[]',
-    JSON.stringify(['TCT0803']),
-    'LDH0912',
-    '[]',
-    '[]',
-    '2026-10-25T14:00',
-    'active',
-    JSON.stringify({ 'Ban Cầu Lông': 2, 'Ban Bóng Chuyền': 2, 'Ban Truyền Thông': 2 }),
-    'Trang phục CLB chỉnh tề, mang theo bảng điểm và còi',
-    'shift'
-  ]);
-  taskSheet.appendRow([
-    'TASK_02',
-    'Hậu cần & Điều phối Giải Bóng Đá Nam Vòng Bảng',
-    'Sân Bóng Cỏ Nhân Tạo ĐH Hải Dương',
-    '08:00 - 11:30 Chủ Nhật',
-    4,
-    JSON.stringify(['LDH0912']),
-    '[]',
-    '[]',
-    'DMC0806',
-    '[]',
-    '[]',
-    '2026-10-26T08:00',
-    'active',
-    JSON.stringify({ 'Ban Bóng Đá Nam': 2, 'Ban Truyền Thông': 2 }),
-    'Kiểm tra bóng thi đấu và nước uống cho 2 đội trước giờ bóng lăn',
-    'shift'
-  ]);
-
-  var swapSheet = ss.getSheetByName('Swaps');
-  if (!swapSheet) swapSheet = ss.insertSheet('Swaps');
-  swapSheet.clear();
-  var swapHeaders = ['id', 'taskId', 'taskTitle', 'fromId', 'fromName', 'fromClass', 'toId', 'toName', 'currentShift', 'reason', 'type', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'];
-  swapSheet.appendRow(swapHeaders);
-  swapSheet.getRange(1, 1, 1, swapHeaders.length).setBackground('#78350f').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
-  swapSheet.setFrozenRows(1);
-
-  var leaveSheet = ss.getSheetByName('Leaves');
-  if (!leaveSheet) leaveSheet = ss.insertSheet('Leaves');
-  leaveSheet.clear();
-  var leaveHeaders = ['id', 'taskId', 'taskTitle', 'memberId', 'memberName', 'dept', 'timeLabel', 'reason', 'urgent', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'];
-  leaveSheet.appendRow(leaveHeaders);
-  leaveSheet.getRange(1, 1, 1, leaveHeaders.length).setBackground('#92400e').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
-  leaveSheet.setFrozenRows(1);
-
-  // 3. Xóa bỏ sheet mặc định 'Trang tính1' hoặc 'Sheet1' nếu còn tồn tại
-  var allSheets = ss.getSheets();
-  var keepSheets = DEPARTMENT_SHEETS.concat(APP_SHEETS);
-  for (var k = 0; k < allSheets.length; k++) {
-    var sName = allSheets[k].getName();
-    if (keepSheets.indexOf(sName) === -1 && allSheets.length > keepSheets.length) {
-      try {
-        ss.deleteSheet(allSheets[k]);
-      } catch(err) {}
-    }
-  }
-
-  SpreadsheetApp.flush();
-  Logger.log('Đã hoàn tất dọn dẹp và khởi tạo thành công ' + totalSeeded + ' thành viên chuẩn 8 cột vào 7 sheet ban!');
-}
-
-/**
- * Đọc thống kê toàn bộ các tab hiện có trong Google Sheet (chỉ đọc)
- */
-function handleInspectSheets(ss) {
-  var opsSheets = ['Tasks', 'Swaps', 'Leaves'];
-  var sysSheets = ['AdminRoles', 'ArchivedMembers', 'AuthCredentials', 'DeletedTombstones', 'AuditLogs'];
-  var sheets = ss.getSheets();
-  var list = [];
-  for (var i = 0; i < sheets.length; i++) {
-    var s = sheets[i];
-    var name = s.getName();
-    var cat = 'unknown';
-    if (DEPARTMENT_SHEETS.indexOf(name) !== -1) cat = 'department';
-    else if (opsSheets.indexOf(name) !== -1) cat = 'ops';
-    else if (sysSheets.indexOf(name) !== -1) cat = 'system';
-    else if (name === 'Posts' || name === 'Sheet1' || name === 'Trang tính1') cat = 'redundant';
-
-    list.push({
-      index: i + 1,
-      name: name,
-      category: cat,
-      lastRow: s.getLastRow(),
-      lastCol: s.getLastColumn(),
-      maxRows: s.getMaxRows(),
-      maxCols: s.getMaxColumns(),
-      isHidden: s.isSheetHidden(),
-      tabColor: s.getTabColor() || ''
-    });
-  }
-  return { success: true, totalSheets: list.length, sheets: list };
-}
-
-function trimBlankTail_(sheet, keepCols, minKeepRows) {
-  var lastRow = sheet.getLastRow();
-  var maxRows = sheet.getMaxRows();
-  var targetRows = Math.max(lastRow + 15, minKeepRows || 25);
-  if (maxRows > targetRows) {
-    try { sheet.deleteRows(targetRows + 1, maxRows - targetRows); } catch (e) {}
-  }
-
-  var maxCols = sheet.getMaxColumns();
-  if (maxCols > keepCols) {
-    var canDropCols = true;
-    if (lastRow > 0) {
-      var extraVals = sheet.getRange(1, keepCols + 1, lastRow, maxCols - keepCols).getValues();
-      for (var r = 0; r < extraVals.length && canDropCols; r++) {
-        for (var c = 0; c < extraVals[r].length; c++) {
-          if (String(extraVals[r][c] || '').trim() !== '') {
-            canDropCols = false;
-            break;
-          }
-        }
-      }
-    }
-    if (canDropCols) {
-      try { sheet.deleteColumns(keepCols + 1, maxCols - keepCols); } catch (e) {}
-    }
-  }
-}
-
-function styleGenericTableSheet_(sheet, headers, colWidths, headerBg, tabColor) {
-  var colCount = headers.length;
-  var existingCols = Math.max(colCount, sheet.getLastColumn());
-  var firstRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];
-  var headerNeedsWrite = false;
-  for (var h = 0; h < colCount; h++) {
-    if (!String(firstRow[h] || '').trim()) {
-      headerNeedsWrite = true;
-      break;
-    }
-  }
-  if (sheet.getLastRow() === 0 || headerNeedsWrite) {
-    for (var hi = 0; hi < colCount; hi++) {
-      if (!String(firstRow[hi] || '').trim()) {
-        sheet.getRange(1, hi + 1).setValue(headers[hi]);
-      }
-    }
-  }
-
-  trimBlankTail_(sheet, existingCols > colCount ? existingCols : colCount, 25);
-  var lastRow = sheet.getLastRow();
-  var styledCols = Math.max(colCount, sheet.getLastColumn());
-
-  var hdrRange = sheet.getRange(1, 1, 1, styledCols);
-  hdrRange
-    .setBackground(headerBg)
-    .setFontColor('#ffffff')
-    .setFontFamily('Be Vietnam Pro')
-    .setFontSize(10)
-    .setFontWeight('bold')
-    .setHorizontalAlignment('center')
-    .setVerticalAlignment('middle')
-    .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
-  sheet.setRowHeight(1, 36);
-  sheet.setFrozenRows(1);
-
-  if (lastRow > 1) {
-    var dataRows = lastRow - 1;
-    var dataRange = sheet.getRange(2, 1, dataRows, styledCols);
-    dataRange
-      .setFontFamily('Be Vietnam Pro')
-      .setFontSize(10)
-      .setFontColor('#0f172a')
-      .setVerticalAlignment('middle')
-      .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
-    var bgs = [];
-    for (var r = 0; r < dataRows; r++) {
-      var rowBg = (r % 2 === 1) ? '#f8fafc' : '#ffffff';
-      var line = [];
-      for (var c = 0; c < styledCols; c++) line.push(rowBg);
-      bgs.push(line);
-    }
-    dataRange.setBackgrounds(bgs);
-    sheet.setRowHeights(2, dataRows, 30);
-  }
-
-  sheet.getRange(1, 1, Math.max(1, lastRow), styledCols)
-    .setBorder(true, true, true, true, true, true, '#e2e8f0', SpreadsheetApp.BorderStyle.SOLID);
-
-  for (var w = 0; w < colWidths.length && w < styledCols; w++) {
-    sheet.setColumnWidth(w + 1, colWidths[w]);
-  }
-  sheet.setTabColor(tabColor);
-}
-
-/**
- * Dọn các sheet thừa, quy chuẩn lại toàn bộ 11 cột Ban + Nghiệp vụ + Hệ thống và trình bày sạch đẹp
- */
-function handleOptimizeAndBeautifySheets(ss, hideSystemSheets) {
-  var deptHeaders = ['Mã ID', 'Họ và Tên', 'Lớp', 'Ban chuyên môn', 'Chức vụ', 'Y tế', 'Số điện thoại', 'Liên hệ khẩn cấp', 'Số ca hoàn thành', 'Số ca sinh hoạt', 'MSSV'];
-  var deptWidths = [105, 195, 120, 155, 165, 120, 130, 135, 130, 125, 130];
-  var deptColors = ['#0f172a', '#0369a1', '#0284c7', '#0d9488', '#059669', '#4f46e5', '#7c3aed'];
-
-  var opsSchemas = {
-    'Tasks': {
-      headers: ['id', 'title', 'location', 'time', 'quota', 'joinedMembers', 'assignedMembers', 'waitlist', 'leaderId', 'checkedInMembers', 'checkinLogs', 'lockDeadline', 'status', 'departmentQuotas', 'notes', 'category'],
-      widths: [110, 230, 175, 165, 70, 150, 150, 120, 100, 150, 180, 135, 85, 170, 200, 85],
-      headerBg: '#1e3a8a',
-      tabColor: '#1d4ed8'
-    },
-    'Swaps': {
-      headers: ['id', 'taskId', 'taskTitle', 'fromId', 'fromName', 'fromClass', 'toId', 'toName', 'currentShift', 'reason', 'type', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'],
-      widths: [130, 105, 180, 95, 155, 105, 95, 155, 165, 190, 85, 95, 145, 100, 145],
-      headerBg: '#92400e',
-      tabColor: '#d97706'
-    },
-    'Leaves': {
-      headers: ['id', 'taskId', 'taskTitle', 'memberId', 'memberName', 'dept', 'timeLabel', 'reason', 'urgent', 'status', 'createdAt', 'resolvedBy', 'resolvedAt'],
-      widths: [130, 105, 180, 95, 155, 140, 160, 200, 75, 95, 145, 100, 145],
-      headerBg: '#9a3412',
-      tabColor: '#ea580c'
-    }
-  };
-
-  var sysSchemas = {
-    'AdminRoles': {
-      headers: ['memberId', 'isAdmin', 'isShiftLeader', 'updatedBy', 'updatedAt'],
-      widths: [110, 85, 110, 110, 170]
-    },
-    'ArchivedMembers': {
-      headers: ['Mã ID', 'Họ và Tên', 'Sheet gốc', 'Dữ liệu JSON', 'Người xóa', 'Thời gian xóa'],
-      widths: [105, 185, 150, 320, 110, 170]
-    },
-    'AuthCredentials': {
-      headers: ['Mã ID', 'PasswordHash', 'UpdatedAt'],
-      widths: [110, 320, 170]
-    },
-    'DeletedTombstones': {
-      headers: ['ID', 'Type', 'DeletedAt'],
-      widths: [150, 100, 170]
-    },
-    'AuditLogs': {
-      headers: ['id', 'type', 'taskId', 'memberId', 'actorId', 'detail', 'createdAt'],
-      widths: [160, 120, 140, 110, 110, 280, 170]
-    }
-  };
-
-  var opsOrder = ['Tasks', 'Swaps', 'Leaves'];
-  var sysOrder = ['AdminRoles', 'ArchivedMembers', 'AuthCredentials', 'DeletedTombstones', 'AuditLogs'];
-  var knownSet = {};
-  DEPARTMENT_SHEETS.concat(opsOrder).concat(sysOrder).forEach(function(n) { knownSet[n] = true; });
-
-  // Đảm bảo sheet nghiệp vụ có đủ nếu chưa tồn tại (không xóa dữ liệu cũ)
-  for (var oi = 0; oi < opsOrder.length; oi++) {
-    var oname = opsOrder[oi];
-    if (!ss.getSheetByName(oname)) {
-      var osCreated = ss.insertSheet(oname);
-      osCreated.appendRow(opsSchemas[oname].headers);
-    }
-  }
-
-  // 1. Dọn sheet thừa (chỉ xóa Posts / Sheet1 / Trang tính1 hoặc sheet rỗng <= 1 dòng)
-  var deletedSheets = [];
-  var keptUnknownSheets = [];
-  var allSheets = ss.getSheets();
-  for (var i = 0; i < allSheets.length; i++) {
-    var sh = allSheets[i];
-    var sName = sh.getName();
-    if (knownSet[sName]) continue;
-    var lRow = sh.getLastRow();
-    var isDeadName = (sName === 'Posts' || sName === 'Sheet1' || sName === 'Trang tính1');
-    if (isDeadName || lRow <= 1) {
-      if (ss.getSheets().length > 1) {
-        try {
-          ss.deleteSheet(sh);
-          deletedSheets.push({ name: sName, lastRow: lRow, reason: isDeadName ? 'dead_or_default_sheet' : 'empty_sheet' });
-        } catch (delErr) {
-          keptUnknownSheets.push({ name: sName, lastRow: lRow, error: delErr.toString() });
-        }
-      }
-    } else {
-      keptUnknownSheets.push({ name: sName, lastRow: lRow });
-    }
-  }
-
-  // 2. Quy chuẩn & làm đẹp 7 Sheet Ban chuyên môn
-  var formattedDepartments = [];
-  for (var d = 0; d < DEPARTMENT_SHEETS.length; d++) {
-    var dName = DEPARTMENT_SHEETS[d];
-    var dSheet = ss.getSheetByName(dName);
-    if (!dSheet) {
-      dSheet = ss.insertSheet(dName);
-      dSheet.appendRow(deptHeaders);
-    }
-    try { dSheet.showSheet(); } catch (e) {}
-
-    // Đảm bảo 11 tiêu đề chuẩn ở dòng 1 và định dạng text/number trước khi chuẩn hóa SĐT
-    dSheet.getRange(1, 1, 1, deptHeaders.length).setValues([deptHeaders]);
-    dSheet.getRange('A:H').setNumberFormat('@');
-    dSheet.getRange('I:J').setNumberFormat('0');
-    dSheet.getRange('K:K').setNumberFormat('@');
-    trimBlankTail_(dSheet, deptHeaders.length, 30);
-
-    var dLastRow = dSheet.getLastRow();
-    var hdrRange = dSheet.getRange(1, 1, 1, deptHeaders.length);
-    hdrRange
-      .setBackground('#0f172a')
-      .setFontColor('#ffffff')
-      .setFontFamily('Be Vietnam Pro')
-      .setFontSize(10)
-      .setFontWeight('bold')
-      .setHorizontalAlignment('center')
-      .setVerticalAlignment('middle')
-      .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
-    dSheet.setRowHeight(1, 38);
-    dSheet.setFrozenRows(1);
-
-    if (dLastRow > 1) {
-      var count = dLastRow - 1;
-      var dataRange = dSheet.getRange(2, 1, count, deptHeaders.length);
-      var vals = dataRange.getValues();
-
-      // Chuẩn hóa cột SĐT (G) & ICE (H) giữ nguyên số 0 đầu, không làm mất dữ liệu dòng
-      var phoneVals = [];
-      for (var r = 0; r < count; r++) {
-        var pG = cleanPhone(vals[r][6]);
-        var pH = cleanPhone(vals[r][7]) || pG;
-        phoneVals.push([pG ? ("'" + pG) : '', pH ? ("'" + pH) : '']);
-      }
-      dSheet.getRange(2, 7, count, 2).setValues(phoneVals);
-
-      // Style đồng bộ theo bảng (batch matrix)
-      var bgs = [];
-      var fColors = [];
-      var fWeights = [];
-      for (var ri = 0; ri < count; ri++) {
-        var rowBg = (ri % 2 === 1) ? '#f8fafc' : '#ffffff';
-        var roleLower = String(vals[ri][4] || '').toLowerCase();
-        var isOfficer = roleLower.indexOf('chủ nhiệm') !== -1 || roleLower.indexOf('trưởng ban') !== -1 || roleLower.indexOf('phó ban') !== -1;
-
-        bgs.push([rowBg, rowBg, rowBg, rowBg, rowBg, rowBg, rowBg, rowBg, rowBg, rowBg, rowBg]);
-        fColors.push([
-          '#0369a1',
-          '#0f172a',
-          '#334155',
-          '#334155',
-          isOfficer ? '#0369a1' : '#0f172a',
-          '#475569',
-          '#047857',
-          '#be123c',
-          '#0369a1',
-          '#0f766e',
-          '#334155'
-        ]);
-        fWeights.push([
-          'bold',
-          'bold',
-          'normal',
-          'normal',
-          isOfficer ? 'bold' : 'normal',
-          'normal',
-          'bold',
-          'normal',
-          'bold',
-          'bold',
-          'normal'
-        ]);
-      }
-
-      dataRange
-        .setFontFamily('Be Vietnam Pro')
-        .setFontSize(10)
-        .setVerticalAlignment('middle')
-        .setBackgrounds(bgs)
-        .setFontColors(fColors)
-        .setFontWeights(fWeights);
-
-      dSheet.getRange(2, 1, count, 1).setHorizontalAlignment('center');
-      dSheet.getRange(2, 2, count, 1).setHorizontalAlignment('left').setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
-      dSheet.getRange(2, 3, count, 1).setHorizontalAlignment('center');
-      dSheet.getRange(2, 4, count, 2).setHorizontalAlignment('left').setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
-      dSheet.getRange(2, 6, count, 6).setHorizontalAlignment('center');
-      dSheet.setRowHeights(2, count, 30);
-    }
-
-    dSheet.getRange(1, 1, Math.max(1, dLastRow), deptHeaders.length)
-      .setBorder(true, true, true, true, true, true, '#e2e8f0', SpreadsheetApp.BorderStyle.SOLID);
-
-    var oldFilter = dSheet.getFilter();
-    if (oldFilter) {
-      try { oldFilter.remove(); } catch (e) {}
-    }
-    try {
-      dSheet.getRange(1, 1, Math.max(1, dLastRow), deptHeaders.length).createFilter();
-    } catch (e) {}
-
-    for (var wi = 0; wi < deptWidths.length; wi++) {
-      dSheet.setColumnWidth(wi + 1, deptWidths[wi]);
-    }
-    dSheet.setTabColor(deptColors[d % deptColors.length]);
-    formattedDepartments.push({ name: dName, rows: Math.max(0, dLastRow - 1) });
-  }
-
-  // 3. Quy chuẩn & làm đẹp 3 Sheet Nghiệp vụ
-  var formattedOps = [];
-  for (var ok = 0; ok < opsOrder.length; ok++) {
-    var opName = opsOrder[ok];
-    var opSheet = ss.getSheetByName(opName);
-    if (opSheet) {
-      try { opSheet.showSheet(); } catch (e) {}
-      var opConf = opsSchemas[opName];
-      styleGenericTableSheet_(opSheet, opConf.headers, opConf.widths, opConf.headerBg, opConf.tabColor);
-      formattedOps.push({ name: opName, rows: Math.max(0, opSheet.getLastRow() - 1) });
-    }
-  }
-
-  // 4. Chuẩn hóa & ẩn gọn 4 Sheet Hệ thống
-  var hiddenSystemSheets = [];
-  for (var sk = 0; sk < sysOrder.length; sk++) {
-    var sysName = sysOrder[sk];
-    var sysSheet = ss.getSheetByName(sysName);
-    if (sysSheet) {
-      var sysConf = sysSchemas[sysName];
-      styleGenericTableSheet_(sysSheet, sysConf.headers, sysConf.widths, '#334155', '#64748b');
-      if (hideSystemSheets) {
-        try { sysSheet.hideSheet(); } catch (e) {}
-        hiddenSystemSheets.push(sysName);
-      } else {
-        try { sysSheet.showSheet(); } catch (e) {}
-      }
-    }
-  }
-
-  // 5. Sắp xếp lại thứ tự tab chuẩn: 7 Ban -> 3 Nghiệp vụ -> 4 Hệ thống
-  var desiredOrder = DEPARTMENT_SHEETS.concat(opsOrder).concat(sysOrder);
-  var pos = 1;
-  for (var p = 0; p < desiredOrder.length; p++) {
-    var tSheet = ss.getSheetByName(desiredOrder[p]);
-    if (tSheet) {
-      try {
-        ss.setActiveSheet(tSheet);
-        ss.moveActiveSheet(pos);
-        pos++;
-      } catch (e) {}
-    }
-  }
-
-  SpreadsheetApp.flush();
-  var finalOrder = ss.getSheets().map(function(s) {
-    return { name: s.getName(), rows: Math.max(0, s.getLastRow() - 1), hidden: s.isSheetHidden() };
-  });
-
-  return {
-    success: true,
-    message: 'Đã dọn sheet thừa, quy chuẩn 11 cột và trình bày lại toàn bộ Google Sheet.',
-    deletedSheets: deletedSheets,
-    keptUnknownSheets: keptUnknownSheets,
-    formattedDepartments: formattedDepartments,
-    formattedOps: formattedOps,
-    hiddenSystemSheets: hiddenSystemSheets,
-    finalSheetOrder: finalOrder
-  };
-}

@@ -49,6 +49,7 @@ function supportsTopLayerExit() {
 function openSheetDialog(id) {
   const dlg = document.getElementById(id);
   if (!dlg) return;
+  delete dlg.dataset.swipeClosingToken;
   dlg.removeAttribute('data-closing');
   resetSheetInlineStyles(dlg);
   if (typeof dlg.showModal === 'function' && !dlg.open) {
@@ -224,11 +225,15 @@ function bindSwipeToDismissSheet(dlg) {
         if (dlg.open) try { dlg.close(); } catch (err) {}
         return;
       }
+      const swipeToken = String(++activeModalSwitchToken);
+      dlg.dataset.swipeClosingToken = swipeToken;
       panel.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
       panel.style.transform = 'translate3d(0, 100%, 0)';
       dlg.style.transition = 'opacity 190ms ease-out';
       dlg.style.opacity = '0';
       setTimeout(() => {
+        if (dlg.dataset.swipeClosingToken !== swipeToken) return;
+        delete dlg.dataset.swipeClosingToken;
         if (dlg.open) {
           dlg.style.transition = 'none';
           try { dlg.close(); } catch (err) {}

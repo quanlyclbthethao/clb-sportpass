@@ -255,6 +255,44 @@ function activateAuthenticatedSession(options = {}) {
   }, 450);
 }
 
+const SESSION_TOKEN_KEY = 'CLB_SESSION_TOKEN_V10';
+
+function getSessionToken() {
+  try {
+    return sessionStorage.getItem(SESSION_TOKEN_KEY) || localStorage.getItem(SESSION_TOKEN_KEY) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function setSessionToken(token, remember) {
+  const clean = String(token || '').trim();
+  try {
+    if (clean) sessionStorage.setItem(SESSION_TOKEN_KEY, clean);
+    else sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    if (remember && clean) localStorage.setItem(SESSION_TOKEN_KEY, clean);
+    else localStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch (e) {}
+}
+
+function getServerVerifiedPassHash(memberId) {
+  const cleanId = String(memberId || '').trim().toUpperCase();
+  if (!cleanId) return null;
+  try {
+    return localStorage.getItem('CLB_VERIFIED_PASS_' + cleanId);
+  } catch (e) {
+    return null;
+  }
+}
+
+function setServerVerifiedPassHash(memberId, hash) {
+  const cleanId = String(memberId || '').trim().toUpperCase();
+  if (!cleanId || !hash) return;
+  try {
+    localStorage.setItem('CLB_VERIFIED_PASS_' + cleanId, String(hash).toLowerCase());
+  } catch (e) {}
+}
+
 function checkStoredLoginSession() {
   hydrateLocalStateFromCache();
   rebuildMembersDirectory();
@@ -264,11 +302,12 @@ function checkStoredLoginSession() {
   const sessionCached = sessionStorage.getItem('CLB_SPORTPASS_AUTH_SESSION');
   const localCached = localStorage.getItem('CLB_SPORTPASS_AUTH_SESSION');
   const activeSessionJson = sessionCached || (rememberFlag === 'true' ? localCached : null);
+  const activeToken = getSessionToken();
 
   const chkRemember = document.getElementById('chkRememberLogin');
   if (chkRemember) chkRemember.checked = (rememberFlag !== 'false');
 
-  if (activeSessionJson) {
+  if (activeSessionJson && activeToken) {
     try {
       const parsed = normalizeMember(JSON.parse(activeSessionJson));
       if (parsed && !deletedSet.has(parsed.id.toUpperCase())) {
@@ -281,6 +320,11 @@ function checkStoredLoginSession() {
     } catch (e) {}
   }
 
+  if (activeSessionJson && !activeToken) {
+    localStorage.removeItem('CLB_SPORTPASS_AUTH_SESSION');
+    sessionStorage.removeItem('CLB_SPORTPASS_AUTH_SESSION');
+  }
+
   showLoginView(false);
 }
 
@@ -288,6 +332,9 @@ function completeUserLogin(memberObj, remember, verifiedHash = null, options = {
   currentUser = normalizeMember(memberObj);
   if (verifiedHash && verifiedHash !== DEFAULT_PASS_HASH) {
     currentUser.hasCustomPassword = true;
+  }
+  if (options.sessionToken) {
+    setSessionToken(options.sessionToken, remember);
   }
   hydrateLocalStateFromCache();
   rebuildMembersDirectory();
@@ -352,6 +399,7 @@ async function handleLoginSubmit(event) {
   try {
     const inputHash = await sha256Hex(pass);
     const localMatch = findLocalMemberByIdentifier(ident);
+    const verifiedHash = localMatch ? getServerVerifiedPassHash(localMatch.id) : null;
     const localHashMissingForServerPass = Boolean(
       localMatch &&
       localMatch.hasCustomPassword &&
@@ -359,7 +407,7 @@ async function handleLoginSubmit(event) {
       localStorage.getItem('CLB_USER_PASS_' + localMatch.id) === null
     );
 
-    if (localMatch && !localHashMissingForServerPass && (await verifyMemberPasswordHash(localMatch.id, inputHash))) {
+    if (localMatch && verifiedHash === inputHash && (await verifyMemberPasswordHash(localMatch.id, inputHash)) && (!navigator.onLine || getSessionToken())) {
       completeUserLogin(localMatch, remember, inputHash);
       return;
     }
@@ -369,6 +417,7 @@ async function handleLoginSubmit(event) {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
       const remoteIdent = (/^(?:\+?84[\d\s.\-]{8,}|0[\d\s.\-]{8,})$/.test(ident)) ? normalizePhoneVN(ident) : ident;
+      let networkFailed = false;
       try {
         const res = await fetch(
           `${GAS_API_URL}?action=login&identifier=${encodeURIComponent(remoteIdent)}&passwordHash=${encodeURIComponent(inputHash)}`,
@@ -381,22 +430,44 @@ async function handleLoginSubmit(event) {
             return;
           }
           setStoredPasswordHash(data.member.id, inputHash);
+          setServerVerifiedPassHash(data.member.id, inputHash);
           upsertCustomMember(data.member);
           rebuildMembersDirectory();
-          completeUserLogin(data.member, remember, inputHash);
+          completeUserLogin(data.member, remember, inputHash, { sessionToken: data.sessionToken || '' });
           return;
         }
-        if (data && data.code === 'WRONG_PASSWORD') {
+        if (data && (data.code === 'WRONG_PASSWORD' || data.code === 'PASSWORD_REQUIRED')) {
           showToast('Mật khẩu chưa chính xác.');
           passEl?.focus();
           return;
         }
+        if (data && !data.success) {
+          showToast(data.message || 'Không tìm thấy tài khoản trên máy chủ.');
+          identEl?.focus();
+          return;
+        }
+        networkFailed = true;
       } catch (err) {
-        // Offline / timeout fallback below
+        networkFailed = true;
       } finally {
         if (timer) clearTimeout(timer);
         setLoginButtonLoading(false);
       }
+
+      if (networkFailed) {
+        // Chỉ cho fallback khi online bị nghẽn nếu máy này ĐÃ từng xác thực hash với máy chủ (INV-C13)
+        if (localMatch && verifiedHash && verifiedHash === inputHash) {
+          completeUserLogin(localMatch, remember, inputHash);
+          return;
+        }
+        showToast('Không thể kết nối máy chủ để xác thực mật khẩu. Vui lòng thử lại.');
+        return;
+      }
+    }
+
+    if (!navigator.onLine && localMatch && !localHashMissingForServerPass && (await verifyMemberPasswordHash(localMatch.id, inputHash))) {
+      completeUserLogin(localMatch, remember, inputHash);
+      return;
     }
 
     if (localMatch) {
@@ -423,6 +494,7 @@ function executeLogoutAction() {
     clearInterval(currentSyncPollTimer);
     currentSyncPollTimer = null;
   }
+  setSessionToken('', false);
   localStorage.removeItem('CLB_SPORTPASS_AUTH_SESSION');
   localStorage.removeItem('CLB_REMEMBER_LOGIN');
   sessionStorage.removeItem('CLB_SPORTPASS_AUTH_SESSION');

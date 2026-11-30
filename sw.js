@@ -4,7 +4,7 @@
  * Hỗ trợ: Push Notifications, Offline Caching, Background Sync, Auto Cache Cleanup
  */
 
-const CACHE_VERSION = 'clb-sportpass-v9.0.0-varsity';
+const CACHE_VERSION = 'clb-sportpass-v10.0.0-varsity';
 const META_CACHE = 'clb-sportpass-meta';
 const STATIC_ASSETS = [
   './',
@@ -55,13 +55,14 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
-      fetch(req).then((networkRes) => {
-        if (networkRes && networkRes.ok) {
-          caches.open(CACHE_VERSION).then((cache) => cache.put(req, networkRes.clone())).catch(() => {});
-        }
-        return networkRes;
-      }).catch(() => {
-        return caches.match(req).then((cached) => cached || caches.match('./index.html'));
+      caches.match(req).then((cached) => {
+        const netFetch = fetch(req).then((networkRes) => {
+          if (networkRes && networkRes.ok) {
+            caches.open(CACHE_VERSION).then((cache) => cache.put(req, networkRes.clone())).catch(() => {});
+          }
+          return networkRes;
+        }).catch(() => cached || caches.match('./index.html'));
+        return cached || netFetch;
       })
     );
     return;
@@ -136,22 +137,17 @@ self.addEventListener('notificationclick', (event) => {
 async function checkNewTasksBackground() {
   try {
     if (typeof self.Notification === 'undefined' || self.Notification.permission !== 'granted') return;
-    const res = await fetch('https://script.google.com/macros/s/AKfycbwyVjhtQAk_6zr0crOKjJOje40z8Pcnl1dTdmDbW0E9DH5DD12jW3dtoq8zLSSth9Qw/exec?action=syncAll');
+    const res = await fetch('https://script.google.com/macros/s/AKfycbwyVjhtQAk_6zr0crOKjJOje40z8Pcnl1dTdmDbW0E9DH5DD12jW3dtoq8zLSSth9Qw/exec?action=publicTaskPing');
     const data = await res.json();
-    if (data && data.success && Array.isArray(data.tasks) && data.tasks.length > 0) {
-      const latest = data.tasks.slice().reverse().find((t) => {
-        const tid = String((t && t.id) || '');
-        return tid && !/^TASK_(TEST|ROTATION)_/i.test(tid);
-      }) || data.tasks[data.tasks.length - 1];
-      const latestId = String(latest && latest.id ? latest.id : '');
-      if (!latestId) return;
+    if (data && data.success && data.latestTaskId) {
+      const latestId = String(data.latestTaskId || '');
       const metaCache = await caches.open(META_CACHE);
       const prevRes = await metaCache.match('/last-notified-task-id');
       const prevId = prevRes ? await prevRes.text() : '';
       if (prevId === latestId) return;
       await metaCache.put('/last-notified-task-id', new Response(latestId));
-      await self.registration.showNotification('Nhiệm vụ mới: ' + (latest.title || 'CLB Thể Thao UHD'), {
-        body: `Thời gian: ${latest.time || 'Xem chi tiết'} • Địa điểm: ${latest.location || 'Tại trường'}${latest.notes ? ' • Ghi chú: ' + latest.notes : ''}`,
+      await self.registration.showNotification('Nhiệm vụ mới: ' + (data.latestTaskTitle || 'CLB Thể Thao UHD'), {
+        body: 'Vui lòng mở SportPass để xem chi tiết ca trực mới nhất.',
         icon: './icon.svg',
         badge: './icon.svg',
         tag: `task-${latestId}`,

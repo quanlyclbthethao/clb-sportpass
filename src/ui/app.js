@@ -73,7 +73,7 @@ function bindUiListeners() {
 
   // Members Modal + Admin Add/Delete Modals
   on('members-modal-close-x', 'click', closeMembersModal);
-  on('iptSearchMembers', 'input', renderMembersModalList);
+  on('iptSearchMembers', 'input', scheduleRenderMembersModalList);
   on('admin-add-member-btn', 'click', openAddMemberModal);
   on('add-member-close', 'click', closeAddMemberModal);
   on('add-fullname', 'input', updateAddMemberAutoId);
@@ -142,11 +142,11 @@ function bindUiListeners() {
   on('btnSwitchCameraScan', 'click', toggleCameraFacing);
   on('btnTorchCameraScan', 'click', toggleTorchFlash);
   on('iptQrFileUpload', 'change', handleQrFileSelected);
-  on('btnManualCheckin', 'click', () => handleScanQrPayload(document.getElementById('iptManualCheckinId')?.value || ''));
+  on('btnManualCheckin', 'click', () => handleManualCheckin(document.getElementById('iptManualCheckinId')?.value || ''));
   on('iptManualCheckinId', 'keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleScanQrPayload(document.getElementById('iptManualCheckinId')?.value || '');
+      handleManualCheckin(document.getElementById('iptManualCheckinId')?.value || '');
     }
   });
 
@@ -196,7 +196,9 @@ function exposeGlobalBridge() {
   window.openTaskMissionModal = openTaskMissionModal;
   window.calculateSmartRotation = calculateSmartRotation;
   window.runSmartRotationForTask = runSmartRotationForTask;
-  window.handleScanQrPayload = handleScanQrPayload;
+  window.handleScanQrPayload = handleCameraQrPayload;
+  window.handleCameraQrPayload = handleCameraQrPayload;
+  window.handleManualCheckin = handleManualCheckin;
   window.deduplicateTasks = deduplicateTasks;
   window.setColorScheme = setColorScheme;
   window.openSuccessCelebration = openSuccessCelebration;

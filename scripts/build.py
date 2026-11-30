@@ -30,6 +30,7 @@ CSS_FILES = [
 JS_FILES = [
     os.path.join(SRC_DIR, 'data', 'members.js'),
     os.path.join(SRC_DIR, 'data', 'defaults.js'),
+    os.path.join(SRC_DIR, 'core', 'domain-pure.js'),
     os.path.join(SRC_DIR, 'core', 'dom.js'),
     os.path.join(SRC_DIR, 'core', 'state.js'),
     os.path.join(SRC_DIR, 'core', 'security.js'),
@@ -81,10 +82,35 @@ def read_utf8(path):
         return f.read()
 
 
+def minify_css_safe(css_text):
+    no_comments = re.sub(r'/\*[\s\S]*?\*/', '', css_text)
+    lines = []
+    for line in no_comments.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        lines.append(s)
+    joined = ' '.join(lines)
+    joined = re.sub(r'\s*([{};,])\s*', r'\1', joined)
+    joined = joined.replace(';}', '}')
+    return joined
+
+
+def minify_js_safe(js_text):
+    out_lines = []
+    for line in js_text.splitlines():
+        s = line.strip()
+        if not s or s.startswith('//'):
+            continue
+        out_lines.append(s)
+    return '\n'.join(out_lines)
+
+
 def main():
     shell = read_utf8(SHELL_PATH)
-    css_bundle = '\n\n'.join(f'/* === {os.path.basename(p)} === */\n' + read_utf8(p).strip() for p in CSS_FILES)
-    js_bundle = '\n\n'.join(f'// === {os.path.basename(p)} ===\n' + read_utf8(p).strip() for p in JS_FILES)
+    css_bundle = '\n'.join(minify_css_safe(read_utf8(p)) for p in CSS_FILES)
+    js_raw = '\n\n'.join(f'// === {os.path.basename(p)} ===\n' + read_utf8(p).strip() for p in JS_FILES)
+    js_bundle = '\n'.join(minify_js_safe(read_utf8(p)) for p in JS_FILES)
 
     # Gate 1: Node syntax check on full JS bundle
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tmp:
@@ -139,11 +165,20 @@ def main():
     for tag in ext_scripts:
         assert 'integrity="sha384-' in tag, f'Missing SRI hash on script tag: {tag}'
 
+    # Gate 6: Property-based test suite (fast-check)
+    prop_test = os.path.join(ROOT_DIR, 'tests', 'properties.test.mjs')
+    if os.path.isfile(prop_test):
+        prop_res = subprocess.run(['node', '--test', prop_test], cwd=ROOT_DIR, capture_output=True, text=True, encoding='utf-8')
+        if prop_res.returncode != 0:
+            print('PROPERTY TESTS FAILED:\n', prop_res.stdout, prop_res.stderr)
+            sys.exit(1)
+
     with open(OUT_PATH, 'w', encoding='utf-8', newline='\n') as f:
         f.write(output)
 
+    out_bytes = len(output.encode('utf-8'))
     print(f'[BUILD OK] Assembled {len(CSS_FILES)} CSS + {len(JS_FILES)} JS modules -> {OUT_PATH}')
-    print(f'[METRICS] Output size: {len(output):,} bytes | Top-level functions: {len(fn_names)} (0 duplicates) | JS AST: VALID | External SRI: {len(ext_scripts)}/{len(ext_scripts)}')
+    print(f'[METRICS] Output size: {out_bytes:,} bytes (UTF-8) | Top-level functions: {len(fn_names)} (0 duplicates) | JS AST: VALID | External SRI: {len(ext_scripts)}/{len(ext_scripts)}')
 
 
 if __name__ == '__main__':

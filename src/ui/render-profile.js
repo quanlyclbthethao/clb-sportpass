@@ -223,6 +223,16 @@ async function handleAvatarFileSelect(event) {
 }
 
 // ==================== MEMBERS MODAL ("THÀNH VIÊN CLB") ====================
+let membersSearchDebounceTimer = 0;
+
+function scheduleRenderMembersModalList() {
+  if (membersSearchDebounceTimer) clearTimeout(membersSearchDebounceTimer);
+  membersSearchDebounceTimer = setTimeout(() => {
+    membersSearchDebounceTimer = 0;
+    renderMembersModalList();
+  }, 120);
+}
+
 function openMembersModal() {
   renderMembersModalList();
   openSheetDialog('members-modal');
@@ -288,7 +298,7 @@ function renderMembersModalList() {
     const isExpanded = isAdmin && expandedAdminMemberId === m.id;
 
     const adminDrawer = isExpanded
-      ? el('div', { className: 'mini-action-grid', style: { width: '100%', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' } },
+      ? el('div', { className: 'member-admin-drawer mini-action-grid', style: { width: '100%', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' } },
           !isMe
             ? el('button', {
                 type: 'button',
@@ -468,7 +478,7 @@ async function saveEditProfileAction() {
       if (dobParts) {
         newDob = `${dobParts[1].padStart(2, '0')}/${dobParts[2].padStart(2, '0')}/${dobParts[3]}`;
       }
-      if (!DOB_REGEX.test(newDob)) {
+      if (!isValidCalendarDob(newDob)) {
         showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY (ví dụ: 08/06/2003).');
         document.getElementById('input-dob')?.focus();
         return;
@@ -682,7 +692,7 @@ async function submitSelfRegisterAction(ev) {
     const confirmPass = (document.getElementById('reg-confirm-password')?.value || '').trim();
 
     if (hoTen.length < 2) { showToast('Vui lòng nhập đầy đủ họ và tên.'); document.getElementById('reg-fullname')?.focus(); return; }
-    if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('reg-dob')?.focus(); return; }
+    if (!isValidCalendarDob(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('reg-dob')?.focus(); return; }
     if (!rawPhone || normPhone.length < 9) { showToast('Vui lòng nhập số điện thoại hợp lệ (>= 9 số).'); document.getElementById('reg-phone')?.focus(); return; }
     if (!lop) { showToast('Vui lòng nhập Khoa / Lớp.'); document.getElementById('reg-faculty')?.focus(); return; }
     if (pass.length < 6) { showToast('Mật khẩu cần tối thiểu 6 ký tự.'); document.getElementById('reg-password')?.focus(); return; }
@@ -713,6 +723,7 @@ async function submitSelfRegisterAction(ev) {
     });
 
     setStoredPasswordHash(memberId, passHash);
+    if (typeof setServerVerifiedPassHash === 'function') setServerVerifiedPassHash(memberId, passHash);
     upsertCustomMember(newMember);
     rebuildMembersDirectory();
     dispatchBackendMutation('REGISTER_MEMBER', {
@@ -789,7 +800,7 @@ async function submitAddMemberAction(ev) {
     const initPass = (document.getElementById('add-password')?.value || '').trim() || '123456';
 
     if (hoTen.length < 2) { showToast('Vui lòng nhập họ và tên thành viên.'); document.getElementById('add-fullname')?.focus(); return; }
-    if (!DOB_REGEX.test(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('add-dob')?.focus(); return; }
+    if (!isValidCalendarDob(dob)) { showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY.'); document.getElementById('add-dob')?.focus(); return; }
     if (initPass.length < 6) { showToast('Mật khẩu khởi tạo cần tối thiểu 6 ký tự.'); return; }
 
     const dupErr = checkStudentCodeAndPhoneConflict(studentCode, rawPhone ? normPhone : '');
@@ -825,6 +836,7 @@ async function submitAddMemberAction(ev) {
     });
 
     setStoredPasswordHash(memberId, passHash);
+    if (typeof setServerVerifiedPassHash === 'function') setServerVerifiedPassHash(memberId, passHash);
     upsertCustomMember(newMember);
     rebuildMembersDirectory();
     saveLocalState();

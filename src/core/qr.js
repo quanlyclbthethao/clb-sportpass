@@ -269,34 +269,55 @@ async function startQrScanner(targetTaskId = null) {
   }
 }
 
-function tickQrScan(session = scannerSessionId) {
+let lastQrScanFrameAt = 0;
+let nativeBarcodeDetector = null;
+let isQrDetectInFlight = false;
+
+async function tickQrScan(session = scannerSessionId) {
   const video = document.getElementById('qrScannerVideo');
   if (!video || !qrScannerStream || session !== scannerSessionId) return;
-  if (video.videoWidth === 0 || video.videoHeight === 0) {
-    qrScanAnimFrame = requestAnimationFrame(() => tickQrScan(session));
-    return;
-  }
+  const nowPerf = performance.now();
 
-  try {
-    const canvas = document.getElementById('qrScannerCanvas') || document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  if (video.videoWidth > 0 && video.videoHeight > 0 && !isQrDetectInFlight && (nowPerf - lastQrScanFrameAt) >= 150) {
+    lastQrScanFrameAt = nowPerf;
+    isQrDetectInFlight = true;
+    try {
+      let decodedText = '';
+      if (!nativeBarcodeDetector && typeof window.BarcodeDetector === 'function') {
+        try { nativeBarcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { nativeBarcodeDetector = null; }
+      }
+      if (nativeBarcodeDetector) {
+        const codes = await nativeBarcodeDetector.detect(video).catch(() => []);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          decodedText = codes[0].rawValue;
+        }
+      } else if (typeof window.jsQR === 'function') {
+        const canvas = document.getElementById('qrScannerCanvas') || document.createElement('canvas');
+        const scale = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight));
+        const w = Math.max(1, Math.round(video.videoWidth * scale));
+        const h = Math.max(1, Math.round(video.videoHeight * scale));
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+        if (code && code.data) decodedText = code.data;
+      }
 
-    if (typeof window.jsQR === 'function') {
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = window.jsQR(imgData.data, imgData.width, imgData.height);
-      if (code && code.data) {
+      if (decodedText && session === scannerSessionId) {
         const now = Date.now();
-        if (code.data !== lastScannedCode || (now - lastScannedAt) > 1500) {
-          lastScannedCode = code.data;
+        if (decodedText !== lastScannedCode || (now - lastScannedAt) > 1500) {
+          lastScannedCode = decodedText;
           lastScannedAt = now;
-          handleScanQrPayload(code.data);
+          handleCameraQrPayload(decodedText);
         }
       }
+    } catch (e) {
+    } finally {
+      isQrDetectInFlight = false;
     }
-  } catch (e) {}
+  }
 
   if (session === scannerSessionId && qrScannerStream) {
     qrScanAnimFrame = requestAnimationFrame(() => tickQrScan(session));
@@ -321,7 +342,7 @@ function handleQrFileSelected(event) {
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = window.jsQR(imgData.data, imgData.width, imgData.height);
         if (code && code.data) {
-          handleScanQrPayload(code.data);
+          handleCameraQrPayload(code.data);
           return;
         }
       }
@@ -345,43 +366,45 @@ function toggleTorchFlash() {
   track.applyConstraints({ advanced: [{ torch: isTorchOn }] }).catch(() => {});
 }
 
-function handleScanQrPayload(rawCode) {
+// Camera/File QR bắt buộc đúng chuẩn SPORTPASS:CHECKIN trong cửa sổ ±90s (INV-C3)
+function handleCameraQrPayload(rawCode) {
+  if (!rawCode) return;
+  const selTask = document.getElementById('selScanTaskId')?.value || '';
+  const fallbackTask = selTask || currentScanTargetTaskId || (currentTasks[0] ? currentTasks[0].id : '');
+  const parsed = parseCameraQrPayload(rawCode, fallbackTask, Date.now());
+  if (!parsed.ok) {
+    showToast(
+      parsed.reason === 'EXPIRED'
+        ? 'Mã QR đã hết hạn (quá 90 giây), vui lòng làm mới thẻ QR.'
+        : 'Mã QR không hợp lệ hoặc sai định dạng SportPass.',
+      'error'
+    );
+    return;
+  }
+  handleQrCheckinAction(parsed.taskId, parsed.memberId);
+}
+
+function handleManualCheckin(rawCode) {
   if (!rawCode) return;
   const trimmed = String(rawCode).trim();
   const selTask = document.getElementById('selScanTaskId')?.value || '';
-  let taskId = selTask || currentScanTargetTaskId || (currentTasks[0] ? currentTasks[0].id : '');
-  let memberId = '';
-
+  const fallbackTask = selTask || currentScanTargetTaskId || (currentTasks[0] ? currentTasks[0].id : '');
   if (trimmed.startsWith('SPORTPASS:CHECKIN:')) {
-    const parts = trimmed.split(':');
-    taskId = parts[2] || taskId;
-    memberId = parts[3] || '';
-    const scannedSlot = Number(parts[4]);
-    const nowSlot = Math.floor(Date.now() / 45000);
-    if (!Number.isFinite(scannedSlot) || Math.abs(nowSlot - scannedSlot) > 2) {
-      showToast('Mã QR đã hết hạn (quá 90 giây), vui lòng làm mới thẻ QR.', 'error');
-      return;
-    }
-  } else if (trimmed.startsWith('#')) {
+    handleCameraQrPayload(trimmed);
+    return;
+  }
+  let memberId = trimmed;
+  if (trimmed.startsWith('#')) {
     const hashBody = trimmed.slice(1).trim();
     memberId = hashBody.includes('·') ? hashBody.split('·')[0].trim() : hashBody.split(/\s+/)[0];
   } else if (trimmed.startsWith('PASS-')) {
     memberId = trimmed.split('-')[1] || '';
-  } else if (trimmed.startsWith('{')) {
-    try {
-      const parsedPayload = JSON.parse(rawCode);
-      memberId = parsedPayload.memberId || parsedPayload.id || '';
-      taskId = parsedPayload.taskId || taskId;
-    } catch (e) {}
-  } else {
-    memberId = trimmed;
   }
-
   if (!memberId) {
-    showToast('Mã QR không chứa mã hội viên hợp lệ.');
+    showToast('Vui lòng nhập Mã ID, MSSV hoặc SĐT hợp lệ.');
     return;
   }
-  handleQrCheckinAction(taskId, memberId);
+  handleQrCheckinAction(fallbackTask, memberId);
 }
 
 function handleQrCheckinAction(taskId, memberId) {

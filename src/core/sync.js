@@ -1,7 +1,8 @@
-// SportPass V9.0 — Session-Safe Bidirectional Google Apps Script Sync, Tombstones & Lazy Renders
+// SportPass V10.0 — Token-Authenticated, Epoch-Isolated Bidirectional Sync & Batch Mutator
 
 let syncInFlightPromise = null;
 let syncAbortController = null;
+let unauthorizedPromptedEpoch = -1;
 
 function enqueueOfflineMutation(type, payload) {
   offlineMutationQueue.push({
@@ -13,11 +14,29 @@ function enqueueOfflineMutation(type, payload) {
   saveLocalState();
 }
 
-function reconcileMutationResponse(type, payload, data) {
+function handleUnauthorizedSyncResponse(reqEpoch) {
+  if (reqEpoch !== authSessionEpoch || unauthorizedPromptedEpoch === reqEpoch) return;
+  unauthorizedPromptedEpoch = reqEpoch;
+  if (typeof setSessionToken === 'function') setSessionToken('', false);
+  if (typeof showToast === 'function') {
+    showToast('Phiên máy chủ đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.', 'warning');
+  }
+}
+
+function reconcileMutationResponse(type, payload, data, reqEpoch) {
+  if (typeof reqEpoch === 'number' && reqEpoch !== authSessionEpoch) return;
+  if (data && data.code === 'UNAUTHORIZED') {
+    handleUnauthorizedSyncResponse(typeof reqEpoch === 'number' ? reqEpoch : authSessionEpoch);
+    return;
+  }
   if (!data || data.success !== true) return;
+
   if ((type === 'REGISTER_MEMBER' || type === 'ADD_MEMBER') && payload && data.member) {
     const serverMem = normalizeMember(data.member);
     if (!serverMem) return;
+    if (data.sessionToken && typeof setSessionToken === 'function') {
+      setSessionToken(data.sessionToken, localStorage.getItem('CLB_REMEMBER_LOGIN') === 'true');
+    }
     const prevId = String(payload.id || '').trim();
     if (prevId && serverMem.id !== prevId) {
       const oldHash = localStorage.getItem('CLB_USER_PASS_HASH_' + prevId);
@@ -68,7 +87,6 @@ function reconcileMutationResponse(type, payload, data) {
     const isActivity = payload.metric === 'activity';
     const offsetKey = isActivity ? 'activityOffset' : 'shiftOffset';
     const serverTotal = Math.max(0, Number(data.newShifts) || 0);
-    const delta = Number(payload.delta) || 0;
     const counts = getMemberTaskCheckinCounts(mid);
     const taskCount = isActivity ? counts.activitiesCheckedIn : counts.shiftsCheckedIn;
 
@@ -80,22 +98,16 @@ function reconcileMutationResponse(type, payload, data) {
 
     let nextOffset = 0;
     const applyOne = (m) => {
-      const curOffset = Number(m[offsetKey]) || 0;
-      const targetDisplayed = Math.max(0, serverTotal + (curOffset - delta));
-      const baseVal = Math.max(serverTotal, taskCount);
-      nextOffset = targetDisplayed - baseVal;
-      if (isActivity) {
-        m.soCaSinhHoat = serverTotal;
-      } else {
-        m.soCaHoanThanh = serverTotal;
-        m.soCa = serverTotal;
-      }
+      const curRaw = isActivity ? (Number(m.soCaSinhHoat) || 0) : (Number(m.soCaHoanThanh ?? m.soCa ?? 0) || 0);
+      const res = reconcileShiftAdjustOffsetPure({ curRaw, taskCount, curOffset: m[offsetKey], serverTotal });
+      nextOffset = res.nextOffset;
+      if (isActivity) m.soCaSinhHoat = res.serverTotal;
+      else { m.soCaHoanThanh = res.serverTotal; m.soCa = res.serverTotal; }
       m[offsetKey] = nextOffset;
     };
 
-    for (const m of (membersDirectory || [])) {
-      if (m && m.id === mid) applyOne(m);
-    }
+    const dirMem = getMemberById(mid);
+    if (dirMem) applyOne(dirMem);
     if (currentUser && currentUser.id === mid) {
       applyOne(currentUser);
       if (typeof persistUserSession === 'function') persistUserSession(currentUser);
@@ -110,67 +122,133 @@ function reconcileMutationResponse(type, payload, data) {
   }
 }
 
+const MUTATION_ACTION_SPEC = {
+  DELETE_TASK: ['deleteTask', p => ({ taskId: p.taskId || '' })],
+  CREATE_TASK: ['createTask', p => ({ task: JSON.stringify(p) })],
+  CLAIM_TASK: ['claimTask', p => ({ taskId: p.taskId || '', memberId: p.memberId || '', waitlist: Boolean(p.waitlist) })],
+  WITHDRAW_TASK: ['withdrawTask', p => ({ taskId: p.taskId || '', memberId: p.memberId || '', reason: p.reason || '' })],
+  QR_CHECKIN: ['checkinMember', p => ({ taskId: p.taskId || '', memberId: p.memberId || '', adminId: p.scannerId || p.adminId || '' })],
+  SHIFT_ADJUST: ['adjustMemberShifts', p => ({ memberId: p.memberId || '', delta: p.delta || 0, metric: p.metric || 'shift', reason: p.reason || '', adminActorId: p.adminActorId || '' })],
+  UPDATE_ROLE: ['updateMemberRole', p => ({ memberId: p.memberId || '', isAdmin: Boolean(p.isAdmin), isShiftLeader: Boolean(p.isShiftLeader), adminActorId: p.adminActorId || '' })],
+  UPDATE_PROFILE: ['updateProfile', p => ({
+    memberId: p.memberId || '', adminActorId: currentUser ? currentUser.id : '',
+    hoTen: p.hoTen || '', studentCode: p.studentCode || '', lop: p.lop || '',
+    boMon: p.boMon || '', chucVu: p.chucVu || '', sdt: p.sdt || '', ice: p.ice || '', yTe: p.yTe || ''
+  })],
+  REGISTER_MEMBER: ['registerMember', p => ({ member: JSON.stringify(p) })],
+  ADD_MEMBER: ['addMember', p => ({ member: JSON.stringify(p), adminActorId: p.adminActorId || '' })],
+  DELETE_MEMBER: ['deleteMember', p => ({ memberId: p.memberId || '', adminActorId: p.adminActorId || '' })],
+  UPDATE_PASSWORD: ['updatePassword', p => ({ memberId: p.memberId || '', oldPasswordHash: p.oldPasswordHash || '', newPasswordHash: p.newPasswordHash || '' })],
+  CREATE_SWAP: ['createSwap', p => ({ swap: JSON.stringify(p) })],
+  CREATE_LEAVE: ['createLeave', p => ({ leave: JSON.stringify(p) })],
+  RESOLVE_SWAP: ['resolveSwap', p => ({ swapId: p.id || '', status: p.status || 'approved', resolvedBy: p.resolvedBy || '' })],
+  RESOLVE_LEAVE: ['resolveLeave', p => ({ leaveId: p.id || '', status: p.status || 'approved', resolvedBy: p.resolvedBy || '' })]
+};
+
 function buildMutationUrl(mut) {
-  const p = mut.payload || {};
-  if (mut.type === 'DELETE_TASK') return `${GAS_API_URL}?action=deleteTask&taskId=${encodeURIComponent(p.taskId || '')}`;
-  if (mut.type === 'CREATE_TASK') return `${GAS_API_URL}?action=createTask&task=${encodeURIComponent(JSON.stringify(p))}`;
-  if (mut.type === 'CLAIM_TASK') return `${GAS_API_URL}?action=claimTask&taskId=${encodeURIComponent(p.taskId || '')}&memberId=${encodeURIComponent(p.memberId || '')}&waitlist=${Boolean(p.waitlist)}`;
-  if (mut.type === 'WITHDRAW_TASK') return `${GAS_API_URL}?action=withdrawTask&taskId=${encodeURIComponent(p.taskId || '')}&memberId=${encodeURIComponent(p.memberId || '')}&reason=${encodeURIComponent(p.reason || '')}`;
-  if (mut.type === 'QR_CHECKIN') return `${GAS_API_URL}?action=checkinMember&taskId=${encodeURIComponent(p.taskId || '')}&memberId=${encodeURIComponent(p.memberId || '')}&adminId=${encodeURIComponent(p.scannerId || p.adminId || '')}`;
-  if (mut.type === 'SHIFT_ADJUST') return `${GAS_API_URL}?action=adjustMemberShifts&memberId=${encodeURIComponent(p.memberId || '')}&delta=${encodeURIComponent(p.delta || 0)}&metric=${encodeURIComponent(p.metric || 'shift')}&reason=${encodeURIComponent(p.reason || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
-  if (mut.type === 'UPDATE_ROLE') return `${GAS_API_URL}?action=updateMemberRole&memberId=${encodeURIComponent(p.memberId || '')}&isAdmin=${Boolean(p.isAdmin)}&isShiftLeader=${Boolean(p.isShiftLeader)}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
-  if (mut.type === 'UPDATE_PROFILE') return `${GAS_API_URL}?action=updateProfile&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(currentUser ? currentUser.id : '')}&hoTen=${encodeURIComponent(p.hoTen || '')}&studentCode=${encodeURIComponent(p.studentCode || '')}&lop=${encodeURIComponent(p.lop || '')}&boMon=${encodeURIComponent(p.boMon || '')}&chucVu=${encodeURIComponent(p.chucVu || '')}&sdt=${encodeURIComponent(p.sdt || '')}&ice=${encodeURIComponent(p.ice || '')}&yTe=${encodeURIComponent(p.yTe || '')}`;
-  if (mut.type === 'REGISTER_MEMBER') return `${GAS_API_URL}?action=registerMember&member=${encodeURIComponent(JSON.stringify(p))}`;
-  if (mut.type === 'ADD_MEMBER') return `${GAS_API_URL}?action=addMember&member=${encodeURIComponent(JSON.stringify(p))}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
-  if (mut.type === 'DELETE_MEMBER') return `${GAS_API_URL}?action=deleteMember&memberId=${encodeURIComponent(p.memberId || '')}&adminActorId=${encodeURIComponent(p.adminActorId || '')}`;
-  if (mut.type === 'UPDATE_PASSWORD') return `${GAS_API_URL}?action=updatePassword&memberId=${encodeURIComponent(p.memberId || '')}&oldPasswordHash=${encodeURIComponent(p.oldPasswordHash || '')}&newPasswordHash=${encodeURIComponent(p.newPasswordHash || '')}`;
-  if (mut.type === 'CREATE_SWAP') return `${GAS_API_URL}?action=createSwap&swap=${encodeURIComponent(JSON.stringify(p))}`;
-  if (mut.type === 'CREATE_LEAVE') return `${GAS_API_URL}?action=createLeave&leave=${encodeURIComponent(JSON.stringify(p))}`;
-  if (mut.type === 'RESOLVE_SWAP') return `${GAS_API_URL}?action=resolveSwap&swapId=${encodeURIComponent(p.id || '')}&status=${encodeURIComponent(p.status || 'approved')}&resolvedBy=${encodeURIComponent(p.resolvedBy || '')}`;
-  if (mut.type === 'RESOLVE_LEAVE') return `${GAS_API_URL}?action=resolveLeave&leaveId=${encodeURIComponent(p.id || '')}&status=${encodeURIComponent(p.status || 'approved')}&resolvedBy=${encodeURIComponent(p.resolvedBy || '')}`;
-  return null;
+  const spec = MUTATION_ACTION_SPEC[mut?.type];
+  if (!spec) return null;
+  const [action, mapParams] = spec;
+  const qp = mapParams(mut.payload || {});
+  const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
+  const pairs = [`action=${encodeURIComponent(action)}`];
+  if (tok && action !== 'registerMember') pairs.push(`sessionToken=${encodeURIComponent(tok)}`);
+  for (const [k, v] of Object.entries(qp)) {
+    pairs.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+  }
+  return `${GAS_API_URL}?${pairs.join('&')}`;
 }
 
 function dispatchBackendMutation(type, payload) {
+  const reqEpoch = authSessionEpoch;
   const url = buildMutationUrl({ type, payload });
+  const sigOpt = syncAbortController ? { signal: syncAbortController.signal } : undefined;
   if (navigator.onLine && url) {
-    fetch(url)
+    fetch(url, sigOpt)
       .then((res) => {
         if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
         return res.json().catch(() => null);
       })
-      .then((data) => reconcileMutationResponse(type, payload, data))
-      .catch(() => enqueueOfflineMutation(type, payload));
+      .then((data) => {
+        if (reqEpoch !== authSessionEpoch) return;
+        reconcileMutationResponse(type, payload, data, reqEpoch);
+      })
+      .catch(() => {
+        if (reqEpoch === authSessionEpoch) enqueueOfflineMutation(type, payload);
+      });
   } else {
     enqueueOfflineMutation(type, payload);
   }
 }
 
-async function syncOfflineMutations(isManual = false) {
+async function syncOfflineMutations(isManual = false, signal = undefined) {
   if (!navigator.onLine || !Array.isArray(offlineMutationQueue) || offlineMutationQueue.length === 0) return;
+  const reqEpoch = authSessionEpoch;
+  const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
   const batch = offlineMutationQueue.splice(0, offlineMutationQueue.length);
   saveLocalState();
 
   const failed = [];
   let pushedCount = 0;
 
+  // Gom nhiều mutation offline thành 1 request batchMutate khi có token hợp lệ
+  if (batch.length > 1 && tok && !batch.some(m => m && m.type === 'REGISTER_MEMBER')) {
+    try {
+      const packed = batch.map(m => {
+        const spec = MUTATION_ACTION_SPEC[m.type];
+        if (!spec) return null;
+        return { id: m.id, action: spec[0], params: spec[1](m.payload || {}) };
+      }).filter(Boolean);
+      const res = await fetch(`${GAS_API_URL}?action=batchMutate`, {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'batchMutate', sessionToken: tok, mutations: packed })
+      });
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      const data = await res.json().catch(() => null);
+      if (reqEpoch !== authSessionEpoch) return;
+      if (data && data.success && Array.isArray(data.results)) {
+        data.results.forEach((entry, idx) => {
+          const orig = batch[idx];
+          if (orig) reconcileMutationResponse(orig.type, orig.payload, entry.result, reqEpoch);
+        });
+        pushedCount = packed.length;
+        if (isManual && pushedCount > 0) showToast(`Đã đẩy ${pushedCount} thay đổi lên máy chủ.`);
+        return;
+      }
+      if (data && data.code === 'UNAUTHORIZED') {
+        handleUnauthorizedSyncResponse(reqEpoch);
+        offlineMutationQueue.unshift(...batch);
+        saveLocalState();
+        return;
+      }
+    } catch (e) {}
+  }
+
   for (const mut of batch) {
+    if (reqEpoch !== authSessionEpoch) {
+      failed.push(mut);
+      continue;
+    }
     try {
       if (mut && mut.type === 'CREATE_TASK') {
         const res = await fetch(`${GAS_API_URL}?action=createTask`, {
           method: 'POST',
+          signal,
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'createTask', task: mut.payload })
+          body: JSON.stringify({ action: 'createTask', sessionToken: tok, task: mut.payload })
         });
         if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
         pushedCount++;
       } else {
         const url = buildMutationUrl(mut);
         if (!url) continue;
-        const res = await fetch(url);
+        const res = await fetch(url, signal ? { signal } : undefined);
         if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
         const data = await res.json().catch(() => null);
-        reconcileMutationResponse(mut.type, mut.payload, data);
+        if (reqEpoch !== authSessionEpoch) return;
+        reconcileMutationResponse(mut.type, mut.payload, data, reqEpoch);
         pushedCount++;
       }
     } catch (e) {
@@ -178,11 +256,13 @@ async function syncOfflineMutations(isManual = false) {
     }
   }
 
-  if (failed.length > 0) {
+  if (reqEpoch === authSessionEpoch && failed.length > 0) {
     offlineMutationQueue.push(...failed);
     saveLocalState();
   }
-  if (isManual && pushedCount > 0) showToast(`Đã đẩy ${pushedCount} thay đổi lên máy chủ.`);
+  if (isManual && reqEpoch === authSessionEpoch && pushedCount > 0) {
+    showToast(`Đã đẩy ${pushedCount} thay đổi lên máy chủ.`);
+  }
 }
 
 async function syncTaskToBackend(task) {
@@ -191,12 +271,14 @@ async function syncTaskToBackend(task) {
     enqueueOfflineMutation('CREATE_TASK', task);
     return;
   }
+  const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
   try {
-    await fetch(`${GAS_API_URL}?action=createTask`, {
+    const res = await fetch(`${GAS_API_URL}?action=createTask`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'createTask', task })
+      body: JSON.stringify({ action: 'createTask', sessionToken: tok, task })
     });
+    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
   } catch (e) {
     enqueueOfflineMutation('CREATE_TASK', task);
   }
@@ -208,25 +290,32 @@ async function syncRealtimeData() {
 
   const reqEpoch = authSessionEpoch;
   const reqMemberId = currentUser.id;
+  const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
   const isStaleSession = () => (authSessionEpoch !== reqEpoch || !currentUser || currentUser.id !== reqMemberId);
 
   syncAbortController = typeof AbortController === 'function' ? new AbortController() : null;
   const activeCtrl = syncAbortController;
 
-  syncInFlightPromise = (async () => {
+  let myPromise = null;
+  myPromise = (async () => {
     try {
       if (offlineMutationQueue.length > 0) {
-        await syncOfflineMutations(false);
+        await syncOfflineMutations(false, activeCtrl ? activeCtrl.signal : undefined);
       }
       if (isStaleSession()) return;
 
       const res = await fetch(
-        `${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(reqMemberId)}`,
+        `${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(reqMemberId)}&sessionToken=${encodeURIComponent(tok)}`,
         activeCtrl ? { signal: activeCtrl.signal } : undefined
       );
       if (isStaleSession() || !res || !res.ok) return;
       const data = await res.json();
-      if (isStaleSession() || !data || !data.success) return;
+      if (isStaleSession() || !data) return;
+      if (data.code === 'UNAUTHORIZED') {
+        handleUnauthorizedSyncResponse(reqEpoch);
+        return;
+      }
+      if (!data.success) return;
 
       if (Array.isArray(data.deletedTaskIds)) {
         data.deletedTaskIds.forEach(id => saveDeletedTaskId(id));
@@ -315,30 +404,13 @@ async function syncRealtimeData() {
         const queuedSwapIds = new Set(
           (offlineMutationQueue || []).filter(m => m && m.type === 'CREATE_SWAP' && m.payload).map(m => m.payload.id)
         );
-        const validStatus = new Set(['pending', 'approved', 'rejected']);
-        const serverSwaps = data.swaps
-          .map(normalizeSwap)
-          .filter(s => s && s.taskId !== 'SHIFT_ADJUST' && validStatus.has(String(s.status || '').trim().toLowerCase()));
-        const serverIds = new Set(serverSwaps.map(s => s.id));
-        const preservedLocal = (currentSwaps || []).filter(s =>
-          s && s.id && !String(s.id).includes('_SEED_') && !serverIds.has(s.id) &&
-          s.status !== 'cancelled' &&
-          (queuedSwapIds.has(s.id) || (s.localCreatedAt && (Date.now() - s.localCreatedAt < 60000)))
-        );
-        currentSwaps = [...serverSwaps, ...preservedLocal];
+        currentSwaps = mergeSyncRequestsPure(currentSwaps, data.swaps, queuedSwapIds, Date.now(), true);
       }
       if (Array.isArray(data.leaves)) {
         const queuedLeaveIds = new Set(
           (offlineMutationQueue || []).filter(m => m && m.type === 'CREATE_LEAVE' && m.payload).map(m => m.payload.id)
         );
-        const serverLeaves = data.leaves.map(normalizeLeave).filter(l => l && l.status !== 'cancelled');
-        const serverIds = new Set(serverLeaves.map(l => l.id));
-        const preservedLocal = (currentLeaves || []).filter(l =>
-          l && l.id && !String(l.id).includes('_SEED_') && !serverIds.has(l.id) &&
-          l.status !== 'cancelled' &&
-          (queuedLeaveIds.has(l.id) || (l.localCreatedAt && (Date.now() - l.localCreatedAt < 60000)))
-        );
-        currentLeaves = [...serverLeaves, ...preservedLocal];
+        currentLeaves = mergeSyncRequestsPure(currentLeaves, data.leaves, queuedLeaveIds, Date.now(), false);
       }
 
       if (isStaleSession()) return;
@@ -356,7 +428,7 @@ async function syncRealtimeData() {
       // Stay resilient offline
     } finally {
       if (syncAbortController === activeCtrl) syncAbortController = null;
-      syncInFlightPromise = null;
+      if (syncInFlightPromise === myPromise) syncInFlightPromise = null;
     }
   })();
 

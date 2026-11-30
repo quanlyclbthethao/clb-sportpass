@@ -105,9 +105,19 @@ class TestSportPassV88Architecture(unittest.TestCase):
             self.assertIn('integrity="sha384-', tag)
 
     def test_125_uhd_members_and_sole_root_admin(self):
-        m = re.search(r'const DEFAULT_MEMBERS_DIRECTORY = (\[[\s\S]*?\]);', self.members_raw)
-        self.assertIsNotNone(m)
-        members = json.loads(m.group(1))
+        import subprocess
+        node_code = (
+            "const fs=require('fs'),vm=require('vm');"
+            "const code=fs.readFileSync(process.argv[1],'utf8');"
+            "const ctx={};vm.runInNewContext(code+'\\nthis.out=DEFAULT_MEMBERS_DIRECTORY;',ctx);"
+            "console.log(JSON.stringify(ctx.out));"
+        )
+        raw_out = subprocess.check_output(
+            ['node', '-e', node_code, MEMBERS_JS_PATH],
+            text=True,
+            encoding='utf-8'
+        )
+        members = json.loads(raw_out)
         self.assertEqual(len(members), 125)
         self.assertEqual([x['id'] for x in members if x.get('isAdmin')], ['DMC0806'])
         self.assertEqual(len({x.get('boMon') for x in members}), 7)
