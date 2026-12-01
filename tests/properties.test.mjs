@@ -547,3 +547,114 @@ test('Compact tuple members.js unpacks 125 valid rows with DMC0806 sole admin', 
   assert.deepEqual(Array.from(COMPACT_MEMBERS.filter(m => m.isAdmin).map(m => m.id)), ['DMC0806']);
   assert.equal(new Set(COMPACT_MEMBERS.map(m => m.boMon)).size, 7);
 });
+
+// ==================== V11.0 Resilience, Outbox, Cross-Tab & Extreme Edge Properties ====================
+test('V11-P1: classifyHttpMutationOutcome + reconcileOutboxAfterAttempt retain only retryable/unauthorized on failure and preserve order', () => {
+  const { classifyHttpMutationOutcome, reconcileOutboxAfterAttempt } = domain;
+  const mutArb = fc.record({
+    id: fc.string({ minLength: 1, maxLength: 12 }),
+    type: fc.constantFrom('CLAIM_TASK', 'UPDATE_PROFILE', 'CREATE_TASK', 'DELETE_MEMBER'),
+    attempts: fc.integer({ min: 0, max: 5 })
+  });
+
+  fc.assert(
+    fc.property(
+      fc.uniqueArray(mutArb, { selector: x => x.id, minLength: 1, maxLength: 12 }),
+      fc.constantFrom(200, 400, 401, 403, 404, 429, 500, 503, 0),
+      fc.boolean(),
+      (queue, status, serverSuccess) => {
+        const target = queue[0];
+        const body = status === 401
+          ? { success: false, code: 'UNAUTHORIZED' }
+          : (status === 403 ? { success: false, code: 'FORBIDDEN' } : (status === 200 ? { success: serverSuccess } : null));
+        const outcome = classifyHttpMutationOutcome(status, body);
+
+        if (status === 401) assert.equal(outcome.kind, 'unauthorized');
+        else if (status === 400 || status === 403 || status === 404) assert.equal(outcome.kind, 'fatal');
+        else if (status === 200 && serverSuccess) assert.equal(outcome.kind, 'ok');
+        else if (status === 200 && !serverSuccess) assert.equal(outcome.kind, 'fatal');
+        else assert.equal(outcome.kind, 'retryable');
+
+        const nextQ = reconcileOutboxAfterAttempt(queue, target.id, outcome.kind);
+        if (outcome.kind === 'ok' || outcome.kind === 'fatal') {
+          assert.equal(nextQ.some(x => x.id === target.id), false);
+          assert.deepEqual(nextQ.map(x => x.id), queue.slice(1).map(x => x.id));
+        } else {
+          assert.deepEqual(nextQ.map(x => x.id), queue.map(x => x.id));
+          assert.equal(nextQ[0].attempts, target.attempts + 1);
+        }
+      }
+    ),
+    { numRuns: 200 }
+  );
+});
+
+test('V11-P2: reconcileCrossTabStorageEvent triggers logout on remote session clear/switch and reloads on remote cache edit', () => {
+  const { reconcileCrossTabStorageEvent } = domain;
+  fc.assert(
+    fc.property(
+      idArb,
+      idArb,
+      (tabAId, tabBId) => {
+        const resClear = reconcileCrossTabStorageEvent('CLB_SPORTPASS_AUTH_SESSION', null, tabAId);
+        assert.equal(resClear.shouldLogout, true);
+
+        const resExpire = reconcileCrossTabStorageEvent('CLB_SESSION_TOKEN_V10', null, tabAId);
+        assert.equal(resExpire.shouldLogout, false);
+        assert.equal(resExpire.shouldExpireToken, true);
+
+        const resSwitch = reconcileCrossTabStorageEvent(
+          'CLB_SPORTPASS_AUTH_SESSION',
+          JSON.stringify({ id: tabBId }),
+          tabAId
+        );
+        assert.equal(resSwitch.shouldLogout, tabAId !== tabBId);
+
+        const resData = reconcileCrossTabStorageEvent('CLB_SPORTPASS_DATA_CACHE', '{}', tabAId);
+        assert.equal(resData.shouldLogout, false);
+        assert.equal(resData.shouldReloadState, true);
+        assert.equal(resData.invalidateKey, 'CLB_SPORTPASS_DATA_CACHE');
+      }
+    ),
+    { numRuns: 150 }
+  );
+});
+
+test('V11-P3: Extreme inputs (empty/null, 100-char UTF-8, 15-digit MSSV, XSS strings) normalize without crash or admin escalation', () => {
+  const { normalizeMember, normalizeTask, normalizeMembersDirectory } = domain;
+  const extremeStr = fc.oneof(
+    fc.constant(''),
+    fc.constant(null),
+    fc.constant(undefined),
+    fc.constant('Nguyễn Thị Huyền Trang '.repeat(4).trim()),
+    fc.constant('202612345678901'),
+    fc.constant('<img src=x onerror=alert(1)><script>eval(1)</script>')
+  );
+
+  fc.assert(
+    fc.property(extremeStr, extremeStr, extremeStr, (name, mssv, title) => {
+      const m = normalizeMember({
+        id: 'TEST0101',
+        hoTen: name,
+        studentCode: mssv,
+        mssv,
+        isAdmin: false,
+        soCa: -5
+      });
+      assert.equal(m.isAdmin, false);
+      assert.ok(m.soCaHoanThanh >= 0);
+
+      const t = normalizeTask({ id: 'TASK_X', title, quota: 0, joinedMembers: null });
+      if (!title) {
+        assert.equal(t, null);
+      } else {
+        assert.ok(t.quota >= 1);
+        assert.ok(Array.isArray(t.joinedMembers));
+      }
+
+      const dir = normalizeMembersDirectory([]);
+      assert.ok(Array.isArray(dir));
+    }),
+    { numRuns: 100 }
+  );
+});

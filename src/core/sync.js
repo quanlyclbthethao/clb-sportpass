@@ -3,23 +3,119 @@
 let syncInFlightPromise = null;
 let syncAbortController = null;
 let unauthorizedPromptedEpoch = -1;
+let inFlightMutationCount = 0;
+let currentSyncStateMode = 'idle';
 
-function enqueueOfflineMutation(type, payload) {
-  offlineMutationQueue.push({
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', (e) => {
+    if (inFlightMutationCount > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+}
+
+function setAppSyncBannerState(mode = 'idle', text = '') {
+  currentSyncStateMode = mode;
+  const statsCard = document.getElementById('stats-card-root');
+  if (statsCard) {
+    statsCard.classList.toggle('is-syncing-skeleton', mode === 'syncing');
+  }
+  const banner = document.getElementById('sync-status-banner');
+  const labelEl = document.getElementById('sync-banner-text');
+  const actionBtn = document.getElementById('sync-banner-action-btn');
+  if (!banner) return;
+
+  const qLen = Array.isArray(offlineMutationQueue) ? offlineMutationQueue.length : 0;
+  if (mode === 'idle' && qLen > 0) {
+    mode = 'pending';
+    text = `${qLen} thay đổi chờ đồng bộ`;
+  }
+  const showBanner = mode === 'offline' || mode === 'pending' || mode === 'expired' || mode === 'error';
+  banner.classList.toggle('hidden', !showBanner);
+  banner.dataset.syncTone = mode;
+  if (labelEl) {
+    if (text) labelEl.textContent = text;
+    else if (mode === 'offline') labelEl.textContent = qLen > 0 ? `Đang ngoại tuyến · ${qLen} thay đổi chờ đẩy` : 'Đang ngoại tuyến · Dữ liệu lưu cục bộ';
+    else if (mode === 'expired') labelEl.textContent = 'Phiên máy chủ hết hạn · Đăng nhập lại để đồng bộ';
+    else if (mode === 'error') labelEl.textContent = qLen > 0 ? `Chờ kết nối · còn ${qLen} thao tác chưa đẩy` : 'Kết nối máy chủ chậm';
+    else labelEl.textContent = `${qLen} thay đổi chờ đồng bộ`;
+  }
+  if (actionBtn) {
+    actionBtn.textContent = mode === 'expired' ? 'Đăng nhập lại' : 'Thử lại';
+    actionBtn.dataset.bannerAction = mode === 'expired' ? 'relogin' : 'retry';
+    actionBtn.classList.toggle('hidden', mode === 'offline' && !navigator.onLine);
+  }
+}
+
+function refreshSyncBannerFromQueue() {
+  if (!navigator.onLine) {
+    setAppSyncBannerState('offline');
+  } else if (Array.isArray(offlineMutationQueue) && offlineMutationQueue.length > 0) {
+    setAppSyncBannerState('pending', `${offlineMutationQueue.length} thay đổi đang chờ đẩy`);
+  } else {
+    setAppSyncBannerState('idle');
+  }
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
+  const timeoutCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null;
+  let upstreamAbortHandler = null;
+  const upstreamSig = options && options.signal ? options.signal : null;
+
+  if (timeoutCtrl) {
+    if (upstreamSig) {
+      if (upstreamSig.aborted) {
+        timeoutCtrl.abort(upstreamSig.reason);
+      } else {
+        upstreamAbortHandler = () => timeoutCtrl.abort(upstreamSig.reason);
+        upstreamSig.addEventListener('abort', upstreamAbortHandler, { once: true });
+      }
+    }
+    timer = setTimeout(() => {
+      try { timeoutCtrl.abort(new Error('REQUEST_TIMEOUT')); } catch (e) {}
+    }, timeoutMs);
+  }
+
+  try {
+    const nextOpts = Object.assign({}, options || {});
+    if (timeoutCtrl) nextOpts.signal = timeoutCtrl.signal;
+    return await fetch(url, nextOpts);
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (upstreamSig && upstreamAbortHandler) {
+      upstreamSig.removeEventListener('abort', upstreamAbortHandler);
+    }
+  }
+}
+
+function createOutboxEntry(type, payload) {
+  const cleanPayload = payload ? (typeof structuredClone === 'function' ? structuredClone(payload) : { ...payload }) : {};
+  return {
     id: 'MUT_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     type,
-    payload: payload || {},
-    createdAt: Date.now()
-  });
+    payload: cleanPayload,
+    createdAt: Date.now(),
+    attempts: 0
+  };
+}
+
+function persistNewOutboxEntry(entry) {
+  // Write-Ahead Outbox: persist BEFORE HTTP dispatch so mid-flight F5 never drops mutations
+  if (!Array.isArray(offlineMutationQueue)) offlineMutationQueue = [];
+  offlineMutationQueue.push(entry);
   saveLocalState();
+  refreshSyncBannerFromQueue();
 }
 
 function handleUnauthorizedSyncResponse(reqEpoch) {
   if (reqEpoch !== authSessionEpoch || unauthorizedPromptedEpoch === reqEpoch) return;
   unauthorizedPromptedEpoch = reqEpoch;
   if (typeof setSessionToken === 'function') setSessionToken('', false);
+  setAppSyncBannerState('expired');
   if (typeof showToast === 'function') {
-    showToast('Phiên máy chủ đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.', 'warning');
+    showToast('Phiên máy chủ đã hết hạn. Bấm "Đăng nhập lại" để tiếp tục đồng bộ.', 'warning');
   }
 }
 
@@ -159,133 +255,147 @@ function buildMutationUrl(mut) {
   return `${GAS_API_URL}?${pairs.join('&')}`;
 }
 
+async function sendSingleMutationRequest(mut, signal = undefined) {
+  const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
+  if (mut && mut.type === 'CREATE_TASK') {
+    const res = await fetchWithTimeout(`${GAS_API_URL}?action=createTask`, {
+      method: 'POST',
+      signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'createTask', sessionToken: tok, task: mut.payload })
+    }, 25000);
+    const data = await res.json().catch(() => null);
+    return { status: res.status, data };
+  }
+  const url = buildMutationUrl(mut);
+  if (!url) return { status: 400, data: { success: false, code: 'INVALID_ACTION', message: 'Thao tác không hợp lệ.' } };
+  const res = await fetchWithTimeout(url, signal ? { signal } : {}, 25000);
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data };
+}
+
+function applyClassifiedMutationResult(mut, outcome, data, reqEpoch) {
+  offlineMutationQueue = reconcileOutboxAfterAttempt(offlineMutationQueue, mut.id, outcome.kind);
+  saveLocalState();
+  if (outcome.kind === 'ok') {
+    reconcileMutationResponse(mut.type, mut.payload, data, reqEpoch);
+  } else if (outcome.kind === 'unauthorized') {
+    handleUnauthorizedSyncResponse(reqEpoch);
+  } else if (outcome.kind === 'fatal') {
+    if (typeof showToast === 'function') {
+      showToast(outcome.message || 'Máy chủ từ chối thao tác.', 'error');
+    }
+    if (currentUser && navigator.onLine) setTimeout(() => syncRealtimeData(), 150);
+  }
+  refreshSyncBannerFromQueue();
+}
+
 function dispatchBackendMutation(type, payload) {
   const reqEpoch = authSessionEpoch;
-  const url = buildMutationUrl({ type, payload });
-  const sigOpt = syncAbortController ? { signal: syncAbortController.signal } : undefined;
-  if (navigator.onLine && url) {
-    fetch(url, sigOpt)
-      .then((res) => {
-        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
-        return res.json().catch(() => null);
-      })
-      .then((data) => {
-        if (reqEpoch !== authSessionEpoch) return;
-        reconcileMutationResponse(type, payload, data, reqEpoch);
-      })
-      .catch(() => {
-        if (reqEpoch === authSessionEpoch) enqueueOfflineMutation(type, payload);
-      });
-  } else {
-    enqueueOfflineMutation(type, payload);
+  const entry = createOutboxEntry(type, payload);
+  persistNewOutboxEntry(entry);
+
+  if (!navigator.onLine) {
+    setAppSyncBannerState('offline');
+    return;
   }
+
+  const sig = syncAbortController ? syncAbortController.signal : undefined;
+  inFlightMutationCount++;
+  sendSingleMutationRequest(entry, sig)
+    .then(({ status, data }) => {
+      if (reqEpoch !== authSessionEpoch) return;
+      const outcome = classifyHttpMutationOutcome(status, data);
+      applyClassifiedMutationResult(entry, outcome, data, reqEpoch);
+    })
+    .catch(() => {
+      if (reqEpoch !== authSessionEpoch) return;
+      offlineMutationQueue = reconcileOutboxAfterAttempt(offlineMutationQueue, entry.id, 'retryable');
+      saveLocalState();
+      refreshSyncBannerFromQueue();
+    })
+    .finally(() => {
+      inFlightMutationCount = Math.max(0, inFlightMutationCount - 1);
+    });
 }
 
 async function syncOfflineMutations(isManual = false, signal = undefined) {
   if (!navigator.onLine || !Array.isArray(offlineMutationQueue) || offlineMutationQueue.length === 0) return;
   const reqEpoch = authSessionEpoch;
   const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
-  const batch = offlineMutationQueue.splice(0, offlineMutationQueue.length);
-  saveLocalState();
-
-  const failed = [];
+  const batch = offlineMutationQueue.slice();
   let pushedCount = 0;
 
-  // Gom nhiều mutation offline thành 1 request batchMutate khi có token hợp lệ
   if (batch.length > 1 && tok && !batch.some(m => m && m.type === 'REGISTER_MEMBER')) {
+    inFlightMutationCount++;
     try {
-      const packed = batch.map(m => {
+      const packed = batch.map((m) => {
         const spec = MUTATION_ACTION_SPEC[m.type];
         if (!spec) return null;
         return { id: m.id, action: spec[0], params: spec[1](m.payload || {}) };
       }).filter(Boolean);
-      const res = await fetch(`${GAS_API_URL}?action=batchMutate`, {
+      const res = await fetchWithTimeout(`${GAS_API_URL}?action=batchMutate`, {
         method: 'POST',
         signal,
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'batchMutate', sessionToken: tok, mutations: packed })
-      });
-      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      }, 25000);
       const data = await res.json().catch(() => null);
       if (reqEpoch !== authSessionEpoch) return;
-      if (data && data.success && Array.isArray(data.results)) {
+
+      const batchOutcome = classifyHttpMutationOutcome(res.status, data);
+      if (batchOutcome.kind === 'unauthorized') {
+        handleUnauthorizedSyncResponse(reqEpoch);
+        return;
+      }
+      if (res.ok && data && data.success && Array.isArray(data.results)) {
         data.results.forEach((entry, idx) => {
           const orig = batch[idx];
-          if (orig) reconcileMutationResponse(orig.type, orig.payload, entry.result, reqEpoch);
+          if (!orig) return;
+          const itemOutcome = classifyHttpMutationOutcome(res.status, entry && entry.result ? entry.result : { success: true });
+          applyClassifiedMutationResult(orig, itemOutcome, entry.result, reqEpoch);
+          if (itemOutcome.kind === 'ok') pushedCount++;
         });
-        pushedCount = packed.length;
         if (isManual && pushedCount > 0) showToast(`Đã đẩy ${pushedCount} thay đổi lên máy chủ.`);
         return;
       }
-      if (data && data.code === 'UNAUTHORIZED') {
-        handleUnauthorizedSyncResponse(reqEpoch);
-        offlineMutationQueue.unshift(...batch);
-        saveLocalState();
-        return;
-      }
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      inFlightMutationCount = Math.max(0, inFlightMutationCount - 1);
+    }
   }
 
   for (const mut of batch) {
-    if (reqEpoch !== authSessionEpoch) {
-      failed.push(mut);
-      continue;
-    }
+    if (reqEpoch !== authSessionEpoch) return;
+    inFlightMutationCount++;
     try {
-      if (mut && mut.type === 'CREATE_TASK') {
-        const res = await fetch(`${GAS_API_URL}?action=createTask`, {
-          method: 'POST',
-          signal,
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'createTask', sessionToken: tok, task: mut.payload })
-        });
-        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
-        pushedCount++;
-      } else {
-        const url = buildMutationUrl(mut);
-        if (!url) continue;
-        const res = await fetch(url, signal ? { signal } : undefined);
-        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
-        const data = await res.json().catch(() => null);
-        if (reqEpoch !== authSessionEpoch) return;
-        reconcileMutationResponse(mut.type, mut.payload, data, reqEpoch);
-        pushedCount++;
-      }
+      const { status, data } = await sendSingleMutationRequest(mut, signal);
+      if (reqEpoch !== authSessionEpoch) return;
+      const outcome = classifyHttpMutationOutcome(status, data);
+      applyClassifiedMutationResult(mut, outcome, data, reqEpoch);
+      if (outcome.kind === 'ok') pushedCount++;
+      if (outcome.kind === 'unauthorized') return;
     } catch (e) {
-      failed.push(mut);
+      if (reqEpoch !== authSessionEpoch) return;
+      offlineMutationQueue = reconcileOutboxAfterAttempt(offlineMutationQueue, mut.id, 'retryable');
+      saveLocalState();
+      refreshSyncBannerFromQueue();
+    } finally {
+      inFlightMutationCount = Math.max(0, inFlightMutationCount - 1);
     }
   }
 
-  if (reqEpoch === authSessionEpoch && failed.length > 0) {
-    offlineMutationQueue.push(...failed);
-    saveLocalState();
-  }
   if (isManual && reqEpoch === authSessionEpoch && pushedCount > 0) {
     showToast(`Đã đẩy ${pushedCount} thay đổi lên máy chủ.`);
   }
 }
 
-async function syncTaskToBackend(task) {
-  if (!task) return;
+async function syncRealtimeData() {
+  if (!currentUser) return;
   if (!navigator.onLine) {
-    enqueueOfflineMutation('CREATE_TASK', task);
+    setAppSyncBannerState('offline');
     return;
   }
-  const tok = typeof getSessionToken === 'function' ? getSessionToken() : '';
-  try {
-    const res = await fetch(`${GAS_API_URL}?action=createTask`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'createTask', sessionToken: tok, task })
-    });
-    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
-  } catch (e) {
-    enqueueOfflineMutation('CREATE_TASK', task);
-  }
-}
-
-async function syncRealtimeData() {
-  if (!currentUser || !navigator.onLine) return;
   if (syncInFlightPromise) return syncInFlightPromise;
 
   const reqEpoch = authSessionEpoch;
@@ -296,26 +406,30 @@ async function syncRealtimeData() {
   syncAbortController = typeof AbortController === 'function' ? new AbortController() : null;
   const activeCtrl = syncAbortController;
 
-  let myPromise = null;
-  myPromise = (async () => {
+  const myPromise = (async () => {
     try {
       if (offlineMutationQueue.length > 0) {
         await syncOfflineMutations(false, activeCtrl ? activeCtrl.signal : undefined);
       }
       if (isStaleSession()) return;
 
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${GAS_API_URL}?action=syncAll&memberId=${encodeURIComponent(reqMemberId)}&sessionToken=${encodeURIComponent(tok)}`,
-        activeCtrl ? { signal: activeCtrl.signal } : undefined
+        activeCtrl ? { signal: activeCtrl.signal } : {},
+        25000
       );
-      if (isStaleSession() || !res || !res.ok) return;
-      const data = await res.json();
-      if (isStaleSession() || !data) return;
-      if (data.code === 'UNAUTHORIZED') {
+      if (isStaleSession()) return;
+      const data = res ? await res.json().catch(() => null) : null;
+      if (isStaleSession()) return;
+
+      if ((res && res.status === 401) || (data && data.code === 'UNAUTHORIZED')) {
         handleUnauthorizedSyncResponse(reqEpoch);
         return;
       }
-      if (!data.success) return;
+      if (!res || !res.ok || !data || !data.success) {
+        setAppSyncBannerState(navigator.onLine ? 'error' : 'offline');
+        return;
+      }
 
       if (Array.isArray(data.deletedTaskIds)) {
         data.deletedTaskIds.forEach(id => saveDeletedTaskId(id));
@@ -415,6 +529,7 @@ async function syncRealtimeData() {
 
       if (isStaleSession()) return;
       saveLocalState();
+      refreshSyncBannerFromQueue();
       renderProfileData();
       updatePendingBadges();
       syncNotificationsUI();
@@ -425,14 +540,17 @@ async function syncRealtimeData() {
         renderMembersModalList();
       }
     } catch (err) {
-      // Stay resilient offline
+      if (!isStaleSession()) {
+        setAppSyncBannerState(navigator.onLine ? 'error' : 'offline');
+      }
     } finally {
       if (syncAbortController === activeCtrl) syncAbortController = null;
       if (syncInFlightPromise === myPromise) syncInFlightPromise = null;
     }
   })();
 
-  return syncInFlightPromise;
+  syncInFlightPromise = myPromise;
+  return myPromise;
 }
 
 function restartAdaptivePolling() {
@@ -448,7 +566,12 @@ function restartAdaptivePolling() {
 }
 
 window.addEventListener('online', () => {
+  refreshSyncBannerFromQueue();
   if (currentUser) syncRealtimeData();
+});
+
+window.addEventListener('offline', () => {
+  setAppSyncBannerState('offline');
 });
 
 document.addEventListener('visibilitychange', () => {

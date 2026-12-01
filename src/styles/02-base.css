@@ -9,13 +9,14 @@ html,
 body {
   margin: 0;
   padding: 0;
+  width: 100%;
   min-height: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--sp-font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -23,6 +24,11 @@ body {
   flex-direction: column;
   align-items: center;
   position: relative;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
 }
 
 .hidden {
@@ -72,6 +78,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+label[for]:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--accent-sky, #0ea5e9);
   outline-offset: 2px;
@@ -90,14 +97,14 @@ textarea:focus-visible,
 
 .ambient-stage {
   width: 100%;
-  max-width: 480px;
+  max-width: 960px;
   height: 100%;
   position: relative;
 }
 
 .ambient-orb {
   position: absolute;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   transform: translateZ(0);
 }
 
@@ -106,7 +113,7 @@ textarea:focus-visible,
   right: -64px;
   width: 320px;
   height: 320px;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.30), rgba(59, 130, 246, 0.25));
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.28), rgba(59, 130, 246, 0.22));
   filter: blur(70px);
 }
 
@@ -115,7 +122,7 @@ textarea:focus-visible,
   left: -80px;
   width: 288px;
   height: 288px;
-  background: linear-gradient(45deg, rgba(56, 189, 248, 0.25), rgba(45, 212, 191, 0.25));
+  background: linear-gradient(45deg, rgba(56, 189, 248, 0.22), rgba(45, 212, 191, 0.22));
   filter: blur(65px);
 }
 
@@ -124,14 +131,14 @@ textarea:focus-visible,
   right: -10%;
   width: 288px;
   height: 288px;
-  background: linear-gradient(225deg, rgba(96, 165, 250, 0.20), rgba(103, 232, 249, 0.25));
+  background: linear-gradient(225deg, rgba(96, 165, 250, 0.18), rgba(103, 232, 249, 0.22));
   filter: blur(75px);
 }
 
-/* Core 420px Mobile App Shell */
+/* Responsive App Shell: Mobile -> Tablet -> Desktop Bento */
 .varsity-shell {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -139,10 +146,24 @@ textarea:focus-visible,
   z-index: 10;
 }
 
+@media (min-width: 768px) {
+  .varsity-shell {
+    max-width: 640px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .varsity-shell {
+    max-width: 960px;
+  }
+}
+
 @media (forced-colors: active) {
   .hero-card-aquamorphic,
-  .bento-card,
+  .stats-glass-card,
+  .profile-card-list,
   .sheet-panel,
+  .celebration-panel,
   button {
     border: 1px solid ButtonText;
   }

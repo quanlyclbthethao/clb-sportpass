@@ -507,6 +507,83 @@ function enforceRoleUpdate(user, requestedRole) {
   return clean ? normalizeRoleValue(clean) : normalizeRoleValue(user.chucVu);
 }
 
+function classifyHttpMutationOutcome(httpStatus, jsonBody) {
+  const status = Number(httpStatus) || 0;
+  const code = String(jsonBody && jsonBody.code ? jsonBody.code : '').trim().toUpperCase();
+  const msg = String(jsonBody && jsonBody.message ? jsonBody.message : '').trim();
+  if (status === 401 || code === 'UNAUTHORIZED') {
+    return { kind: 'unauthorized', code: 'UNAUTHORIZED', message: msg || 'Phiên đăng nhập đã hết hạn.' };
+  }
+  if (status === 400 || status === 403 || status === 404 || code === 'FORBIDDEN' || code === 'WRONG_PASSWORD') {
+    return { kind: 'fatal', code: code || `HTTP_${status}`, message: msg || 'Thao tác không hợp lệ hoặc không đủ quyền.' };
+  }
+  if (status >= 200 && status < 300 && jsonBody) {
+    if (jsonBody.success === true) return { kind: 'ok', code: 'OK', message: msg };
+    if (jsonBody.success === false) {
+      return { kind: 'fatal', code: code || 'REJECTED', message: msg || 'Máy chủ từ chối yêu cầu.' };
+    }
+  }
+  return { kind: 'retryable', code: code || `HTTP_${status || 'NET'}`, message: msg || 'Mạng gián đoạn, sẽ tự động thử lại.' };
+}
+
+function reconcileOutboxAfterAttempt(queue, attemptedId, outcomeKind) {
+  const list = Array.isArray(queue) ? queue : [];
+  if (!attemptedId) return list.map(item => (item ? { ...item } : item)).filter(Boolean);
+  if (outcomeKind === 'ok' || outcomeKind === 'fatal') {
+    return list.filter(item => item && item.id !== attemptedId).map(item => ({ ...item }));
+  }
+  return list
+    .filter(Boolean)
+    .map(item => (item.id === attemptedId ? { ...item, attempts: (Number(item.attempts) || 0) + 1 } : { ...item }));
+}
+
+function reconcileCrossTabStorageEvent(changedKey, newValue, activeUserId) {
+  const key = changedKey === null || changedKey === undefined ? '' : String(changedKey);
+  if (!key) {
+    return { invalidateAll: true, invalidateKey: null, shouldLogout: !newValue, shouldExpireToken: false, shouldReloadState: true };
+  }
+  const curId = String(activeUserId || '').trim().toUpperCase();
+  if (key === 'CLB_SPORTPASS_AUTH_SESSION') {
+    let nextId = '';
+    if (newValue) {
+      try {
+        const parsed = JSON.parse(newValue);
+        nextId = String(parsed && parsed.id ? parsed.id : '').trim().toUpperCase();
+      } catch (e) {}
+    }
+    const removed = !newValue;
+    const switchedUser = Boolean(nextId && curId && nextId !== curId);
+    return {
+      invalidateAll: false,
+      invalidateKey: null,
+      shouldLogout: Boolean(curId && (removed || switchedUser)),
+      shouldExpireToken: false,
+      shouldReloadState: false
+    };
+  }
+  if (key === 'CLB_SESSION_TOKEN_V10') {
+    return {
+      invalidateAll: false,
+      invalidateKey: null,
+      shouldLogout: false,
+      shouldExpireToken: Boolean(curId && !newValue),
+      shouldReloadState: false
+    };
+  }
+  const stateKeys = new Set([
+    'CLB_SPORTPASS_DATA_CACHE',
+    'CLB_MEMBER_OVERRIDES',
+    'CLB_DELETED_TASK_IDS',
+    'CLB_DELETED_MEMBER_IDS',
+    'CLB_CUSTOM_MEMBERS',
+    'CLB_CUSTOM_ADMIN_ROLES'
+  ]);
+  if (stateKeys.has(key)) {
+    return { invalidateAll: false, invalidateKey: key, shouldLogout: false, shouldExpireToken: false, shouldReloadState: true };
+  }
+  return { invalidateAll: false, invalidateKey: null, shouldLogout: false, shouldExpireToken: false, shouldReloadState: false };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DOB_REGEX,
@@ -535,6 +612,9 @@ if (typeof module !== 'undefined' && module.exports) {
     reconcileShiftAdjustOffsetPure,
     mergeSyncRequestsPure,
     shouldDismissOnBackdrop,
-    enforceRoleUpdate
+    enforceRoleUpdate,
+    classifyHttpMutationOutcome,
+    reconcileOutboxAfterAttempt,
+    reconcileCrossTabStorageEvent
   };
 }

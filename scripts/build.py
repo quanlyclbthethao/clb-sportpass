@@ -40,8 +40,10 @@ JS_FILES = [
     os.path.join(SRC_DIR, 'core', 'notifications.js'),
     os.path.join(SRC_DIR, 'ui', 'theme.js'),
     os.path.join(SRC_DIR, 'ui', 'modals.js'),
-    os.path.join(SRC_DIR, 'ui', 'render-profile.js'),
-    os.path.join(SRC_DIR, 'ui', 'render-tasks.js'),
+    os.path.join(SRC_DIR, 'ui', 'profile-view.js'),
+    os.path.join(SRC_DIR, 'ui', 'members-directory.js'),
+    os.path.join(SRC_DIR, 'ui', 'tasks-dispatch.js'),
+    os.path.join(SRC_DIR, 'ui', 'tasks-sheets.js'),
     os.path.join(SRC_DIR, 'ui', 'app.js'),
 ]
 

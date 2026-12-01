@@ -83,15 +83,6 @@ function setColorScheme(mode = 'system', animate = true) {
   apply();
 }
 
-function cycleThemeMode() {
-  const cur = getSavedThemeMode();
-  const order = ['light', 'dark', 'system'];
-  const next = order[(order.indexOf(cur) + 1) % order.length];
-  setColorScheme(next, true);
-  const label = next === 'dark' ? 'Tối' : (next === 'system' ? 'Tự động theo hệ thống' : 'Sáng Frosted Sky');
-  showToast(`Giao diện: ${label}`);
-}
-
 function initThemeController() {
   syncThemeControlUI(getSavedThemeMode());
   if (window.matchMedia) {

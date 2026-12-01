@@ -8,13 +8,49 @@ const CUSTOM_MEMBERS_KEY = 'CLB_CUSTOM_MEMBERS';
 const CUSTOM_ROLES_KEY = 'CLB_CUSTOM_ADMIN_ROLES';
 
 const _ramStoreCache = Object.create(null);
+let _crossTabSyncBound = false;
+
+function safeStorageGet(key, fallback = null) {
+  try {
+    const v = localStorage.getItem(key);
+    return v !== null ? v : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function safeStorageSet(key, val) {
+  try {
+    localStorage.setItem(key, String(val));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function safeStorageRemove(key) {
+  try {
+    localStorage.removeItem(key);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function invalidateRamCacheKey(key = null) {
+  if (key === null || key === undefined) {
+    for (const k of Object.keys(_ramStoreCache)) delete _ramStoreCache[k];
+    return;
+  }
+  delete _ramStoreCache[key];
+}
 
 function readCachedJson(key, fallbackVal) {
   if (Object.prototype.hasOwnProperty.call(_ramStoreCache, key)) {
     return _ramStoreCache[key];
   }
   try {
-    const raw = localStorage.getItem(key);
+    const raw = safeStorageGet(key, null);
     const val = raw ? JSON.parse(raw) : fallbackVal;
     _ramStoreCache[key] = val;
     return val;
@@ -25,9 +61,58 @@ function readCachedJson(key, fallbackVal) {
 
 function writeCachedJson(key, val) {
   _ramStoreCache[key] = val;
-  try {
-    localStorage.setItem(key, JSON.stringify(val));
-  } catch (e) {}
+  safeStorageSet(key, JSON.stringify(val));
+}
+
+function initCrossTabStorageSync() {
+  if (_crossTabSyncBound || typeof window === 'undefined') return;
+  _crossTabSyncBound = true;
+  window.addEventListener('storage', (ev) => {
+    invalidateRamCacheKey(ev.key);
+    if (typeof reconcileCrossTabStorageEvent !== 'function') return;
+    const outcome = reconcileCrossTabStorageEvent(ev.key, ev.newValue, currentUser ? currentUser.id : '');
+    if (outcome.shouldExpireToken) {
+      if (currentUser && typeof setAppSyncBannerState === 'function') {
+        setAppSyncBannerState('expired');
+      }
+      return;
+    }
+    if (outcome.shouldLogout) {
+      authSessionEpoch++;
+      if (typeof syncAbortController !== 'undefined' && syncAbortController) {
+        try { syncAbortController.abort(); } catch (e) {}
+        syncAbortController = null;
+      }
+      currentUser = null;
+      window.currentUser = null;
+      if (typeof closeAllModals === 'function') closeAllModals();
+      if (typeof checkStoredLoginSession === 'function') checkStoredLoginSession();
+      if (typeof showToast === 'function') {
+        showToast('Phiên đăng nhập đã được cập nhật từ tab khác.', 'warning');
+      }
+      return;
+    }
+    if (outcome.shouldReloadState) {
+      hydrateLocalStateFromCache();
+      rebuildMembersDirectory();
+      if (currentUser) {
+        const latest = getMemberById(currentUser.id);
+        if (latest) {
+          currentUser = normalizeMember(Object.assign({}, currentUser, latest));
+          window.currentUser = currentUser;
+        }
+        if (typeof renderProfileData === 'function') renderProfileData();
+        if (typeof updatePendingBadges === 'function') updatePendingBadges();
+        if (document.getElementById('members-modal')?.open && typeof renderMembersModalList === 'function') {
+          renderMembersModalList();
+        }
+        if ((document.getElementById('approve-shift-modal')?.open || document.getElementById('task-mission-modal')?.open) && typeof renderDispatchHub === 'function') {
+          renderDispatchHub();
+        }
+        if (typeof refreshSyncBannerFromQueue === 'function') refreshSyncBannerFromQueue();
+      }
+    }
+  });
 }
 
 let cachedStatsIndex = null;
@@ -388,7 +473,7 @@ function hydrateLocalStateFromCache() {
   const deletedTasks = getDeletedTaskIds();
   let loadedFromCache = false;
   try {
-    const raw = localStorage.getItem(DATA_CACHE_KEY);
+    const raw = safeStorageGet(DATA_CACHE_KEY, null);
     if (raw) {
       const parsed = JSON.parse(raw);
       const rawTasks = Array.isArray(parsed.currentTasks) ? parsed.currentTasks : DEFAULT_TASKS;
@@ -420,17 +505,15 @@ function hydrateLocalStateFromCache() {
 
 function saveLocalState() {
   invalidateStatsIndex();
-  try {
-    const deletedTasks = getDeletedTaskIds();
-    const cleanTasks = (currentTasks || []).filter(t => t && !deletedTasks.includes(t.id));
-    localStorage.setItem(DATA_CACHE_KEY, JSON.stringify({
-      currentTasks: cleanTasks,
-      currentSwaps: currentSwaps || [],
-      currentLeaves: currentLeaves || [],
-      offlineMutationQueue: offlineMutationQueue || [],
-      serverMemberCounters: serverMemberCounters || {}
-    }));
-  } catch (e) {}
+  const deletedTasks = getDeletedTaskIds();
+  const cleanTasks = (currentTasks || []).filter(t => t && !deletedTasks.includes(t.id));
+  safeStorageSet(DATA_CACHE_KEY, JSON.stringify({
+    currentTasks: cleanTasks,
+    currentSwaps: currentSwaps || [],
+    currentLeaves: currentLeaves || [],
+    offlineMutationQueue: offlineMutationQueue || [],
+    serverMemberCounters: serverMemberCounters || {}
+  }));
 }
 
 let currentUser = null;

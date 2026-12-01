@@ -216,11 +216,8 @@ function transitionViewWithCardMorph(toMain, animate = true, onBeforeReveal = nu
 }
 
 function showLoginView(animate = false) {
+  document.title = 'Đăng nhập — CLB SportPass';
   transitionViewWithCardMorph(false, animate);
-}
-
-function showMainAppView(animate = false) {
-  transitionViewWithCardMorph(true, animate);
 }
 
 function setLoginButtonLoading(loading) {
@@ -244,11 +241,19 @@ function persistUserSession(userObj) {
 function activateAuthenticatedSession(options = {}) {
   const animate = options.animate !== false;
   authSessionEpoch++;
+  if (currentUser && currentUser.hoTen) {
+    document.title = `${currentUser.hoTen} — CLB SportPass`;
+  } else {
+    document.title = 'Varsity Pass — CLB SportPass';
+  }
   transitionViewWithCardMorph(true, animate, () => {
     renderProfileData();
     updatePendingBadges();
     updateNotificationDotOnly();
   });
+  if (typeof setAppSyncBannerState === 'function') {
+    setAppSyncBannerState(navigator.onLine ? 'syncing' : 'offline', 'Đang đồng bộ dữ liệu...');
+  }
   restartAdaptivePolling();
   setTimeout(() => {
     if (currentUser && navigator.onLine) syncRealtimeData();

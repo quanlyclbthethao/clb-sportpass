@@ -185,8 +185,9 @@ function stopQrCameraStream() {
     qrScannerStream = null;
   }
   const video = document.getElementById('qrScannerVideo');
-  if (video && video.srcObject) {
-    video.srcObject = null;
+  if (video) {
+    video.classList.remove('is-streaming');
+    if (video.srcObject) video.srcObject = null;
   }
 }
 
@@ -257,6 +258,7 @@ async function startQrScanner(targetTaskId = null) {
     const onLoaded = () => {
       video.removeEventListener('loadedmetadata', onLoaded);
       if (session !== scannerSessionId) return;
+      video.classList.add('is-streaming');
       video.play().catch(() => {});
       if (statusEl) statusEl.textContent = 'Đưa mã QR vào khung ngắm để điểm danh tự động...';
       tickQrScan(session);

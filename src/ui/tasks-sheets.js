@@ -1,4 +1,4 @@
-// SportPass V8.6 — Create Shift, Approve Dispatch, Member Shifts/Swaps, QR Check-in & Strict Admin RBAC
+// SportPass V11.0 — Create/Edit Shift Modal & Member Mission Sheet
 
 const AREA_PRESETS = [
   { id: 'svd', label: 'SVĐ Trung Tâm' },
@@ -14,51 +14,8 @@ let currentDeptQuotaDraft = [
   { dept: 'Ban Truyền Thông', color: '#e11d48', count: 1 }
 ];
 
-function replayTabEntrance(elNode) {
-  if (!elNode) return;
-  elNode.classList.remove('tab-pane-anim');
-  requestAnimationFrame(() => elNode.classList.add('tab-pane-anim'));
-}
+let isMemberReqSubmitting = false;
 
-function buildDeptFilterChips(activeDept, onSelectFn) {
-  const chips = [
-    el('button', {
-      type: 'button',
-      className: `filter-chip${activeDept === 'ALL' ? ' active' : ''}`,
-      onClick: () => onSelectFn('ALL')
-    }, 'Tất cả')
-  ];
-  for (const d of ALL_DEPARTMENTS) {
-    chips.push(
-      el('button', {
-        type: 'button',
-        className: `filter-chip${activeDept === d ? ' active' : ''}`,
-        onClick: () => onSelectFn(d)
-      }, d.replace(/^Ban\s+/i, ''))
-    );
-  }
-  return chips;
-}
-
-function updatePendingBadges() {
-  const swapsCount = (currentSwaps || []).filter(s => s.status === 'pending').length;
-  const leavesCount = (currentLeaves || []).filter(l => l.status === 'pending').length;
-  const total = swapsCount + leavesCount;
-
-  safeSetText('approve-btn-label', `Duyệt ca (${total})`);
-  safeSetText('approve-header-count', `${total} đơn mới`);
-  safeSetText('tab-count-swap', String(swapsCount));
-  safeSetText('tab-count-leave', String(leavesCount));
-  safeSetText('btnApproveAllRequests', total > 0 ? `✓ Duyệt tất cả (${total} yêu cầu)` : 'Không có đơn chờ duyệt');
-
-  const dot = document.getElementById('approve-corner-dot');
-  if (dot) dot.classList.toggle('hidden', total === 0);
-
-  const btnAll = document.getElementById('btnApproveAllRequests');
-  if (btnAll) btnAll.disabled = total === 0;
-}
-
-// ==================== CREATE SHIFT MODAL ====================
 function syncPresetTimeButtons(timeStr) {
   const norm = String(timeStr || '').trim();
   document.querySelectorAll('#preset-time-container .preset-time-btn').forEach((btn) => {
@@ -107,7 +64,7 @@ function renderDeptQuotaRows() {
           'aria-label': `Giảm quân số ${row.dept}`,
           onClick: () => adjustDeptRowCount(idx, -1)
         }, '-'),
-        el('span', { className: 'font-mono', style: { minWidth: '20px', textAlign: 'center', fontWeight: '700', fontSize: '13px' } }, String(row.count)),
+        el('span', { className: 'stepper-val' }, String(row.count)),
         el('button', {
           type: 'button',
           className: 'stepper-btn plus',
@@ -183,8 +140,14 @@ function setTaskCategoryUI(category) {
   safeSetValue('iptTaskCategory', cat);
   const bShift = document.getElementById('task-cat-shift');
   const bAct = document.getElementById('task-cat-activity');
-  if (bShift) bShift.classList.toggle('active', cat === 'shift');
-  if (bAct) bAct.classList.toggle('active', cat === 'activity');
+  if (bShift) {
+    bShift.classList.toggle('active', cat === 'shift');
+    bShift.setAttribute('aria-selected', String(cat === 'shift'));
+  }
+  if (bAct) {
+    bAct.classList.toggle('active', cat === 'activity');
+    bAct.setAttribute('aria-selected', String(cat === 'activity'));
+  }
   const tabGroup = document.querySelector('#create-shift-modal .sheet-seg-tabs');
   if (tabGroup && typeof syncSlidingTabPill === 'function') {
     syncSlidingTabPill(tabGroup, cat === 'activity' ? bAct : bShift, document.getElementById('create-shift-modal')?.open);
@@ -199,7 +162,7 @@ function openCreateShiftModal(taskId = null, skipOpen = false) {
   editingTaskId = taskId;
   const existing = taskId ? (currentTasks || []).find(t => t.id === taskId) : null;
   safeSetText('create-shift-title', existing ? 'Chỉnh sửa ca trực' : 'Tạo ca trực mới');
-  safeSetText('btnSubmitTask', existing ? '✓ Lưu cập nhật' : '✓ Tạo ca trực');
+  safeSetText('submit-task-btn-label', existing ? 'Lưu cập nhật' : 'Tạo ca trực');
   safeSetValue('iptTaskTitle', existing ? existing.title : '');
   setTaskCategoryUI(existing && existing.category === 'activity' ? 'activity' : 'shift');
 
@@ -215,7 +178,6 @@ function openCreateShiftModal(taskId = null, skipOpen = false) {
     : '13:30 - 17:30';
   safeSetValue('iptTaskTime', rawTime);
   syncPresetTimeButtons(rawTime);
-
   safeSetValue('iptTaskNotes', existing ? (existing.notes || '') : '');
 
   if (existing && existing.departmentQuotas && Object.keys(existing.departmentQuotas).length > 0) {
@@ -313,7 +275,7 @@ async function submitCreateShiftAction() {
     currentScanTargetTaskId = savedTask.id;
 
     saveLocalState();
-    syncTaskToBackend(savedTask);
+    dispatchBackendMutation('CREATE_TASK', savedTask);
     renderDispatchHub();
     syncNotificationsUI();
     await closeCreateShiftModal();
@@ -322,321 +284,9 @@ async function submitCreateShiftAction() {
       kicker: '• SPORTPASS PRO SCHEDULE',
       title: wasEditing ? 'Cập nhật ca trực thành công!' : 'Tạo ca trực mới thành công!',
       descNodes: [
-        'Ca trực ',
-        el('strong', {}, title),
-        ' đã được lên lịch tại ',
-        el('strong', {}, location),
-        ' và phân bổ cho ',
-        el('strong', {}, `${quota} thành viên`),
-        '.'
+        'Ca trực ', el('strong', {}, title), ' đã được lên lịch tại ',
+        el('strong', {}, location), ' và phân bổ cho ', el('strong', {}, `${quota} thành viên`), '.'
       ]
-    });
-  });
-}
-
-// ==================== APPROVE DISPATCH MODAL (ADMIN ONLY) ====================
-function openApproveShiftModal(tabName = 'swap') {
-  if (!currentUser || !currentUser.isAdmin) {
-    openTaskMissionModal('shifts');
-    return;
-  }
-  switchApproveTab(tabName);
-  openSheetDialog('approve-shift-modal');
-}
-
-function closeApproveShiftModal() {
-  return closeSheetDialog('approve-shift-modal');
-}
-
-function switchApproveTab(tabName) {
-  currentApproveSubTab = tabName || 'swap';
-  const tabs = ['swap', 'leave', 'shifts', 'scanner'];
-  tabs.forEach((t) => {
-    const btn = document.getElementById(`approve-tab-${t}`);
-    if (btn) btn.classList.toggle('active', t === currentApproveSubTab);
-  });
-
-  const tabGroup = document.querySelector('#approve-shift-modal .sheet-seg-tabs');
-  const activeTabBtn = document.getElementById(`approve-tab-${currentApproveSubTab}`);
-  if (tabGroup && activeTabBtn && typeof syncSlidingTabPill === 'function') {
-    syncSlidingTabPill(tabGroup, activeTabBtn, document.getElementById('approve-shift-modal')?.open);
-  }
-
-  const isScanner = currentApproveSubTab === 'scanner';
-  const cardsEl = document.getElementById('approve-cards-container');
-  const scanEl = document.getElementById('approve-scanner-panel');
-  const footerEl = document.getElementById('approve-sheet-footer');
-
-  if (cardsEl) cardsEl.classList.toggle('hidden', isScanner);
-  if (scanEl) scanEl.classList.toggle('hidden', !isScanner);
-  if (footerEl) footerEl.classList.toggle('hidden', currentApproveSubTab !== 'swap' && currentApproveSubTab !== 'leave');
-
-  if (!isScanner) {
-    stopQrCameraStream();
-    replayTabEntrance(cardsEl);
-  } else {
-    populateScanTaskSelector();
-    renderScannerCheckedInList();
-    replayTabEntrance(scanEl);
-  }
-
-  renderDispatchHub();
-}
-
-function renderDispatchHub() {
-  updatePendingBadges();
-  populateScanTaskSelector();
-  renderMissionSheetPanels();
-  if (document.getElementById('qr-modal')?.open) {
-    updateQrPassDisplay();
-  }
-
-  const container = document.getElementById('approve-cards-container');
-  if (!container) return;
-
-  if (currentApproveSubTab === 'swap') {
-    const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending');
-    if (pendingSwaps.length === 0) {
-      mount(container, el('div', { className: 'empty-card' }, 'Hiện chưa có đơn đổi ca nào đang chờ duyệt.'));
-      return;
-    }
-    const cards = pendingSwaps.map((s) => {
-      const fromMember = (membersDirectory || []).find(m => m && m.id === s.fromId);
-      const fromCode = fromMember ? getDisplayStudentCode(fromMember) : '';
-      const idSub = fromCode ? `ID: ${s.fromId} · MSSV: ${fromCode}` : `ID: ${s.fromId}`;
-      return el('article', { className: 'dispatch-card', dataset: { reqId: s.id } },
-        el('div', { className: 'dispatch-head' },
-          el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0', flex: '1' } },
-            el('div', { className: 'avatar-initials-circle' }, getSportPassInitials(s.fromName)),
-            el('div', { style: { minWidth: '0', flex: '1' } },
-              el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
-                el('span', { style: { fontSize: '13.5px', fontWeight: '700', color: 'var(--text-primary)' } }, s.fromName),
-                s.fromClass ? el('span', { style: { fontSize: '10.5px', background: 'var(--surface-chip)', color: 'var(--text-secondary)', padding: '1px 6px', borderRadius: '5px', fontWeight: '600' } }, s.fromClass) : null
-              ),
-              el('div', { className: 'font-mono', style: { fontSize: '11px', color: 'var(--text-muted)' } }, idSub)
-            )
-          ),
-          el('span', { className: 'role-pill-badge' }, 'Đổi ca')
-        ),
-        el('div', { className: 'dispatch-info-box' },
-          el('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
-            el('span', { style: { color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: '0' } }, 'Ca hiện tại:'),
-            el('strong', { style: { color: 'var(--text-primary)', textAlign: 'right' } }, s.currentShift || s.taskId)
-          ),
-          el('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
-            el('span', { style: { color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: '0' } }, s.type === 'transfer' ? 'Đề xuất chuyển:' : 'Hoán đổi với:'),
-            el('strong', { style: { color: s.type === 'transfer' ? 'var(--accent-text)' : 'var(--success-text)', textAlign: 'right' } }, s.type === 'transfer' ? s.toName : `${s.toName} ✓`)
-          ),
-          el('div', { style: { borderTop: '1px solid var(--border-subtle)', paddingTop: '5px', marginTop: '3px', color: 'var(--text-secondary)' } },
-            el('strong', {}, 'Lý do: '),
-            s.reason
-          )
-        ),
-        el('div', { className: 'dispatch-btn-pair' },
-          el('button', { type: 'button', className: 'btn-card-reject', onClick: (ev) => animateAndResolveRequest(ev, 'swap', s.id, false) }, 'Từ chối'),
-          el('button', { type: 'button', className: 'btn-card-approve water-ripple-target', onClick: (ev) => animateAndResolveRequest(ev, 'swap', s.id, true) }, '✓ Phê duyệt')
-        )
-      );
-    });
-    mount(container, cards);
-    return;
-  }
-
-  if (currentApproveSubTab === 'leave') {
-    const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending');
-    if (pendingLeaves.length === 0) {
-      mount(container, el('div', { className: 'empty-card' }, 'Hiện chưa có yêu cầu xin vắng hoặc chi viện khẩn nào.'));
-      return;
-    }
-    const cards = pendingLeaves.map((l) =>
-      el('article', { className: `dispatch-card${l.urgent ? ' urgent' : ''}`, dataset: { reqId: l.id } },
-        el('div', { className: 'dispatch-head' },
-          el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0', flex: '1' } },
-            el('div', { className: 'avatar-initials-circle amber' }, getSportPassInitials(l.memberName)),
-            el('div', { style: { minWidth: '0', flex: '1' } },
-              el('div', { style: { fontSize: '13.5px', fontWeight: '700', color: 'var(--text-primary)' } }, `${l.memberName}`),
-              el('div', { style: { fontSize: '11px', color: 'var(--text-muted)' } }, l.timeLabel || `Ca ${l.taskId} • ${l.memberId}`)
-            )
-          ),
-          el('span', { style: { fontSize: '10.5px', fontWeight: '700', color: '#92400e', background: '#fef3c7', border: '1px solid #fde68a', padding: '3px 8px', borderRadius: '9999px', whiteSpace: 'nowrap' } }, l.urgent ? '• Chi viện khẩn' : 'Xin vắng')
-        ),
-        el('div', { className: 'dispatch-info-box' },
-          el('span', { style: { color: 'var(--text-primary)', lineHeight: '1.45' } }, l.reason)
-        ),
-        el('div', { className: 'dispatch-btn-pair' },
-          el('button', { type: 'button', className: 'btn-card-reject', onClick: (ev) => animateAndResolveRequest(ev, 'leave', l.id, false) }, 'Từ chối'),
-          el('button', { type: 'button', className: 'btn-card-approve water-ripple-target', onClick: (ev) => animateAndResolveRequest(ev, 'leave', l.id, true) }, '✓ Phê duyệt')
-        )
-      )
-    );
-    mount(container, cards);
-    return;
-  }
-
-  // Subtab: Ca trực quản trị
-  const list = deduplicateTasks(currentTasks || []);
-  currentTasks = list;
-  if (list.length === 0) {
-    mount(container, el('div', { className: 'empty-card' }, 'Chưa có ca trực nào.'));
-    return;
-  }
-
-  const uid = currentUser ? currentUser.id : '';
-  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
-  const shiftCards = list.map((t) => {
-    const { occupied, quota, isMine, isChecked } = getTaskOccupancy(t, uid);
-    const progress = Math.min(1, occupied.length / quota);
-    const catLabel = t.category === 'activity' ? 'Ca sinh hoạt' : 'Ca trực';
-
-    const actions = [];
-    if (isChecked) actions.push(el('button', { type: 'button', className: 'btn-mini btn-mini-emerald', disabled: true }, 'Đã điểm danh'));
-    else if (isMine) actions.push(el('button', { type: 'button', className: 'btn-mini btn-mini-sky', onClick: () => switchSheetDialog('approve-shift-modal', 'qr-modal', () => { activeQrTaskId = t.id; startQrCountdown(); }) }, 'Mã QR vào ca'));
-    else if (occupied.length < quota) actions.push(el('button', { type: 'button', className: 'btn-mini btn-mini-sky', onClick: () => handleClaimTask(t.id, false) }, 'Nhận ca trực'));
-
-    if (isAdmin) {
-      actions.push(
-        el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => runSmartRotationForTask(t.id) }, 'Xoay tua'),
-        el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('approve-shift-modal', 'create-shift-modal', () => openCreateShiftModal(t.id, true)) }, 'Sửa'),
-        el('button', { type: 'button', className: 'btn-mini btn-mini-rose', onClick: () => deleteShiftDirect(t.id) }, 'Xóa')
-      );
-    }
-
-    return el('article', { className: 'dispatch-card', dataset: { flipKey: `TASK_${t.id}` } },
-      el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
-        el('span', { className: 'font-mono', style: { fontSize: '10.5px', color: 'var(--accent-text)', fontWeight: '600' } }, `${t.id} · ${occupied.length}/${quota} nhân sự`),
-        el('span', { className: t.category === 'activity' ? 'ready-badge-pill' : 'role-pill-badge' }, catLabel)
-      ),
-      el('div', { style: { fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)' } }, t.title),
-      el('div', { className: 'shift-progress-track' }, el('div', { className: 'shift-progress-fill', style: { '--progress': String(progress) } })),
-      el('div', { style: { fontSize: '12px', color: 'var(--text-secondary)' } }, `${t.location} · ${t.time}`),
-      el('div', { className: 'mini-action-grid' }, actions)
-    );
-  });
-  mount(container, shiftCards);
-}
-
-function applySwapApproval(swap) {
-  if (!swap) return;
-  swap.status = 'approved';
-  const task = (currentTasks || []).find(t => t.id === swap.taskId);
-  if (task) {
-    task.joinedMembers = (task.joinedMembers || []).filter(id => id !== swap.fromId);
-    task.assignedMembers = (task.assignedMembers || []).filter(id => id !== swap.fromId);
-    task.waitlist = (Array.isArray(task.waitlist) ? task.waitlist : []).filter(id => id !== swap.fromId);
-    if (Array.isArray(task.checkedInMembers) && task.checkedInMembers.includes(swap.fromId)) {
-      task.checkedInMembers = task.checkedInMembers.filter(id => id !== swap.fromId);
-      adjustMemberCounter(swap.fromId, task.category === 'activity' ? 'activity' : 'shift', -1, 'task');
-    }
-    if (swap.toId && !swap.toId.startsWith('CA_')) {
-      const targetExists = (membersDirectory || []).some(m => m && m.id === swap.toId);
-      if (targetExists && !task.joinedMembers.includes(swap.toId) && !task.assignedMembers.includes(swap.toId)) {
-        task.joinedMembers.push(swap.toId);
-        task.waitlist = task.waitlist.filter(id => id !== swap.toId);
-      }
-    } else {
-      const { occupied, quota } = getTaskOccupancy(task);
-      if (task.waitlist.length > 0 && occupied.length < quota) {
-        const promoted = task.waitlist.shift();
-        if (promoted && !task.joinedMembers.includes(promoted)) task.joinedMembers.push(promoted);
-      }
-    }
-    syncTaskToBackend(task);
-  }
-}
-
-function applyLeaveApproval(leave) {
-  if (!leave) return;
-  leave.status = 'approved';
-  const task = (currentTasks || []).find(t => t.id === leave.taskId);
-  if (task) {
-    task.joinedMembers = (task.joinedMembers || []).filter(id => id !== leave.memberId);
-    task.assignedMembers = (task.assignedMembers || []).filter(id => id !== leave.memberId);
-    task.waitlist = (task.waitlist || []).filter(id => id !== leave.memberId);
-
-    if (Array.isArray(task.checkedInMembers) && task.checkedInMembers.includes(leave.memberId)) {
-      task.checkedInMembers = task.checkedInMembers.filter(id => id !== leave.memberId);
-      adjustMemberCounter(leave.memberId, task.category === 'activity' ? 'activity' : 'shift', -1, 'task');
-    }
-
-    const { occupied, quota } = getTaskOccupancy(task);
-    if (task.waitlist.length > 0 && occupied.length < quota) {
-      const promoted = task.waitlist.shift();
-      if (promoted && !task.joinedMembers.includes(promoted)) {
-        task.joinedMembers.push(promoted);
-      }
-    }
-    syncTaskToBackend(task);
-  }
-}
-
-function animateAndResolveRequest(ev, kind, reqId, isApproved) {
-  if (!currentUser || !currentUser.isAdmin) return;
-  const card = ev && ev.currentTarget ? ev.currentTarget.closest('.dispatch-card') : null;
-  if (card) {
-    if (card.dataset.resolving === '1') return;
-    card.dataset.resolving = '1';
-    card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-    card.classList.add('dismissing');
-  }
-  setTimeout(() => resolveRequestAction(kind, reqId, isApproved), card ? 200 : 0);
-}
-
-function resolveRequestAction(kind, reqId, isApproved) {
-  if (!currentUser || !currentUser.isAdmin) return;
-  const isSwap = kind === 'swap';
-  const item = (isSwap ? currentSwaps : currentLeaves || []).find(x => x.id === reqId);
-  if (!item || item.status !== 'pending') return;
-  if (isApproved) {
-    if (isSwap) applySwapApproval(item);
-    else applyLeaveApproval(item);
-  } else {
-    item.status = 'rejected';
-  }
-  dispatchBackendMutation(isSwap ? 'RESOLVE_SWAP' : 'RESOLVE_LEAVE', {
-    id: item.id,
-    status: isApproved ? 'approved' : 'rejected',
-    resolvedBy: currentUser.id
-  });
-  saveLocalState();
-  renderProfileData();
-  const cardsContainer = document.getElementById('approve-cards-container');
-  if (cardsContainer && typeof playFlipReflow === 'function') {
-    playFlipReflow(cardsContainer, () => renderDispatchHub());
-  } else {
-    renderDispatchHub();
-  }
-  syncNotificationsUI();
-  const who = isSwap ? item.fromName : item.memberName;
-  showToast(isApproved ? `Đã phê duyệt yêu cầu của ${who}.` : `Đã từ chối đơn của ${who}.`);
-}
-
-async function approveAllPendingRequests() {
-  if (!currentUser || !currentUser.isAdmin) return;
-  return withSubmitLock('btnApproveAllRequests', async () => {
-    const pendingSwaps = (currentSwaps || []).filter(s => s.status === 'pending');
-    const pendingLeaves = (currentLeaves || []).filter(l => l.status === 'pending');
-    const count = pendingSwaps.length + pendingLeaves.length;
-    if (count === 0) return;
-
-    pendingSwaps.forEach((s) => {
-      applySwapApproval(s);
-      dispatchBackendMutation('RESOLVE_SWAP', { id: s.id, status: 'approved', resolvedBy: currentUser.id });
-    });
-    pendingLeaves.forEach((l) => {
-      applyLeaveApproval(l);
-      dispatchBackendMutation('RESOLVE_LEAVE', { id: l.id, status: 'approved', resolvedBy: currentUser.id });
-    });
-
-    saveLocalState();
-    renderProfileData();
-    renderDispatchHub();
-    syncNotificationsUI();
-    await closeApproveShiftModal();
-
-    openSuccessCelebration({
-      kicker: '• SPORTPASS PRO DISPATCH',
-      title: `Đã phê duyệt ${count} yêu cầu điều động!`,
-      descNodes: ['Các ca trực đã được cập nhật lịch trình và đồng bộ tự động tới các thành viên liên quan.']
     });
   });
 }
@@ -695,7 +345,7 @@ function withdrawFromWaitlist(taskId) {
   task.waitlist = (task.waitlist || []).filter(id => id !== currentUser.id);
   saveLocalState();
   renderDispatchHub();
-  syncTaskToBackend(task);
+  dispatchBackendMutation('CREATE_TASK', task);
   showToast('Đã rút khỏi danh sách dự bị.');
 }
 
@@ -711,28 +361,6 @@ function deleteShiftDirect(taskId) {
   showToast('Đã xóa ca trực thành công.');
 }
 
-function populateScanTaskSelector() {
-  const sel = document.getElementById('selScanTaskId');
-  if (!sel) return;
-  const preferred = currentScanTargetTaskId || sel.value;
-  const activeTasks = deduplicateTasks(currentTasks || []);
-  if (activeTasks.length === 0) {
-    currentScanTargetTaskId = '';
-    mount(sel, el('option', { value: '', disabled: true, selected: true }, 'Chưa có ca trực nào — tạo ca trước khi quét'));
-    return;
-  }
-  const opts = activeTasks.map(t => el('option', { value: t.id }, `${t.id} — ${t.title}`));
-  mount(sel, opts);
-  if (preferred && activeTasks.some(t => t.id === preferred)) {
-    sel.value = preferred;
-    currentScanTargetTaskId = preferred;
-  } else if (sel.options.length > 0) {
-    sel.value = sel.options[0].value;
-    currentScanTargetTaskId = sel.options[0].value;
-  }
-}
-
-// ==================== MEMBER TASK MISSION MODAL ====================
 function openTaskMissionModal(tabName = 'shifts', preselectTaskId = null) {
   switchMissionTab(tabName);
   renderMissionSheetPanels(preselectTaskId);
@@ -749,8 +377,14 @@ function switchMissionTab(tabName) {
   const b1 = document.getElementById('mission-tab-swap');
   const p0 = document.getElementById('mission-panel-shifts');
   const p1 = document.getElementById('mission-panel-swap');
-  if (b0) b0.classList.toggle('active', currentMissionTab === 'shifts');
-  if (b1) b1.classList.toggle('active', currentMissionTab === 'swap');
+  if (b0) {
+    b0.classList.toggle('active', currentMissionTab === 'shifts');
+    b0.setAttribute('aria-selected', String(currentMissionTab === 'shifts'));
+  }
+  if (b1) {
+    b1.classList.toggle('active', currentMissionTab === 'swap');
+    b1.setAttribute('aria-selected', String(currentMissionTab === 'swap'));
+  }
   const tabGroup = document.querySelector('#task-mission-modal .sheet-seg-tabs');
   if (tabGroup && typeof syncSlidingTabPill === 'function') {
     syncSlidingTabPill(tabGroup, currentMissionTab === 'swap' ? b1 : b0, document.getElementById('task-mission-modal')?.open);
@@ -794,7 +428,7 @@ function renderMissionSheetPanels(preselectTaskId = null) {
 
       let footerNode = null;
       if (isChecked) {
-        footerNode = el('span', { className: 'ready-badge-pill', style: { alignSelf: 'flex-start' } }, 'Đã điểm danh ✓');
+        footerNode = el('span', { className: 'ready-badge-pill', style: { alignSelf: 'flex-start' } }, 'Đã điểm danh');
       } else if (isMine) {
         footerNode = el('div', { className: 'mini-action-grid' },
           el('span', { className: 'ready-badge-pill' }, 'Đã đăng ký'),
@@ -835,7 +469,10 @@ function renderMissionSheetPanels(preselectTaskId = null) {
         footerNode
       );
     });
-    mount(listBox, cards.length ? cards : el('div', { className: 'empty-card' }, 'Chưa có ca trực khả dụng.'));
+    mount(listBox, cards.length ? cards : el('div', { className: 'empty-card' },
+      el('div', { className: 'empty-card-title' }, 'Chưa có ca trực khả dụng'),
+      el('div', { className: 'empty-card-sub' }, 'Khi Ban Điều Hành mở ca mới, ca sẽ xuất hiện tại đây.')
+    ));
   }
 
   const myTasks = activeTasks.filter(t => {
@@ -898,7 +535,7 @@ function renderMissionSheetPanels(preselectTaskId = null) {
         ...mine.map(r => {
           const stText = r.status === 'approved' ? 'Đã duyệt' : (r.status === 'rejected' ? 'Từ chối' : 'Chờ duyệt');
           const stClass = r.status === 'approved' ? 'ready-badge-pill' : (r.status === 'rejected' ? 'btn-mini btn-mini-rose' : 'role-pill-badge');
-          return el('div', { className: 'dispatch-card', style: { padding: '10px 12px', gap: '6px' } },
+          return el('div', { className: 'dispatch-card', style: { padding: '12px', gap: '6px' } },
             el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' } },
               el('span', { style: { fontSize: '12.5px', fontWeight: '700', color: 'var(--text-primary)' } }, r.title),
               el('span', { className: stClass, style: { flexShrink: '0', whiteSpace: 'nowrap' } }, stText)
@@ -913,8 +550,6 @@ function renderMissionSheetPanels(preselectTaskId = null) {
     }
   }
 }
-
-let isMemberReqSubmitting = false;
 
 async function submitMemberRequest(kind) {
   if (!currentUser || isMemberReqSubmitting) return;
@@ -969,65 +604,3 @@ async function submitMemberRequest(kind) {
 
 function submitMemberSwapRequest() { return submitMemberRequest('swap'); }
 function submitMemberLeaveRequest() { return submitMemberRequest('leave'); }
-
-function toggleMemberRole(memberId, roleType) {
-  if (!currentUser || !currentUser.isAdmin) {
-    showToast('Chỉ Quản trị viên mới được phân quyền.');
-    return;
-  }
-  if (memberId === 'DMC0806') {
-    showToast('Quyền Quản trị gốc DMC0806 được bảo vệ vĩnh viễn.');
-    return;
-  }
-  const target = (membersDirectory || []).find(m => m.id === memberId);
-  if (!target) return;
-  const nextAdmin = roleType === 'admin' ? !target.isAdmin : Boolean(target.isAdmin);
-  if (roleType === 'leader' && nextAdmin && target.isShiftLeader) {
-    showToast('Quản trị viên luôn có quyền Trưởng ca.');
-    return;
-  }
-  const nextLeader = nextAdmin ? true : (roleType === 'leader' ? !target.isShiftLeader : Boolean(target.isShiftLeader));
-
-  for (const m of (membersDirectory || [])) {
-    if (m.id === memberId) {
-      m.isAdmin = nextAdmin;
-      m.isShiftLeader = nextLeader;
-    }
-  }
-  const custom = getCustomAdminRoles();
-  custom[memberId] = { isAdmin: nextAdmin, isShiftLeader: nextLeader };
-  saveCustomAdminRoles(custom);
-
-  dispatchBackendMutation('UPDATE_ROLE', {
-    memberId,
-    isAdmin: nextAdmin,
-    isShiftLeader: nextLeader,
-    adminActorId: currentUser.id
-  });
-
-  renderMembersModalList();
-  showToast(`Đã cập nhật quyền cho ${target.hoTen}.`);
-}
-
-function adjustMemberShiftCount(memberId, delta, metric = 'shift') {
-  if (!currentUser || !currentUser.isAdmin) {
-    showToast('Chỉ Quản trị viên mới được điều chỉnh số ca.');
-    return;
-  }
-  const kind = metric === 'activity' ? 'activity' : 'shift';
-  adjustMemberCounter(memberId, kind, delta);
-  if (currentUser && currentUser.id === memberId) {
-    renderProfileData();
-  }
-  dispatchBackendMutation('SHIFT_ADJUST', {
-    memberId,
-    delta,
-    metric: kind,
-    reason: kind === 'activity' ? 'Điều chỉnh số ca sinh hoạt' : 'Điều chỉnh số ca trực',
-    adminActorId: currentUser.id
-  });
-  saveLocalState();
-  renderMembersModalList();
-  const label = kind === 'activity' ? 'ca sinh hoạt' : 'ca trực';
-  showToast(`Đã điều chỉnh ${delta > 0 ? '+1' : '-1'} ${label} cho ${memberId}.`);
-}

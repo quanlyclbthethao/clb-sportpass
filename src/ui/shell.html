@@ -64,12 +64,12 @@
       </div>
 
       <form id="login-form" class="login-ocean-card">
-        <div class="card-wave-pattern" aria-hidden="true">
+        <div class="card-wave-pattern login-wave-pattern" aria-hidden="true">
           <svg fill="none" preserveAspectRatio="none" stroke="currentColor" viewBox="0 0 400 320">
-            <path d="M-20 50 C 90 30, 160 120, 260 80 C 340 45, 380 100, 440 70" stroke-dasharray="3 3" stroke-width="1.2"/>
-            <path d="M-20 140 C 80 100, 200 200, 320 150 C 390 120, 420 170, 450 150" stroke-width="1.3"/>
-            <circle cx="340" cy="70" r="55" stroke-width="0.9"/>
-            <circle cx="340" cy="70" r="88" stroke-dasharray="2 4" stroke-width="0.7"/>
+            <path d="M-20 38 C 90 18, 160 88, 260 54 C 340 28, 380 76, 440 48" stroke-dasharray="3 3" stroke-width="1.1"/>
+            <path d="M-20 264 C 80 232, 200 296, 320 258 C 390 234, 420 278, 450 260" stroke-width="1.2"/>
+            <circle cx="348" cy="56" r="46" stroke-width="0.9"/>
+            <circle cx="348" cy="56" r="76" stroke-dasharray="2 4" stroke-width="0.7"/>
           </svg>
         </div>
 
@@ -159,132 +159,141 @@
         </div>
       </header>
 
-      <!-- MAIN SCROLL CONTENT -->
+      <!-- MAIN SCROLL CONTENT (Mobile 1-col / Desktop 2-col Bento) -->
       <main class="varsity-main">
+        <div class="bento-col-primary">
+          <!-- BLOCK 1: HERO CREDENTIAL PASS CARD -->
+          <div class="hero-card-container anim-hero" id="hero-card-wrap">
+            <section aria-labelledby="card-heading" class="hero-card-aquamorphic" id="hero-interactive-card" style="--specular-x: 70%; --specular-y: 35%;">
+              <div class="hero-specular-light" aria-hidden="true"></div>
+              <div class="aurora-beam" aria-hidden="true"></div>
+              <div class="hero-sheen-layer" aria-hidden="true"></div>
 
-        <!-- BLOCK 1: HERO CREDENTIAL PASS CARD -->
-        <div class="hero-card-container anim-hero" id="hero-card-wrap">
-          <section aria-labelledby="card-heading" class="hero-card-aquamorphic" id="hero-interactive-card" style="--specular-x: 70%; --specular-y: 35%;">
-            <div class="hero-specular-light" aria-hidden="true"></div>
-            <div class="aurora-beam" aria-hidden="true"></div>
-            <div class="hero-sheen-layer" aria-hidden="true"></div>
-
-            <!-- Preserved Aquamorphic SVG Pattern (H2-002) -->
-            <div class="card-wave-pattern" id="card-pattern" aria-hidden="true">
-              <svg fill="none" preserveAspectRatio="none" stroke="currentColor" viewBox="0 0 400 240">
-                <path d="M-20 40 C 90 20, 160 110, 260 70 C 340 35, 380 90, 440 60" stroke-dasharray="3 3" stroke-width="1.2"/>
-                <path d="M-20 90 C 80 60, 180 160, 290 120 C 370 90, 410 140, 450 110" stroke-width="1.5"/>
-                <path d="M-20 140 C 110 120, 190 210, 310 170 C 390 145, 420 190, 450 170" stroke-width="1.2"/>
-                <path d="M-20 190 C 100 170, 220 250, 340 210 C 400 190, 430 220, 460 210" stroke-dasharray="4 2" stroke-width="1.5"/>
-                <path d="M220 -20 A 150 150 0 0 1 370 130" stroke-width="1.4"/>
-                <path d="M250 -30 A 170 170 0 0 1 420 140" stroke-dasharray="2 4" stroke-width="1"/>
-                <circle cx="360" cy="80" r="45" stroke-width="0.8"/>
-                <circle cx="360" cy="80" r="75" stroke-dasharray="2 3" stroke-width="0.6"/>
-              </svg>
-            </div>
-
-            <div class="hero-top-row">
-              <span class="hero-club-label">CLB THỂ THAO</span>
-              <div class="hero-badges-group">
-                <span class="year-pill">2024–25</span>
-                <button id="hero-status-pill" type="button" class="status-pill-btn" data-morph-trigger="status-pill" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
-                  <span class="status-ping-wrap" aria-hidden="true">
-                    <span class="ping-ring"></span>
-                    <span class="status-ping-dot"></span>
-                  </span>
-                  <span id="hero-status-text">Sẵn sàng</span>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
+              <!-- Preserved Aquamorphic SVG Pattern (H2-002) -->
+              <div class="card-wave-pattern" id="card-pattern" aria-hidden="true">
+                <svg fill="none" preserveAspectRatio="none" stroke="currentColor" viewBox="0 0 400 240">
+                  <path d="M-20 40 C 90 20, 160 110, 260 70 C 340 35, 380 90, 440 60" stroke-dasharray="3 3" stroke-width="1.2"/>
+                  <path d="M-20 90 C 80 60, 180 160, 290 120 C 370 90, 410 140, 450 110" stroke-width="1.5"/>
+                  <path d="M-20 140 C 110 120, 190 210, 310 170 C 390 145, 420 190, 450 170" stroke-width="1.2"/>
+                  <path d="M-20 190 C 100 170, 220 250, 340 210 C 400 190, 430 220, 460 210" stroke-dasharray="4 2" stroke-width="1.5"/>
+                  <path d="M220 -20 A 150 150 0 0 1 370 130" stroke-width="1.4"/>
+                  <path d="M250 -30 A 170 170 0 0 1 420 140" stroke-dasharray="2 4" stroke-width="1"/>
+                  <circle cx="360" cy="80" r="45" stroke-width="0.8"/>
+                  <circle cx="360" cy="80" r="75" stroke-dasharray="2 3" stroke-width="0.6"/>
+                </svg>
               </div>
-            </div>
 
-            <div class="hero-identity-row">
-              <button id="hero-avatar-btn" type="button" class="hero-avatar-frame" aria-label="Đổi ảnh đại diện" style="cursor:pointer;">
-                <img id="hero-avatar-img" width="64" height="64" alt="Đỗ Mạnh Cường" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-              </button>
-              <input id="hero-avatar-input" type="file" accept="image/*" class="hidden">
-
-              <div class="hero-meta-col">
-                <span id="card-kicker" class="hero-kicker">THÀNH VIÊN BAN ĐIỀU HÀNH</span>
-                <h1 id="card-heading" class="hero-name-h1">ĐỖ MẠNH CƯỜNG</h1>
-                <p id="card-subtitle" class="hero-role-sub">Trưởng ban nhân sự</p>
-                <div class="hero-id-row">
-                  <span class="hero-id-chip"><span class="hero-id-label">ID:</span> <span id="card-member-id" class="hero-id-badge">DMC0806</span></span>
-                  <span class="hero-id-chip"><span class="hero-id-label">MSSV:</span> <span id="card-mssv" class="hero-id-badge">Chưa cập nhật</span></span>
+              <div class="hero-top-row">
+                <span class="hero-club-label">CLB THỂ THAO</span>
+                <div class="hero-badges-group">
+                  <span class="year-pill">2024–25</span>
+                  <button id="hero-status-pill" type="button" class="status-pill-btn" data-morph-trigger="status-pill" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
+                    <span class="status-ping-wrap" aria-hidden="true">
+                      <span class="ping-ring"></span>
+                      <span class="status-ping-dot"></span>
+                    </span>
+                    <span id="hero-status-text">Sẵn sàng</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
                 </div>
               </div>
-            </div>
 
-            <button id="qr-modal-trigger" type="button" class="qr-cta-btn water-ripple-target spring-press">
-              <div class="qr-button-sweep" aria-hidden="true"></div>
-              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true" style="color:#0284c7;position:relative;z-index:10;">
-                <rect height="5" rx="1" width="5" x="3" y="3"/><rect height="5" rx="1" width="5" x="16" y="3"/><rect height="5" rx="1" width="5" x="3" y="16"/>
-                <path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/>
-                <path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>
-              </svg>
-              <span style="position:relative;z-index:10;color:#0c4a6e;">Xuất trình thẻ QR cá nhân</span>
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true" style="color:#0ea5e9;position:relative;z-index:10;">
-                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-              </svg>
+              <div class="hero-identity-row">
+                <button id="hero-avatar-btn" type="button" class="hero-avatar-frame" aria-label="Đổi ảnh đại diện" style="cursor:pointer;">
+                  <img id="hero-avatar-img" width="64" height="64" alt="Đỗ Mạnh Cường" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+                </button>
+                <input id="hero-avatar-input" type="file" accept="image/*" class="hidden">
+
+                <div class="hero-meta-col">
+                  <span id="card-kicker" class="hero-kicker">THÀNH VIÊN BAN ĐIỀU HÀNH</span>
+                  <h1 id="card-heading" class="hero-name-h1">ĐỖ MẠNH CƯỜNG</h1>
+                  <p id="card-subtitle" class="hero-role-sub">Trưởng ban nhân sự</p>
+                  <div class="hero-id-row">
+                    <span class="hero-id-chip"><span class="hero-id-label">ID:</span> <span id="card-member-id" class="hero-id-badge">DMC0806</span></span>
+                    <span class="hero-id-chip"><span class="hero-id-label">MSSV:</span> <span id="card-mssv" class="hero-id-badge is-placeholder">Chưa cập nhật</span></span>
+                  </div>
+                </div>
+              </div>
+
+              <button id="qr-modal-trigger" type="button" class="qr-cta-btn water-ripple-target spring-press">
+                <div class="qr-button-sweep" aria-hidden="true"></div>
+                <svg class="qr-cta-icon" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect height="5" rx="1" width="5" x="3" y="3"/><rect height="5" rx="1" width="5" x="16" y="3"/><rect height="5" rx="1" width="5" x="3" y="16"/>
+                  <path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/>
+                  <path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>
+                </svg>
+                <span class="qr-cta-label">Xuất trình thẻ QR cá nhân</span>
+                <svg class="qr-cta-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                </svg>
+              </button>
+            </section>
+          </div>
+
+          <!-- BLOCK 3A: QUICK ACTIONS (ADMIN MODE) -->
+          <section id="quick-actions-admin" aria-label="Thao tác điều phối" class="anim-stagger-2 quick-actions-grid">
+            <button id="admin-create-shift-btn" type="button" class="btn-aqua-primary water-ripple-target spring-press">
+              <div class="btn-aqua-badge" aria-hidden="true">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                  <line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/>
+                </svg>
+              </div>
+              <span style="position:relative;z-index:10;">Tạo ca trực</span>
+            </button>
+
+            <button id="admin-approve-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
+              <span id="approve-corner-dot" class="action-corner-dot" aria-hidden="true"></span>
+              <div class="btn-glass-badge" aria-hidden="true">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewBox="0 0 24 24">
+                  <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+              </div>
+              <span id="approve-btn-label" style="position:relative;z-index:10;">Duyệt ca (3)</span>
+            </button>
+          </section>
+
+          <!-- BLOCK 3B: QUICK ACTIONS (MEMBER MODE) -->
+          <section id="quick-actions-member" aria-label="Thao tác thành viên" class="anim-stagger-2 quick-actions-grid hidden">
+            <button id="member-register-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
+              <div class="btn-glass-badge sky" aria-hidden="true">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><rect height="18" rx="2" width="18" x="3" y="4"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><line x1="12" x2="12" y1="13" y2="17"/><line x1="10" x2="14" y1="15" y2="15"/></svg>
+              </div>
+              <span style="position:relative;z-index:10;">Đăng ký ca trực</span>
+            </button>
+
+            <button id="member-swap-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
+              <div class="btn-glass-badge" aria-hidden="true">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+              </div>
+              <span style="position:relative;z-index:10;">Xin đổi ca</span>
             </button>
           </section>
         </div>
 
-        <!-- BLOCK 2: PERFORMANCE STATS SECTION -->
-        <section aria-label="Thống kê tham gia" class="anim-stagger-1 stats-glass-card">
-          <div class="stats-grid-2">
-            <div class="stat-cell">
-              <span id="stat-shifts" class="stat-anim-1 stat-val stat-val-sky">0</span>
-              <span class="stat-lbl">Số ca hoàn thành</span>
-            </div>
-            <div class="stat-cell">
-              <span id="stat-activities" class="stat-anim-2 stat-val stat-val-teal">0</span>
-              <span class="stat-lbl">Số ca sinh hoạt</span>
-            </div>
+        <div class="bento-col-secondary">
+          <!-- SYNC / OFFLINE STATUS BANNER -->
+          <div id="sync-status-banner" class="sync-status-banner hidden" role="status" aria-live="polite" data-sync-tone="idle">
+            <span class="sync-banner-dot" aria-hidden="true"></span>
+            <span id="sync-banner-text" class="sync-banner-text">Đang ngoại tuyến · Dữ liệu lưu cục bộ</span>
+            <button id="sync-banner-action-btn" type="button" class="btn-mini btn-mini-soft">Thử lại</button>
           </div>
-        </section>
 
-        <!-- BLOCK 3A: QUICK ACTIONS (ADMIN MODE - SCREENSHOT 6) -->
-        <section id="quick-actions-admin" aria-label="Thao tác điều phối" class="anim-stagger-2 quick-actions-grid">
-          <button id="admin-create-shift-btn" type="button" class="btn-aqua-primary water-ripple-target spring-press">
-            <div class="btn-aqua-badge" aria-hidden="true">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-                <line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/>
-              </svg>
+          <!-- BLOCK 2: PERFORMANCE STATS SECTION -->
+          <section id="stats-card-root" aria-label="Thống kê tham gia" class="anim-stagger-1 stats-glass-card">
+            <div class="stats-grid-2">
+              <div class="stat-cell">
+                <span id="stat-shifts" class="stat-anim-1 stat-val stat-val-sky">0</span>
+                <span class="stat-lbl">Số ca hoàn thành</span>
+              </div>
+              <div class="stat-cell">
+                <span id="stat-activities" class="stat-anim-2 stat-val stat-val-teal">0</span>
+                <span class="stat-lbl">Số ca sinh hoạt</span>
+              </div>
             </div>
-            <span style="position:relative;z-index:10;">Tạo ca trực</span>
-          </button>
+          </section>
 
-          <button id="admin-approve-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
-            <span id="approve-corner-dot" class="action-corner-dot" aria-hidden="true"></span>
-            <div class="btn-glass-badge" aria-hidden="true">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24">
-                <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-              </svg>
-            </div>
-            <span id="approve-btn-label" style="position:relative;z-index:10;">Duyệt ca (3)</span>
-          </button>
-        </section>
-
-        <!-- BLOCK 3B: QUICK ACTIONS (MEMBER MODE - SCREENSHOT 10) -->
-        <section id="quick-actions-member" aria-label="Thao tác thành viên" class="anim-stagger-2 quick-actions-grid hidden">
-          <button id="member-register-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
-            <div class="btn-glass-badge sky" aria-hidden="true">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><rect height="18" rx="2" width="18" x="3" y="4"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><line x1="12" x2="12" y1="13" y2="17"/><line x1="10" x2="14" y1="15" y2="15"/></svg>
-            </div>
-            <span style="position:relative;z-index:10;">Đăng ký ca trực</span>
-          </button>
-
-          <button id="member-swap-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
-            <div class="btn-glass-badge" aria-hidden="true">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            </div>
-            <span style="position:relative;z-index:10;">Xin đổi ca</span>
-          </button>
-        </section>
-
-        <!-- BLOCK 4: PROFILE DETAILS (EXACT 8 ROWS) -->
-        <section aria-labelledby="details-heading" class="anim-stagger-3 profile-section">
+          <!-- BLOCK 4: PROFILE DETAILS (EXACT 8 ROWS) -->
+          <section aria-labelledby="details-heading" class="anim-stagger-3 profile-section">
           <div class="profile-section-head">
             <h2 id="details-heading" class="section-kicker">THÔNG TIN HỒ SƠ</h2>
             <button id="edit-profile-trigger" type="button" class="edit-pill-btn water-ripple-target spring-press">
@@ -403,6 +412,7 @@
             </div>
           </div>
         </section>
+        </div>
       </main>
     </div>
   </div>
@@ -492,7 +502,12 @@
       </div>
 
       <div class="sheet-scroll-body">
-        <input id="iptSearchMembers" type="search" class="aqua-input" placeholder="Tìm tên, Mã ID, MSSV hoặc ban...">
+        <div class="input-icon-wrap">
+          <span class="input-lead-icon" style="color:var(--text-muted);" aria-hidden="true">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input id="iptSearchMembers" type="text" class="aqua-input with-lead" placeholder="Tìm tên, Mã ID, MSSV hoặc ban..." autocomplete="off">
+        </div>
         <div id="membersDeptFilterBar" class="dept-chip-scroll"></div>
         <div id="membersModalList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
@@ -680,7 +695,10 @@
       </form>
 
       <div class="sheet-footer">
-        <button id="edit-modal-save" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Lưu thay đổi</button>
+        <button id="edit-modal-save" type="button" class="btn-sheet-primary water-ripple-target spring-press">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+          <span>Lưu thay đổi</span>
+        </button>
       </div>
     </div>
   </dialog>
@@ -718,9 +736,9 @@
 
         <div class="field-group">
           <span class="field-label-mono">Phân loại hoạt động</span>
-          <div class="sheet-seg-tabs" role="group" aria-label="Phân loại ca">
-            <button id="task-cat-shift" type="button" class="sheet-seg-btn active" data-category="shift" data-morph-trigger="task-cat">Ca trực sự kiện</button>
-            <button id="task-cat-activity" type="button" class="sheet-seg-btn" data-category="activity" data-morph-trigger="task-cat">Ca sinh hoạt CLB</button>
+          <div class="sheet-seg-tabs" role="tablist" aria-label="Phân loại ca">
+            <button id="task-cat-shift" type="button" role="tab" aria-selected="true" class="sheet-seg-btn active" data-category="shift" data-morph-trigger="task-cat">Ca trực sự kiện</button>
+            <button id="task-cat-activity" type="button" role="tab" aria-selected="false" class="sheet-seg-btn" data-category="activity" data-morph-trigger="task-cat">Ca sinh hoạt CLB</button>
           </div>
           <input id="iptTaskCategory" type="hidden" value="shift">
         </div>
@@ -780,7 +798,10 @@
       </div>
 
       <div class="sheet-footer">
-        <button id="btnSubmitTask" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Tạo ca trực</button>
+        <button id="btnSubmitTask" type="button" class="btn-sheet-primary water-ripple-target spring-press">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+          <span id="submit-task-btn-label">Tạo ca trực</span>
+        </button>
       </div>
     </div>
   </dialog>
@@ -802,11 +823,11 @@
         </button>
       </div>
 
-      <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="approve-tab-swap" type="button" class="sheet-seg-btn active" data-morph-trigger="approve-tab">Đổi ca <span id="tab-count-swap">0</span></button>
-        <button id="approve-tab-leave" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Xin vắng / Chi viện <span id="tab-count-leave">0</span></button>
-        <button id="approve-tab-shifts" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Ca trực</button>
-        <button id="approve-tab-scanner" type="button" class="sheet-seg-btn" data-morph-trigger="approve-tab">Quét QR</button>
+      <div class="sheet-seg-tabs" role="tablist" aria-label="Điều phối ca trực" style="margin-top:12px;">
+        <button id="approve-tab-swap" type="button" role="tab" aria-selected="true" class="sheet-seg-btn active" data-morph-trigger="approve-tab">Đổi ca <span id="tab-count-swap">0</span></button>
+        <button id="approve-tab-leave" type="button" role="tab" aria-selected="false" class="sheet-seg-btn" data-morph-trigger="approve-tab">Xin vắng <span id="tab-count-leave">0</span></button>
+        <button id="approve-tab-shifts" type="button" role="tab" aria-selected="false" class="sheet-seg-btn" data-morph-trigger="approve-tab">Ca trực</button>
+        <button id="approve-tab-scanner" type="button" role="tab" aria-selected="false" class="sheet-seg-btn" data-morph-trigger="approve-tab">Quét QR</button>
       </div>
 
       <div class="sheet-scroll-body">
@@ -819,28 +840,39 @@
           </div>
           <div class="qr-video-box">
             <video id="qrScannerVideo" autoplay muted playsinline></video>
+            <div class="qr-camera-standby" aria-hidden="true">
+              <svg width="28" height="28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Nhấn "Bật Camera" để quét</span>
+            </div>
             <canvas id="qrScannerCanvas" class="hidden"></canvas>
           </div>
-          <p id="qrScannerStatus" style="margin:0;font-size:12px;color:var(--text-secondary);">Bật camera hoặc chọn ảnh QR / nhập Mã ID để điểm danh.</p>
+          <p id="qrScannerStatus" style="margin:0;font-size:12px;color:var(--text-secondary);text-align:center;">Bật camera hoặc chọn ảnh QR / nhập Mã ID để điểm danh.</p>
           <div class="mini-action-grid">
             <button id="btnStartCameraScan" type="button" class="btn-mini btn-mini-sky">Bật Camera</button>
             <button id="btnSwitchCameraScan" type="button" class="btn-mini btn-mini-soft">Đổi Camera</button>
             <button id="btnTorchCameraScan" type="button" class="btn-mini btn-mini-soft">Đèn Pin</button>
           </div>
           <div class="field-group">
-            <label class="field-label-mono" for="iptQrFileUpload">Hoặc tải ảnh mã QR</label>
-            <input id="iptQrFileUpload" type="file" accept="image/*" class="aqua-input" style="padding:8px 12px;">
+            <span class="field-label-mono">Hoặc tải ảnh mã QR</span>
+            <input id="iptQrFileUpload" type="file" accept="image/*" class="sr-only">
+            <label for="iptQrFileUpload" class="qr-upload-dropbtn">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span>Chọn ảnh QR từ thiết bị</span>
+            </label>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input id="iptManualCheckinId" type="text" class="aqua-input font-mono" placeholder="Nhập nhanh Mã ID (vd: DMC0806)">
-            <button id="btnManualCheckin" type="button" class="btn-mini btn-mini-emerald" style="min-height:44px;flex-shrink:0;">Điểm danh</button>
+            <input id="iptManualCheckinId" type="text" class="aqua-input font-mono" placeholder="Nhập Mã ID (vd: DMC0806)">
+            <button id="btnManualCheckin" type="button" class="btn-mini btn-mini-emerald" style="min-height:44px;flex-shrink:0;padding:0 14px;">Điểm danh</button>
           </div>
           <div id="scannerCheckedInList" style="display:flex;flex-direction:column;gap:6px;"></div>
         </div>
       </div>
 
       <div id="approve-sheet-footer" class="sheet-footer">
-        <button id="btnApproveAllRequests" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Duyệt tất cả (0 yêu cầu)</button>
+        <button id="btnApproveAllRequests" type="button" class="btn-sheet-primary water-ripple-target spring-press">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+          <span id="approve-all-btn-label">Duyệt tất cả (0 yêu cầu)</span>
+        </button>
       </div>
     </div>
   </dialog>
@@ -864,9 +896,9 @@
         </button>
       </div>
 
-      <div class="sheet-seg-tabs" style="margin-top:10px;">
-        <button id="mission-tab-shifts" type="button" class="sheet-seg-btn active" data-morph-trigger="mission-tab">Ca trực khả dụng</button>
-        <button id="mission-tab-swap" type="button" class="sheet-seg-btn" data-morph-trigger="mission-tab">Xin đổi / Rút ca</button>
+      <div class="sheet-seg-tabs" role="tablist" aria-label="Nhiệm vụ ca trực" style="margin-top:12px;">
+        <button id="mission-tab-shifts" type="button" role="tab" aria-selected="true" class="sheet-seg-btn active" data-morph-trigger="mission-tab">Ca trực khả dụng</button>
+        <button id="mission-tab-swap" type="button" role="tab" aria-selected="false" class="sheet-seg-btn" data-morph-trigger="mission-tab">Xin đổi / Rút ca</button>
       </div>
 
       <div class="sheet-scroll-body">
@@ -943,7 +975,8 @@
       <p id="celebration-desc" class="celebration-desc">Dữ liệu của bạn đã được cập nhật và đồng bộ an toàn vào hệ thống.</p>
 
       <button id="celebration-confirm-btn" type="button" class="btn-sheet-primary water-ripple-target spring-press" style="width:100%;flex:none;border-radius:9999px;">
-        <span>✓ Xác nhận</span>
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+        <span>Xác nhận</span>
       </button>
       <div id="celebration-countdown" class="celebration-countdown">Tự động đóng sau 3s</div>
     </div>
@@ -1017,7 +1050,10 @@
       </form>
 
       <div class="sheet-footer">
-        <button id="btnSubmitRegister" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Hoàn tất đăng ký</button>
+        <button id="btnSubmitRegister" type="button" class="btn-sheet-primary water-ripple-target spring-press">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+          <span>Hoàn tất đăng ký</span>
+        </button>
       </div>
     </div>
   </dialog>
@@ -1092,7 +1128,10 @@
       </form>
 
       <div class="sheet-footer">
-        <button id="btnSubmitAddMember" type="button" class="btn-sheet-primary water-ripple-target spring-press">✓ Thêm vào CLB</button>
+        <button id="btnSubmitAddMember" type="button" class="btn-sheet-primary water-ripple-target spring-press">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+          <span>Thêm vào CLB</span>
+        </button>
       </div>
     </div>
   </dialog>

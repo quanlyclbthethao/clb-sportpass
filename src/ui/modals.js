@@ -3,6 +3,31 @@
 let celebrationTimer = null;
 let supportsDisplayTransitionCache;
 let activeModalSwitchToken = 0;
+let isProgrammaticHistoryBack = false;
+
+function pushModalHistoryState(id) {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') return;
+  if (window.location && window.location.protocol === 'file:') return;
+  try {
+    if (!window.history.state || window.history.state.spModalId !== id) {
+      window.history.pushState({ spModalId: id }, '');
+    }
+  } catch (e) {}
+}
+
+function popModalHistoryState(id) {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.back !== 'function') return;
+  if (window.location && window.location.protocol === 'file:') return;
+  try {
+    if (window.history.state && window.history.state.spModalId === id) {
+      isProgrammaticHistoryBack = true;
+      window.history.back();
+      setTimeout(() => { isProgrammaticHistoryBack = false; }, 120);
+    }
+  } catch (e) {
+    isProgrammaticHistoryBack = false;
+  }
+}
 
 function resetSheetInlineStyles(dlg) {
   if (!dlg) return;
@@ -24,7 +49,12 @@ function cleanupDialogState(id) {
     clearInterval(celebrationTimer);
     celebrationTimer = null;
   }
-  resetSheetInlineStyles(document.getElementById(id));
+  const dlg = document.getElementById(id);
+  if (dlg) {
+    dlg.removeAttribute('data-closing');
+    dlg.returnValue = '';
+  }
+  resetSheetInlineStyles(dlg);
 }
 
 function canTransitionDisplay() {
@@ -46,15 +76,17 @@ function supportsTopLayerExit() {
   return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
 }
 
-function openSheetDialog(id) {
+function openSheetDialog(id, opts = {}) {
   const dlg = document.getElementById(id);
   if (!dlg) return;
   delete dlg.dataset.swipeClosingToken;
   dlg.removeAttribute('data-closing');
+  dlg.returnValue = '';
   resetSheetInlineStyles(dlg);
   if (typeof dlg.showModal === 'function' && !dlg.open) {
     try { dlg.showModal(); } catch (e) {}
   }
+  if (!opts.skipHistory) pushModalHistoryState(id);
   requestAnimationFrame(() => {
     dlg.querySelectorAll('.sheet-seg-tabs, .theme-seg-group').forEach((bar) => {
       const activeBtn = bar.querySelector('.active');
@@ -66,11 +98,23 @@ function openSheetDialog(id) {
   triggerHaptic('light');
 }
 
-async function closeSheetDialog(id) {
+async function closeSheetDialog(id, opts = {}) {
   const dlg = document.getElementById(id);
-  if (!dlg || !dlg.open || dlg.hasAttribute('data-closing')) return;
+  if (!dlg) return;
+  if (!dlg.open) {
+    cleanupDialogState(id);
+    return;
+  }
+  if (dlg.hasAttribute('data-closing')) {
+    dlg.removeAttribute('data-closing');
+    try { dlg.close(); } catch (e) {}
+    cleanupDialogState(id);
+    if (!opts.fromPopstate) popModalHistoryState(id);
+    return;
+  }
 
   cleanupDialogState(id);
+  if (!opts.fromPopstate) popModalHistoryState(id);
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) {
@@ -81,16 +125,19 @@ async function closeSheetDialog(id) {
 
   if (!supportsTopLayerExit()) {
     dlg.setAttribute('data-closing', '');
-    const animations = dlg.getAnimations({ subtree: true });
-    if (animations.length > 0) {
-      await Promise.race([
-        Promise.allSettled(animations.map(a => a.finished)),
-        new Promise(r => setTimeout(r, 450))
-      ]);
+    try {
+      const animations = dlg.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map(a => a.finished)),
+          new Promise(r => setTimeout(r, 200))
+        ]);
+      }
+    } finally {
+      dlg.removeAttribute('data-closing');
+      if (dlg.open) try { dlg.close(); } catch (e) {}
+      resetSheetInlineStyles(dlg);
     }
-    if (!dlg.hasAttribute('data-closing')) return;
-    dlg.removeAttribute('data-closing');
-    if (dlg.open) try { dlg.close(); } catch (e) {}
     return;
   }
 
@@ -99,14 +146,15 @@ async function closeSheetDialog(id) {
   if (exitAnimations.length > 0) {
     await Promise.race([
       Promise.allSettled(exitAnimations.map(a => a.finished)),
-      new Promise(r => setTimeout(r, 320))
+      new Promise(r => setTimeout(r, 200))
     ]);
   }
+  resetSheetInlineStyles(dlg);
 }
 
 async function switchSheetDialog(fromId, toId, beforeOpenFn) {
   const token = ++activeModalSwitchToken;
-  await closeSheetDialog(fromId);
+  await closeSheetDialog(fromId, { fromPopstate: true });
   if (token !== activeModalSwitchToken) return;
   if (typeof beforeOpenFn === 'function') beforeOpenFn();
   openSheetDialog(toId);
@@ -278,11 +326,14 @@ function bindSwipeToDismissSheet(dlg) {
 function initModalLifecycle() {
   document.querySelectorAll('dialog.sp-sheet-dialog').forEach((dlg) => {
     dlg.addEventListener('close', () => {
+      dlg.returnValue = '';
+      dlg.removeAttribute('data-closing');
       if (!dlg.open) cleanupDialogState(dlg.id);
     });
 
     dlg.addEventListener('cancel', (ev) => {
       ev.preventDefault();
+      dlg.removeAttribute('data-closing');
       closeSheetDialog(dlg.id);
     });
 
@@ -305,6 +356,18 @@ function initModalLifecycle() {
     });
 
     bindSwipeToDismissSheet(dlg);
+  });
+
+  window.addEventListener('popstate', () => {
+    if (isProgrammaticHistoryBack) {
+      isProgrammaticHistoryBack = false;
+      return;
+    }
+    const openDialogs = Array.from(document.querySelectorAll('dialog.sp-sheet-dialog[open]'));
+    if (openDialogs.length > 0) {
+      const topDlg = openDialogs[openDialogs.length - 1];
+      closeSheetDialog(topDlg.id, { fromPopstate: true });
+    }
   });
 
   window.addEventListener('resize', () => {

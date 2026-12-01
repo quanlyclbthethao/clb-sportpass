@@ -95,6 +95,14 @@ function bindUiListeners() {
   on('notification-modal-close', 'click', closeNotificationModal);
   on('btnEnablePushNotif', 'click', requestBrowserNotificationPermission);
   on('btnTestPushNotif', 'click', sendTestBrowserNotification);
+  on('sync-banner-action-btn', 'click', () => {
+    const btn = document.getElementById('sync-banner-action-btn');
+    if (btn && btn.dataset.bannerAction === 'relogin') {
+      executeLogoutAction();
+    } else if (typeof syncRealtimeData === 'function') {
+      syncRealtimeData();
+    }
+  });
   on('settings-modal-close', 'click', closeSettingsModal);
   on('theme-btn-light', 'click', (e) => { e.stopPropagation(); setColorScheme('light', true); });
   on('theme-btn-dark', 'click', (e) => { e.stopPropagation(); setColorScheme('dark', true); });
@@ -209,11 +217,13 @@ function exposeGlobalBridge() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeController();
+  initCrossTabStorageSync();
   initModalLifecycle();
   bindUiListeners();
   initHeroCardParallax();
   bindWaterRipples();
   autoEnableBackgroundNotifications();
   checkStoredLoginSession();
+  refreshSyncBannerFromQueue();
   exposeGlobalBridge();
 });

@@ -33,7 +33,7 @@ function runSmartRotationForTask(taskId) {
     }
   }
   saveLocalState();
-  syncTaskToBackend(task);
+  dispatchBackendMutation('CREATE_TASK', task);
   renderDispatchHub();
   showToast(`Đã xoay tua phân bổ ${picked.length} thành viên vào ${task.id}!`);
 }
