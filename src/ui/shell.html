@@ -250,6 +250,16 @@
               </div>
               <span id="approve-btn-label" style="position:relative;z-index:10;">Duyệt ca (3)</span>
             </button>
+
+            <button id="admin-quick-scan-btn" type="button" class="btn-aqua-glass btn-pareto-scan water-ripple-target spring-press">
+              <div class="btn-glass-badge sky" aria-hidden="true">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                  <rect width="7" height="7" x="8.5" y="8.5" rx="1"/>
+                </svg>
+              </div>
+              <span style="position:relative;z-index:10;">Quét QR điểm danh nhanh</span>
+            </button>
           </section>
 
           <!-- BLOCK 3B: QUICK ACTIONS (MEMBER MODE) -->
@@ -302,6 +312,16 @@
               </svg>
               <span style="position:relative;z-index:10;">Chỉnh sửa</span>
             </button>
+          </div>
+
+          <div id="profile-completeness-card" class="profile-completeness-card hidden" role="region" aria-label="Tiến độ hoàn thiện hồ sơ">
+            <div class="completeness-top-row">
+              <span id="profile-completeness-label" class="completeness-label">Hồ sơ đạt 75%</span>
+              <button id="profile-completeness-cta" type="button" class="completeness-cta-btn">Bổ sung ngay</button>
+            </div>
+            <div class="completeness-track" aria-hidden="true">
+              <div id="profile-completeness-fill" class="completeness-fill" style="width: 75%;"></div>
+            </div>
           </div>
 
           <div class="profile-card-list">
@@ -618,80 +638,92 @@
           </div>
         </div>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-fullname">1. Họ và tên</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#0284c7;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-            <input id="input-fullname" type="text" class="aqua-input with-lead" placeholder="Nhập họ và tên...">
+        <fieldset class="edit-section-card">
+          <legend class="edit-section-legend">Định danh CLB</legend>
+          <div class="field-group">
+            <label class="field-label-mono" for="input-fullname">Họ và tên</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#0284c7;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              <input id="input-fullname" type="text" class="aqua-input with-lead" placeholder="Nhập họ và tên...">
+            </div>
           </div>
-        </div>
 
-        <div class="field-group">
-          <div class="field-head-split">
-            <label class="field-label-mono" for="input-memberId">2. Mã ID CLB</label>
-            <span class="role-pill-badge">Cố định</span>
+          <div class="field-group">
+            <div class="field-head-split">
+              <label class="field-label-mono" for="input-memberId">Mã ID CLB</label>
+              <span class="role-pill-badge">Cố định</span>
+            </div>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#0284c7;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect height="16" rx="2" width="18" x="3" y="4"/><path d="M7 9h4"/><path d="M7 13h10"/></svg></span>
+              <input id="input-memberId" type="text" class="aqua-input with-lead font-mono" readonly aria-readonly="true">
+            </div>
           </div>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#0284c7;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect height="16" rx="2" width="18" x="3" y="4"/><path d="M7 9h4"/><path d="M7 13h10"/></svg></span>
-            <input id="input-memberId" type="text" class="aqua-input with-lead font-mono" readonly aria-readonly="true">
-          </div>
-        </div>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-studentId">3. Mã số sinh viên (MSSV)</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#2563eb;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect height="18" rx="2" width="18" x="3" y="3"/><path d="M7 7h10"/><path d="M7 12h10"/></svg></span>
-            <input id="input-studentId" type="text" class="aqua-input with-lead font-mono" placeholder="Nhập mã số sinh viên (nếu có)..." autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <div class="field-group">
+            <label class="field-label-mono" for="input-studentId">Mã số sinh viên (MSSV)</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#2563eb;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect height="18" rx="2" width="18" x="3" y="3"/><path d="M7 7h10"/><path d="M7 12h10"/></svg></span>
+              <input id="input-studentId" type="text" class="aqua-input with-lead font-mono" placeholder="Nhập mã số sinh viên (nếu có)..." autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
           </div>
-        </div>
+        </fieldset>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-faculty">4. Khoa / Khóa học</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#4f46e5;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
-            <input id="input-faculty" type="text" class="aqua-input with-lead" placeholder="Khoa và khóa đào tạo...">
+        <fieldset class="edit-section-card">
+          <legend class="edit-section-legend">Học vấn &amp; Vai trò</legend>
+          <div class="field-group">
+            <label class="field-label-mono" for="input-faculty">Khoa / Khóa học</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#4f46e5;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
+              <input id="input-faculty" type="text" class="aqua-input with-lead" placeholder="Khoa và khóa đào tạo...">
+            </div>
           </div>
-        </div>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-dob">5. Ngày tháng năm sinh</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#e11d48;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><use href="#sp-sym-2"/></svg></span>
-            <input id="input-dob" type="text" class="aqua-input with-lead font-mono" placeholder="DD/MM/YYYY">
+          <div class="field-group">
+            <label class="field-label-mono" for="input-dob">Ngày tháng năm sinh</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#e11d48;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><use href="#sp-sym-2"/></svg></span>
+              <input id="input-dob" type="text" class="aqua-input with-lead font-mono" placeholder="DD/MM/YYYY hoặc 08062003" inputmode="numeric">
+            </div>
           </div>
-        </div>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-dutyArea">6. Ban hoạt động</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#0d9488;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
-            <select id="input-dutyArea" class="aqua-input with-lead"></select>
+          <div class="field-group">
+            <label class="field-label-mono" for="input-dutyArea">Ban hoạt động</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#0d9488;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+              <select id="input-dutyArea" class="aqua-input with-lead"></select>
+            </div>
           </div>
-        </div>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-role">7. Chức vụ</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#d97706;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
-            <select id="input-role" class="aqua-input with-lead"></select>
+          <div class="field-group">
+            <label class="field-label-mono" for="input-role">Chức vụ</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#d97706;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+              <select id="input-role" class="aqua-input with-lead"></select>
+            </div>
           </div>
-        </div>
+        </fieldset>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-phone">8. Số điện thoại</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#059669;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-            <input id="input-phone" type="tel" class="aqua-input with-lead font-mono" placeholder="Số điện thoại liên hệ...">
+        <fieldset class="edit-section-card">
+          <legend class="edit-section-legend">Liên hệ &amp; Khẩn cấp</legend>
+          <div class="field-group">
+            <label class="field-label-mono" for="input-phone">Số điện thoại</label>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#059669;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+              <input id="input-phone" type="tel" class="aqua-input with-lead font-mono" placeholder="09xx... hoặc +84...">
+            </div>
           </div>
-        </div>
 
-        <div class="field-group">
-          <label class="field-label-mono" for="input-ice">9. Liên hệ khẩn (ICE)</label>
-          <div class="input-icon-wrap">
-            <span class="input-lead-icon" style="color:#d97706;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-            <input id="input-ice" type="text" class="aqua-input with-lead font-mono" placeholder="Số điện thoại khẩn cấp...">
+          <div class="field-group">
+            <div class="field-head-split">
+              <label class="field-label-mono" for="input-ice">Liên hệ khẩn (ICE)</label>
+              <button id="btnCopyPhoneToIce" type="button" class="field-helper-chip">Dùng SĐT chính</button>
+            </div>
+            <div class="input-icon-wrap">
+              <span class="input-lead-icon" style="color:#d97706;" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+              <input id="input-ice" type="text" class="aqua-input with-lead font-mono" placeholder="Số điện thoại khẩn cấp...">
+            </div>
           </div>
-        </div>
+        </fieldset>
       </form>
 
       <div class="sheet-footer">

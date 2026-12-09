@@ -154,8 +154,27 @@ function renderProfileData() {
 
   applyStatusBadgeStyle();
   applyAccountRoleUI();
+  updateProfileCompletenessCard();
   if (document.getElementById('qr-modal')?.open) {
     updateQrPassDisplay();
+  }
+}
+
+function updateProfileCompletenessCard() {
+  const card = document.getElementById('profile-completeness-card');
+  if (!card || !currentUser || typeof computeProfileCompletenessPure !== 'function') return;
+  const info = computeProfileCompletenessPure(currentUser);
+  const isComplete = info.percent >= 100 || !info.firstMissing;
+  card.classList.toggle('hidden', isComplete);
+  if (isComplete) return;
+  const labelEl = document.getElementById('profile-completeness-label');
+  const fillEl = document.getElementById('profile-completeness-fill');
+  const ctaEl = document.getElementById('profile-completeness-cta');
+  if (labelEl) labelEl.textContent = `Hồ sơ đạt ${info.percent}% (${info.doneCount}/${info.total})`;
+  if (fillEl) fillEl.style.width = `${info.percent}%`;
+  if (ctaEl && info.firstMissing) {
+    ctaEl.textContent = `Bổ sung ${info.firstMissing.label}`;
+    ctaEl.dataset.focusField = info.firstMissing.fieldId;
   }
 }
 
@@ -265,14 +284,16 @@ async function saveEditProfileAction() {
   if (!currentUser) return;
   return withSubmitLock('edit-modal-save', async () => {
     const newName = (document.getElementById('input-fullname')?.value || '').trim();
-    const newStudentCode = (document.getElementById('input-studentId')?.value || '').trim();
+    const rawStudentCode = (document.getElementById('input-studentId')?.value || '').trim();
+    const newStudentCode = rawStudentCode ? rawStudentCode.replace(/\s+/g, '').toUpperCase() : '';
     const newFaculty = (document.getElementById('input-faculty')?.value || '').trim();
-    let newDob = (document.getElementById('input-dob')?.value || '').trim();
+    let newDob = normalizeDobInputPure(document.getElementById('input-dob')?.value || '');
     const newArea = (document.getElementById('input-dutyArea')?.value || '').trim();
     const requestedRole = (document.getElementById('input-role')?.value || '').trim();
     const newRole = currentUser.isAdmin ? requestedRole : normalizeRoleValue(currentUser.chucVu);
     const newPhone = (document.getElementById('input-phone')?.value || '').trim();
-    const newIce = (document.getElementById('input-ice')?.value || '').trim();
+    const rawIce = (document.getElementById('input-ice')?.value || '').trim();
+    const newIce = (/^(?:\+?84[\d\s.\-]{8,}|0[\d\s.\-]{8,}|\d{9})$/.test(rawIce)) ? normalizePhoneVN(rawIce) : rawIce;
 
     if (!newName) {
       showToast('Vui lòng nhập họ và tên.');
@@ -318,10 +339,6 @@ async function saveEditProfileAction() {
     }
 
     if (newDob) {
-      const dobParts = newDob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (dobParts) {
-        newDob = `${dobParts[1].padStart(2, '0')}/${dobParts[2].padStart(2, '0')}/${dobParts[3]}`;
-      }
       if (!isValidCalendarDob(newDob)) {
         showToast('Ngày sinh cần đúng định dạng DD/MM/YYYY (ví dụ: 08/06/2003).');
         document.getElementById('input-dob')?.focus();

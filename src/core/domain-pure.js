@@ -2,6 +2,55 @@
 
 const DOB_REGEX = /^\d{2}\/\d{2}\/\d{4}$/;
 
+// Postel's + Tesler's Law: tolerate compact digits (08062003), dots, dashes, slashes & whitespace -> DD/MM/YYYY
+function normalizeDobInputPure(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const compact = s.replace(/\s+/g, '');
+  let dd = '';
+  let mm = '';
+  let yyyy = '';
+  const sepMatch = compact.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+  if (sepMatch) {
+    dd = sepMatch[1].padStart(2, '0');
+    mm = sepMatch[2].padStart(2, '0');
+    yyyy = sepMatch[3];
+  } else {
+    const digits = compact.replace(/[^0-9]/g, '');
+    if (digits.length === 8) {
+      dd = digits.slice(0, 2);
+      mm = digits.slice(2, 4);
+      yyyy = digits.slice(4, 8);
+    }
+  }
+  if (!dd || !mm || !yyyy) return s;
+  const formatted = `${dd}/${mm}/${yyyy}`;
+  return isValidCalendarDob(formatted) ? formatted : s;
+}
+
+// Zeigarnik Effect: compute profile completion milestones from the 3 actionable text fields
+function computeProfileCompletenessPure(user) {
+  const u = user && typeof user === 'object' ? user : {};
+  const hasStudentCode = Boolean(getDisplayStudentCode(u));
+  const hasPhone = normalizePhoneVN(u.sdt).length >= 9;
+  const hasIce = String(u.ice || '').trim().length >= 3;
+  const milestones = [
+    { key: 'studentCode', label: 'MSSV', fieldId: 'input-studentId', done: hasStudentCode },
+    { key: 'phone', label: 'SĐT', fieldId: 'input-phone', done: hasPhone },
+    { key: 'ice', label: 'Liên hệ khẩn', fieldId: 'input-ice', done: hasIce }
+  ];
+  const doneCount = milestones.filter(m => m.done).length;
+  const percent = Math.round((doneCount / milestones.length) * 100);
+  const missing = milestones.filter(m => !m.done);
+  return {
+    percent,
+    doneCount,
+    total: milestones.length,
+    missing,
+    firstMissing: missing[0] || null
+  };
+}
+
 function isValidCalendarDob(str) {
   const clean = String(str || '').trim();
   if (!DOB_REGEX.test(clean)) return false;
@@ -588,6 +637,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DOB_REGEX,
     isValidCalendarDob,
+    normalizeDobInputPure,
+    computeProfileCompletenessPure,
     getSportPassInitials,
     normalizePhoneVN,
     normalizeRoleValue,

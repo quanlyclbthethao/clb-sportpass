@@ -36,9 +36,9 @@ function setAppSyncBannerState(mode = 'idle', text = '') {
   banner.dataset.syncTone = mode;
   if (labelEl) {
     if (text) labelEl.textContent = text;
-    else if (mode === 'offline') labelEl.textContent = qLen > 0 ? `Đang ngoại tuyến · ${qLen} thay đổi chờ đẩy` : 'Đang ngoại tuyến · Dữ liệu lưu cục bộ';
-    else if (mode === 'expired') labelEl.textContent = 'Phiên máy chủ hết hạn · Đăng nhập lại để đồng bộ';
-    else if (mode === 'error') labelEl.textContent = qLen > 0 ? `Chờ kết nối · còn ${qLen} thao tác chưa đẩy` : 'Kết nối máy chủ chậm';
+    else if (mode === 'offline') labelEl.textContent = qLen > 0 ? `Đang ngoại tuyến · Đã giữ an toàn ${qLen} thay đổi, tự đồng bộ khi có mạng` : 'Đang ngoại tuyến · Dữ liệu lưu cục bộ';
+    else if (mode === 'expired') labelEl.textContent = 'Phiên máy chủ hết hạn · Đăng nhập lại để tiếp tục đồng bộ';
+    else if (mode === 'error') labelEl.textContent = qLen > 0 ? `Mạng chậm · Đã giữ an toàn ${qLen} thao tác chờ đẩy lại` : 'Kết nối máy chủ chậm';
     else labelEl.textContent = `${qLen} thay đổi chờ đồng bộ`;
   }
   if (actionBtn) {

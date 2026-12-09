@@ -658,3 +658,45 @@ test('V11-P3: Extreme inputs (empty/null, 100-char UTF-8, 15-digit MSSV, XSS str
     { numRuns: 100 }
   );
 });
+
+test('UX-P1: Postel normalizeDobInputPure normalizes dots, dashes, spaces, and 8-digit DOBs idempotently', () => {
+  fc.assert(
+    fc.property(dobDateArb, fc.constantFrom('/', '-', '.', 'compact'), (dt, sep) => {
+      const dd = String(dt.getDate()).padStart(2, '0');
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const yyyy = String(dt.getFullYear());
+      const expected = `${dd}/${mm}/${yyyy}`;
+      const raw = sep === 'compact' ? `${dd}${mm}${yyyy}` : `${Number(dd)} ${sep} ${Number(mm)} ${sep} ${yyyy}`;
+      const once = domain.normalizeDobInputPure(raw);
+      assert.equal(once, expected);
+      assert.equal(domain.normalizeDobInputPure(once), expected);
+    }),
+    { numRuns: 100 }
+  );
+});
+
+test('UX-P2: Zeigarnik computeProfileCompletenessPure stays bounded [0,100] and surfaces first missing field when <100', () => {
+  fc.assert(
+    fc.property(
+      fc.boolean(),
+      fc.boolean(),
+      fc.boolean(),
+      (hasMssv, hasPhone, hasIce) => {
+        const res = domain.computeProfileCompletenessPure({
+          id: 'TST0101',
+          studentCode: hasMssv ? '21001234' : '',
+          sdt: hasPhone ? '0912345678' : '',
+          ice: hasIce ? '0987654321' : ''
+        });
+        assert.equal(res.total, 3);
+        assert.ok(res.percent >= 0 && res.percent <= 100);
+        if (res.percent < 100) {
+          assert.ok(res.firstMissing && res.firstMissing.fieldId);
+        } else {
+          assert.equal(res.firstMissing, null);
+        }
+      }
+    ),
+    { numRuns: 100 }
+  );
+});

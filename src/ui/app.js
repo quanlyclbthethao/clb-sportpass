@@ -50,8 +50,54 @@ function bindUiListeners() {
   // Role-Locked Quick Actions
   on('admin-create-shift-btn', 'click', () => openCreateShiftModal(null));
   on('admin-approve-btn', 'click', () => openApproveShiftModal('swap'));
+  on('admin-quick-scan-btn', 'click', () => openApproveShiftModal('scanner'));
   on('member-register-btn', 'click', () => openTaskMissionModal('shifts'));
   on('member-swap-btn', 'click', () => openTaskMissionModal('swap'));
+
+  // Zeigarnik Profile Completeness CTA & Tesler/Postel Form Helpers
+  on('profile-completeness-cta', 'click', (e) => {
+    const fieldId = e.currentTarget?.dataset?.focusField || null;
+    if (fieldId === 'btnTriggerEditAvatar') {
+      openEditProfileModal('btnTriggerEditAvatar');
+    } else {
+      openEditProfileModal(fieldId);
+    }
+  });
+  on('btnCopyPhoneToIce', 'click', () => {
+    const phoneInput = document.getElementById('input-phone');
+    const iceInput = document.getElementById('input-ice');
+    if (!phoneInput || !iceInput) return;
+    const raw = phoneInput.value.trim();
+    const norm = normalizePhoneVN(raw);
+    if (!norm) {
+      showToast('Hãy nhập Số điện thoại trước.');
+      phoneInput.focus();
+      return;
+    }
+    phoneInput.value = norm;
+    iceInput.value = norm;
+    iceInput.focus();
+    showToast('Đã điền SĐT chính vào Liên hệ khẩn.');
+  });
+  ['input-dob', 'reg-dob', 'add-dob'].forEach((dobId) => {
+    on(dobId, 'blur', (e) => {
+      const elInput = e.target;
+      if (elInput && elInput.value && typeof normalizeDobInputPure === 'function') {
+        elInput.value = normalizeDobInputPure(elInput.value);
+      }
+    });
+  });
+  on('input-studentId', 'blur', (e) => {
+    if (e.target && e.target.value) {
+      e.target.value = e.target.value.trim().replace(/\s+/g, '').toUpperCase();
+    }
+  });
+  on('input-phone', 'blur', (e) => {
+    if (e.target && e.target.value) {
+      const norm = normalizePhoneVN(e.target.value);
+      if (norm.length >= 9) e.target.value = norm;
+    }
+  });
 
   // Profile Inline Quick Edit
   on('display-studentId', 'click', (e) => {
