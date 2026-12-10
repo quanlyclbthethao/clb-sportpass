@@ -8,8 +8,8 @@
 - **Chuyển động 60fps & Top-Layer Cleanup:** Chỉ animate `transform`, `opacity`, `background-color` (kết hợp `stroke-dashoffset` cho dấu tích SVG). Đóng/mở `<dialog class="sp-sheet-dialog" closedby="any">` dùng `@starting-style` + `transition-behavior: allow-discrete` + `overlay`, dọn tài nguyên qua `cleanupDialogState()` trên cả `closeSheetDialog` lẫn sự kiện `'close'` và fallback `[data-closing]` chờ `getAnimations()`.
 
 ## 2. Hệ Màu Chuẩn W3C DTCG & Perceptual OKLCH Tokens
-- **Nền & Trung tính:** `#f4f6fb` `#ffffff` `#f8fafc` `#f1f5f9` `#e2e8f0` `#cbd5e1` `#94a3b8` `#64748b` `#475569` `#334155` `#1e293b` `#18181b` `#0f172a` `#0b1120` `#131c2e` `#022340`
-- **Đại dương / Sky / Cyan / Blue:** `#072a4d` `#0a457a` `#09335a` `#0c4a6e` `#075985` `#0369a1` `#0284c7` `#0ea5e9` `#38bdf8` `#7dd3fc` `#bae6fd` `#e0f2fe` `#f0f9ff` `#0891b2` `#06b6d4` `#22d3ee` `#67e8f9` `#a5f3fc` `#cffafe` `#ecfeff` `#1d4ed8` `#2563eb` `#3b82f6` `#60a5fa` `#dbeafe` `#eff6ff`
+- **Nền & Trung tính:** `#f4f6fb` `#f0f6ff` `#ebf3fe` `#ffffff` `#f8fafc` `#f1f5f9` `#e2e8f0` `#cbd5e1` `#94a3b8` `#64748b` `#475569` `#334155` `#1e293b` `#18181b` `#111827` `#0f172a` `#0b1120` `#131c2e` `#022340`
+- **Đại dương / Sky / Cyan / Blue:** `#072a54` `#072a4d` `#0a457a` `#09335a` `#0359a2` `#0058bc` `#0c4a6e` `#075985` `#0369a1` `#0284c7` `#0ea5e9` `#38bdf8` `#7dd3fc` `#bae6fd` `#e0f2fe` `#f0f9ff` `#0891b2` `#06b6d4` `#22d3ee` `#67e8f9` `#a5f3fc` `#cffafe` `#ecfeff` `#1d4ed8` `#2563eb` `#3b82f6` `#60a5fa` `#dbeafe` `#eff6ff`
 - **Teal / Aqua:** `#0f766e` `#0d9488` `#14b8a6` `#2dd4bf` `#5eead4` `#99f6e4` `#ccfbf1` `#f0fdfa`
 - **Indigo:** `#4338ca` `#4f46e5` `#6366f1` `#818cf8` `#c7d2fe` `#e0e7ff` `#eef2ff`
 - **Emerald:** `#047857` `#059669` `#10b981` `#34d399` `#6ee7b7` `#a7f3d0` `#d1fae5` `#ecfdf5`

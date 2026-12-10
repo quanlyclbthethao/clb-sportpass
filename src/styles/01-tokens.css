@@ -3,6 +3,7 @@
   color-scheme: light dark;
 
   --bg-canvas: #f4f6fb;
+  --bg-ambient: linear-gradient(180deg, #f0f6ff 0%, #f4f6fb 45%, #ebf3fe 100%);
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
@@ -80,6 +81,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --bg-canvas: #0b1120;
+  --bg-ambient: none;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;

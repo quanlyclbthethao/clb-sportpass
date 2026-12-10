@@ -12,6 +12,7 @@ body {
   width: 100%;
   min-height: 100%;
   background-color: var(--bg-canvas);
+  background-image: var(--bg-ambient, none);
   color: var(--text-primary);
   font-family: var(--sp-font-sans);
   line-height: 1.5;

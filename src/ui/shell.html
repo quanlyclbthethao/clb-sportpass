@@ -320,12 +320,14 @@
               <button id="profile-completeness-cta" type="button" class="completeness-cta-btn">Bổ sung ngay</button>
             </div>
             <div class="completeness-track" aria-hidden="true">
-              <div id="profile-completeness-fill" class="completeness-fill" style="width: 75%;"></div>
+              <div id="profile-completeness-fill" class="completeness-fill" style="transform: scaleX(0.75);"></div>
             </div>
           </div>
 
-          <div class="profile-card-list">
-            <div class="profile-row">
+          <div class="profile-group-stack">
+            <div class="profile-card-list">
+              <div class="profile-group-kicker">Định danh thành viên</div>
+              <div class="profile-row">
               <div class="profile-row-left">
                 <div class="profile-icon-tile tile-sky" aria-hidden="true">
                   <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -382,10 +384,11 @@
               </div>
               <span id="display-dob" class="profile-row-val font-mono">08/06/2003</span>
             </div>
+            </div>
 
-            <div class="profile-divider"></div>
-
-            <div class="profile-row">
+            <div class="profile-card-list">
+              <div class="profile-group-kicker">Phân công &amp; Liên hệ</div>
+              <div class="profile-row">
               <div class="profile-row-left">
                 <div class="profile-icon-tile tile-cyan" aria-hidden="true">
                   <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg>
@@ -429,6 +432,7 @@
                 <span class="profile-row-label">Liên hệ khẩn (ICE)</span>
               </div>
               <a id="display-ice" class="profile-phone-link font-mono" href="#display-ice">Chưa cập nhật</a>
+            </div>
             </div>
           </div>
         </section>

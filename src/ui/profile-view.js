@@ -171,7 +171,7 @@ function updateProfileCompletenessCard() {
   const fillEl = document.getElementById('profile-completeness-fill');
   const ctaEl = document.getElementById('profile-completeness-cta');
   if (labelEl) labelEl.textContent = `Hồ sơ đạt ${info.percent}% (${info.doneCount}/${info.total})`;
-  if (fillEl) fillEl.style.width = `${info.percent}%`;
+  if (fillEl) fillEl.style.transform = `scaleX(${(info.percent / 100).toFixed(2)})`;
   if (ctaEl && info.firstMissing) {
     ctaEl.textContent = `Bổ sung ${info.firstMissing.label}`;
     ctaEl.dataset.focusField = info.firstMissing.fieldId;

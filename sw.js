@@ -1,10 +1,10 @@
 /**
- * CLB Thể Thao PWA Service Worker (v11.1.0-varsity)
+ * CLB Thể Thao PWA Service Worker (v11.2.0-varsity)
  * Trường Đại học Hải Dương (UHD) - SportPass PWA
  * Hỗ trợ: Push Notifications, Offline Caching, Background Sync, Auto Cache Cleanup
  */
 
-const CACHE_VERSION = 'clb-sportpass-v11.1.0-varsity';
+const CACHE_VERSION = 'clb-sportpass-v11.2.0-varsity';
 const META_CACHE = 'clb-sportpass-meta';
 const STATIC_ASSETS = [
   './',
