@@ -51,7 +51,7 @@ class TestSportPassV88Architecture(unittest.TestCase):
         required_ids = [
             'viewLoginContainer', 'btnLoginSubmit', 'btnOpenRegisterModal', 'reg-preview-id',
             'role-badge', 'notification-trigger', 'notification-dot', 'members-trigger', 'settings-trigger',
-            'hero-card-wrap', 'hero-interactive-card', 'card-pattern',
+            'hero-card-wrap', 'hero-interactive-card',
             'hero-status-pill', 'hero-avatar-btn', 'card-heading', 'card-member-id', 'card-mssv', 'qr-modal-trigger',
             'selQrPassTask', 'qr-checkin-status-pill',
             'stat-shifts', 'stat-activities',
@@ -65,7 +65,7 @@ class TestSportPassV88Architecture(unittest.TestCase):
             'selTaskLeader', 'scannerCheckedInList', 'memberMyRequestsList', 'password-form',
             'qr-modal', 'notification-modal', 'members-modal', 'settings-modal',
             'edit-profile-modal', 'create-shift-modal', 'approve-shift-modal', 'task-mission-modal',
-            'password-modal', 'success-celebration-modal', 'register-modal', 'add-member-modal', 'confirm-delete-modal',
+            'settings-pwd-drawer', 'ice-directory-modal', 'activity-schedule-modal', 'success-celebration-modal', 'register-modal', 'add-member-modal', 'confirm-delete-modal',
             'btnSubmitRegister', 'btnSubmitAddMember', 'btnConfirmDeleteMember', 'logout-btn'
         ]
         for eid in required_ids:
@@ -85,7 +85,7 @@ class TestSportPassV88Architecture(unittest.TestCase):
         h1_matches = re.findall(r'<h1\b', markup, re.I)
         self.assertEqual(len(h1_matches), 1, f'Expected exactly 1 <h1>, found {len(h1_matches)}')
         dialogs = re.findall(r'<dialog\b[^>]*>', markup, re.I)
-        self.assertEqual(len(dialogs), 15)
+        self.assertEqual(len(dialogs), 14)
         for d in dialogs:
             self.assertIn('closedby="any"', d)
             self.assertNotIn('role="dialog"', d)

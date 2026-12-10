@@ -22,8 +22,7 @@ SRC_DIR = os.path.join(ROOT_DIR, 'src')
 
 CSS_FILES = [
     os.path.join(SRC_DIR, 'styles', '01-tokens.css'),
-    os.path.join(SRC_DIR, 'styles', '02-base.css'),
-    os.path.join(SRC_DIR, 'styles', '03-components.css'),
+    os.path.join(SRC_DIR, 'styles', '05-stitch-exact.css'),
     os.path.join(SRC_DIR, 'styles', '04-motion.css'),
 ]
 

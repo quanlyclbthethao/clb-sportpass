@@ -147,7 +147,21 @@ function bindUiListeners() {
 
   // Members Modal + Admin Add/Delete Modals
   on('members-modal-close-x', 'click', closeMembersModal);
-  on('iptSearchMembers', 'input', scheduleRenderMembersModalList);
+  on('iptSearchMembers', 'input', (ev) => {
+    const clearBtn = document.getElementById('members-search-clear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !(ev?.target?.value || '').trim());
+    scheduleRenderMembersModalList();
+  });
+  on('members-search-clear', 'click', () => {
+    const ipt = document.getElementById('iptSearchMembers');
+    if (ipt) {
+      ipt.value = '';
+      ipt.focus();
+    }
+    const clearBtn = document.getElementById('members-search-clear');
+    if (clearBtn) clearBtn.classList.add('hidden');
+    renderMembersModalList();
+  });
   on('admin-add-member-btn', 'click', openAddMemberModal);
   on('add-member-close', 'click', closeAddMemberModal);
   on('add-fullname', 'input', updateAddMemberAutoId);
@@ -184,8 +198,7 @@ function bindUiListeners() {
   on('security-password-row', 'click', openChangePasswordModal);
   on('logout-btn', 'click', executeLogoutAction);
 
-  // Change Password Modal
-  on('password-modal-close', 'click', closeChangePasswordModal);
+  // Change Password Inline Drawer inside Settings
   bindFormSubmit('password-form', submitChangePassword);
   on('btnSavePassword', 'click', submitChangePassword);
 

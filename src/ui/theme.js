@@ -21,6 +21,7 @@ function syncThemeControlUI(mode) {
   const active = mode || getSavedThemeMode();
   const effective = resolveEffectiveTheme(active);
   document.documentElement.dataset.theme = effective;
+  document.documentElement.classList.toggle('dark', effective === 'dark');
 
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {

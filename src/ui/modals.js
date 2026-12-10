@@ -33,7 +33,7 @@ function resetSheetInlineStyles(dlg) {
   if (!dlg) return;
   dlg.style.transition = '';
   dlg.style.opacity = '';
-  const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
+  const panel = dlg.querySelector('.glass-sheet, .sheet-panel, .celebration-panel');
   if (panel) {
     panel.style.transition = '';
     panel.style.transform = '';
@@ -204,7 +204,7 @@ function closeAllModals() {
     clearInterval(celebrationTimer);
     celebrationTimer = null;
   }
-  document.querySelectorAll('dialog.sp-sheet-dialog').forEach((dlg) => {
+  document.querySelectorAll('dialog.sp-sheet-dialog, dialog.sp-stitch-dialog').forEach((dlg) => {
     dlg.removeAttribute('data-closing');
     if (dlg.open && typeof dlg.close === 'function') {
       dlg.style.transition = 'none';
@@ -219,7 +219,7 @@ function closeAllModals() {
 
 function bindSwipeToDismissSheet(dlg) {
   if (!dlg || dlg.classList.contains('sp-center-dialog')) return;
-  const panel = dlg.querySelector('.sheet-panel');
+  const panel = dlg.querySelector('.glass-sheet, .sheet-panel');
   const handle = dlg.querySelector('.sheet-drag-handle');
   const header = dlg.querySelector('.sheet-header');
   const targets = [handle, header].filter(Boolean);
@@ -324,7 +324,7 @@ function bindSwipeToDismissSheet(dlg) {
 }
 
 function initModalLifecycle() {
-  document.querySelectorAll('dialog.sp-sheet-dialog').forEach((dlg) => {
+  document.querySelectorAll('dialog.sp-sheet-dialog, dialog.sp-stitch-dialog').forEach((dlg) => {
     dlg.addEventListener('close', () => {
       dlg.returnValue = '';
       dlg.removeAttribute('data-closing');
@@ -338,7 +338,7 @@ function initModalLifecycle() {
     });
 
     let pointerDownOutside = false;
-    const panel = dlg.querySelector('.sheet-panel, .celebration-panel');
+    const panel = dlg.querySelector('.glass-sheet, .sheet-panel, .celebration-panel');
     const isOutsidePanel = (e) => {
       if (!panel) return e.target === dlg;
       const r = panel.getBoundingClientRect();
@@ -363,7 +363,7 @@ function initModalLifecycle() {
       isProgrammaticHistoryBack = false;
       return;
     }
-    const openDialogs = Array.from(document.querySelectorAll('dialog.sp-sheet-dialog[open]'));
+    const openDialogs = Array.from(document.querySelectorAll('dialog.sp-sheet-dialog[open], dialog.sp-stitch-dialog[open]'));
     if (openDialogs.length > 0) {
       const topDlg = openDialogs[openDialogs.length - 1];
       closeSheetDialog(topDlg.id, { fromPopstate: true });
@@ -371,7 +371,7 @@ function initModalLifecycle() {
   });
 
   window.addEventListener('resize', () => {
-    document.querySelectorAll('dialog.sp-sheet-dialog[open] .sheet-seg-tabs, dialog.sp-sheet-dialog[open] .theme-seg-group').forEach((bar) => {
+    document.querySelectorAll('dialog.sp-sheet-dialog[open] .sheet-seg-tabs, dialog.sp-sheet-dialog[open] .theme-seg-group, dialog.sp-stitch-dialog[open] .sheet-seg-tabs, dialog.sp-stitch-dialog[open] .theme-seg-group').forEach((bar) => {
       const activeBtn = bar.querySelector('.active');
       if (activeBtn && typeof syncSlidingTabPill === 'function') {
         syncSlidingTabPill(bar, activeBtn, false);

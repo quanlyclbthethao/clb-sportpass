@@ -303,25 +303,23 @@ class TestSportPassV11Resilience(unittest.TestCase):
         self._login_dmc(page)
         page.wait_for_timeout(700)
 
-        # 1. Desktop 1440x900 2-column Bento layout & centered modals verification
+        # 1. Desktop 1440x900 Stitch centered single-column (max-w-[440px]) & modal verification
         desktop_layout = page.evaluate("""() => {
             const hero = document.getElementById('hero-card-wrap').getBoundingClientRect();
-            const prof = document.querySelector('.profile-section').getBoundingClientRect();
-            const mainBox = document.querySelector('.varsity-main').getBoundingClientRect();
+            const mainBox = document.getElementById('viewMainAppContainer').getBoundingClientRect();
             return {
                 overflowPx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 mainWidth: Math.round(mainBox.width),
-                heroRight: Math.round(hero.right),
-                profLeft: Math.round(prof.left),
-                sideBySide: prof.left >= hero.right - 2
+                heroWidth: Math.round(hero.width),
+                centered: Math.abs((mainBox.left + mainBox.right) / 2 - window.innerWidth / 2) < 4
             };
         }""")
         self.assertLessEqual(desktop_layout['overflowPx'], 0)
-        self.assertGreater(desktop_layout['mainWidth'], 850, 'Desktop main grid should expand beyond 420px')
-        self.assertTrue(desktop_layout['sideBySide'], f'Desktop should show 2-column Bento: {desktop_layout}')
-        page.screenshot(path=str(SHOTS_DIR / '01_desktop_1440_light_bento.png'))
+        self.assertLessEqual(desktop_layout['mainWidth'], 440, 'Stitch container should stay <= 440px')
+        self.assertTrue(desktop_layout['centered'], f'Stitch container should be centered on Desktop: {desktop_layout}')
+        page.screenshot(path=str(SHOTS_DIR / '01_desktop_1440_light_stitch.png'))
 
-        # Centered modal on Desktop (no mobile drag handle)
+        # Modal on Desktop
         page.click('#admin-approve-btn')
         page.wait_for_selector('#approve-shift-modal[open]')
         page.wait_for_timeout(280)
@@ -330,20 +328,16 @@ class TestSportPassV11Resilience(unittest.TestCase):
 
         tab_check = page.evaluate("""() => {
             const btn = document.getElementById('approve-tab-scanner');
-            const handle = document.querySelector('#approve-shift-modal .sheet-drag-handle');
-            const panel = document.querySelector('#approve-shift-modal .sheet-panel').getBoundingClientRect();
+            const panel = document.querySelector('#approve-shift-modal .glass-sheet').getBoundingClientRect();
             return {
                 tabColor: getComputedStyle(btn).color,
-                tabRect: btn.getBoundingClientRect(),
                 barWidth: btn.parentElement.clientWidth,
                 barScrollWidth: btn.parentElement.scrollWidth,
-                handleDisplay: getComputedStyle(handle).display,
-                panelCentered: panel.bottom < window.innerHeight - 10
+                panelWidth: Math.round(panel.width)
             };
         }""")
         self.assertEqual(tab_check['tabColor'], 'rgb(255, 255, 255)', f'Scanner tab text must be crisp white: {tab_check}')
-        self.assertEqual(tab_check['handleDisplay'], 'none', 'Drag handle must hide on Desktop centered modal')
-        self.assertTrue(tab_check['panelCentered'], 'Modal should float centered on Desktop')
+        self.assertLessEqual(tab_check['panelWidth'], 440, 'Stitch sheet should stay <= 440px')
         page.screenshot(path=str(SHOTS_DIR / '02_desktop_1440_centered_scanner.png'))
         page.keyboard.press('Escape')
         page.wait_for_timeout(250)
@@ -365,7 +359,7 @@ class TestSportPassV11Resilience(unittest.TestCase):
         page.wait_for_selector('#members-modal[open]')
         page.fill('#iptSearchMembers', 'Nguyễn Thị Huyền Trang')
         page.wait_for_timeout(240)
-        panel_bg = page.eval_on_selector('#members-modal .sheet-panel', 'el => getComputedStyle(el).backgroundColor')
+        panel_bg = page.eval_on_selector('#members-modal .glass-sheet', 'el => getComputedStyle(el).backgroundColor')
         self.assertNotIn('rgba(', panel_bg, f'Dark modal panel must be opaque to prevent text bleed: {panel_bg}')
         page.screenshot(path=str(SHOTS_DIR / '04_mobile_375_dark_members.png'))
 

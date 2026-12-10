@@ -497,15 +497,22 @@ function closeNotificationModal() {
 }
 
 function openChangePasswordModal() {
-  switchSheetDialog('settings-modal', 'password-modal', () => {
+  const drawer = document.getElementById('settings-pwd-drawer');
+  if (!drawer) return;
+  const willOpen = drawer.classList.contains('hidden');
+  drawer.classList.toggle('hidden', !willOpen);
+  if (willOpen) {
     safeSetValue('iptCurrentPassword', '');
     safeSetValue('iptNewPassword', '');
     safeSetValue('iptConfirmPassword', '');
-  });
+    requestAnimationFrame(() => document.getElementById('iptCurrentPassword')?.focus());
+  }
 }
 
 function closeChangePasswordModal() {
-  return closeSheetDialog('password-modal');
+  const drawer = document.getElementById('settings-pwd-drawer');
+  if (drawer) drawer.classList.add('hidden');
+  return closeSheetDialog('settings-modal');
 }
 
 async function submitChangePassword(ev) {

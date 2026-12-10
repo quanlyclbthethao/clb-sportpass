@@ -56,10 +56,12 @@ function switchApproveTab(tabName) {
   }
 
   const isScanner = currentApproveSubTab === 'scanner';
+  const listPanelEl = document.getElementById('approve-list-panel');
   const cardsEl = document.getElementById('approve-cards-container');
   const scanEl = document.getElementById('approve-scanner-panel');
   const footerEl = document.getElementById('approve-sheet-footer');
 
+  if (listPanelEl) listPanelEl.classList.toggle('hidden', isScanner);
   if (cardsEl) cardsEl.classList.toggle('hidden', isScanner);
   if (scanEl) scanEl.classList.toggle('hidden', !isScanner);
   if (footerEl) footerEl.classList.toggle('hidden', currentApproveSubTab !== 'swap' && currentApproveSubTab !== 'leave');

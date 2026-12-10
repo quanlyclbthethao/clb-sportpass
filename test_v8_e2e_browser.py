@@ -680,10 +680,10 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
 
         page.click('#admin-approve-btn')
         page.wait_for_timeout(220)
-        ap1 = page.eval_on_selector('#approve-shift-modal .sheet-seg-tabs .morph-pill-thumb', 'el => el.style.transform')
+        ap1 = page.eval_on_selector('#approve-shift-modal .sheet-seg-tabs .morph-pill-thumb', 'el => el.style.left')
         page.click('#approve-tab-shifts')
         page.wait_for_timeout(260)
-        ap2 = page.eval_on_selector('#approve-shift-modal .sheet-seg-tabs .morph-pill-thumb', 'el => el.style.transform')
+        ap2 = page.eval_on_selector('#approve-shift-modal .sheet-seg-tabs .morph-pill-thumb', 'el => el.style.left')
         self.assertNotEqual(ap1, ap2, 'Approve Hub .morph-pill-thumb did not slide')
         page.click('#approve-shift-close')
         page.wait_for_timeout(280)
