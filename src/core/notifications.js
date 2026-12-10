@@ -20,45 +20,43 @@ function classifyToastType(message, explicitType = 'auto') {
 }
 
 function showToast(message, type = 'auto') {
-  const host = document.getElementById('toast-host');
-  const toast = document.getElementById('toast-notification');
-  const toastText = document.getElementById('toast-text');
-  const iconCircle = document.getElementById('toast-icon-circle');
-  if (!toast) return;
-
   const resolvedType = classifyToastType(message, type);
-  if (iconCircle) {
-    iconCircle.className = `toast-icon-circle is-${resolvedType}`;
-    const iconName = (resolvedType === 'error' || resolvedType === 'warning') ? 'alert' : (resolvedType === 'info' ? 'zap' : 'check');
-    iconCircle.replaceChildren(spIconNode(iconName, 14));
-  }
-  if (message && toastText) toastText.textContent = String(message);
+  if (resolvedType !== 'error' && resolvedType !== 'warning') return;
+  if (!message || typeof document === 'undefined') return;
 
   if (toastHideTimer) clearTimeout(toastHideTimer);
-  if (toastPopoverTimer) clearTimeout(toastPopoverTimer);
-  if (toastRafId) cancelAnimationFrame(toastRafId);
 
-  if (host && typeof host.showPopover === 'function') {
-    try {
-      if (host.matches(':popover-open')) host.hidePopover();
-      host.showPopover();
-    } catch (e) {}
+  const openDlg = document.querySelector('dialog[open] .glass-sheet');
+  const loginForm = document.getElementById('login-form');
+  const loginView = document.getElementById('viewLoginContainer');
+  const mainContainer = document.querySelector('#viewMainAppContainer main');
+
+  let host = null;
+  if (openDlg) {
+    host = openDlg.querySelector('form, .overflow-y-auto') || openDlg;
+  } else if (loginView && !loginView.classList.contains('hidden') && loginForm) {
+    host = loginForm;
+  } else if (mainContainer) {
+    host = mainContainer;
   }
+  if (!host) return;
 
-  toastRafId = requestAnimationFrame(() => {
-    toastRafId = 0;
-    toast.classList.add('active');
-  });
+  let alertEl = document.getElementById('sp-inline-alert-box');
+  if (!alertEl) {
+    alertEl = document.createElement('div');
+    alertEl.id = 'sp-inline-alert-box';
+    alertEl.setAttribute('role', 'alert');
+  }
+  alertEl.className = `sp-inline-alert is-${resolvedType}`;
+  alertEl.textContent = String(message);
+  if (alertEl.parentElement !== host) {
+    host.insertBefore(alertEl, host.firstChild);
+  }
+  alertEl.scrollIntoView?.({ block: 'nearest' });
+
   toastHideTimer = setTimeout(() => {
-    toast.classList.remove('active');
-    toastPopoverTimer = setTimeout(() => {
-      if (!toast.classList.contains('active') && host && typeof host.hidePopover === 'function') {
-        try {
-          if (host.matches(':popover-open')) host.hidePopover();
-        } catch (e) {}
-      }
-    }, 260);
-  }, 3000);
+    if (alertEl && alertEl.parentElement) alertEl.remove();
+  }, 4500);
 }
 
 function triggerHaptic(type = 'light') {

@@ -147,49 +147,38 @@ dialog.sp-stitch-dialog[data-closing="1"] > .glass-sheet {
   align-items: center;
 }
 
-/* Top-Layer Popover Toast */
-.toast-host {
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  z-index: 9999;
-  pointer-events: none;
-  max-width: min(92vw, 410px);
-}
-.toast-host:not(:popover-open) { display: none; }
-.toast-pill {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.94);
-  color: #f8fafc;
-  font-size: 12.5px;
+/* Inline Form/Modal Validation Alert (Replaces floating pill toast) */
+.sp-inline-alert {
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.toast-icon-circle {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
+  line-height: 1.4;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: #0284c7;
-  color: #fff;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.toast-icon-circle.is-success { background: #10b981; }
-.toast-icon-circle.is-error { background: #ef4444; }
-.toast-icon-circle.is-warn { background: #f59e0b; }
+.sp-inline-alert.is-error {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+}
+.sp-inline-alert.is-warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
+}
+html[data-theme="dark"] .sp-inline-alert.is-error {
+  background: rgba(159, 18, 57, 0.25);
+  border-color: rgba(244, 63, 94, 0.4);
+  color: #fda4af;
+}
+html[data-theme="dark"] .sp-inline-alert.is-warning {
+  background: rgba(146, 64, 14, 0.25);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+}
 
 /* Segmented controls & sliding pill */
 .sheet-seg-tabs, .theme-seg-group { position: relative; }

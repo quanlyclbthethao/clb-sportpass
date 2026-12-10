@@ -488,26 +488,25 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
 
         page.goto(INDEX_URL, wait_until='domcontentloaded')
 
-        # 1. Popover toast renders above open <dialog> with .is-error class
+        # 1. Inline validation alert renders inside open <dialog> with .is-error (no floating pill toast)
         page.click('#btnOpenRegisterModal')
         page.wait_for_timeout(160)
         page.click('#btnSubmitRegister')
         page.wait_for_timeout(120)
-        toast_state = page.evaluate('''() => {
-            const host = document.getElementById('toast-host');
-            const circle = document.getElementById('toast-icon-circle');
-            const pill = document.getElementById('toast-notification');
+        alert_state = page.evaluate('''() => {
+            const pill = document.getElementById('toast-host');
+            const alert = document.querySelector('#register-modal #sp-inline-alert-box');
             return {
-                popoverOpen: host && host.matches(':popover-open'),
-                active: pill && pill.classList.contains('active'),
-                isError: circle && circle.classList.contains('is-error'),
-                rectTop: pill ? pill.getBoundingClientRect().top : -1
+                hasPill: Boolean(pill),
+                hasInlineAlert: Boolean(alert),
+                isError: Boolean(alert && alert.classList.contains('is-error')),
+                text: alert ? alert.textContent.trim() : ''
             };
         }''')
-        self.assertTrue(toast_state['popoverOpen'], f'Toast host not in top layer popover: {toast_state}')
-        self.assertTrue(toast_state['active'])
-        self.assertTrue(toast_state['isError'], f'Validation toast missing is-error state: {toast_state}')
-        self.assertGreater(toast_state['rectTop'], 0)
+        self.assertFalse(alert_state['hasPill'], f'Floating pill toast should be removed: {alert_state}')
+        self.assertTrue(alert_state['hasInlineAlert'], f'Inline form alert missing: {alert_state}')
+        self.assertTrue(alert_state['isError'], f'Inline alert missing is-error state: {alert_state}')
+        self.assertTrue(len(alert_state['text']) > 0)
         page.click('#register-modal-close')
         page.wait_for_timeout(300)
 
