@@ -71,7 +71,15 @@ function bindUiListeners() {
     setTaskCategoryUI('activity');
   });
   on('admin-approve-btn', 'click', () => openApproveShiftModal('swap'));
-  on('admin-quick-scan-btn', 'click', () => openApproveShiftModal('scanner'));
+  on('admin-quick-scan-btn', 'click', () => {
+    if (document.getElementById('qr-modal')?.open) {
+      switchSheetDialog('qr-modal', 'approve-shift-modal', () => switchApproveTab('scanner'));
+    } else {
+      openApproveShiftModal('scanner');
+    }
+  });
+  on('member-qr-btn', 'click', () => openQrModal());
+  on('profile-status-row', 'click', cycleStatus);
   on('schedule-hub-btn', 'click', () => openActivityScheduleModal('all'));
   on('member-register-btn', 'click', () => openTaskMissionModal('shifts'));
   on('member-swap-btn', 'click', () => openTaskMissionModal('swap'));
@@ -82,6 +90,11 @@ function bindUiListeners() {
   });
   on('ice-modal-trigger', 'click', openIceDirectoryModal);
   on('ice-modal-close', 'click', closeIceDirectoryModal);
+  on('ice-edit-personal-btn', 'click', () => {
+    switchSheetDialog('ice-directory-modal', 'edit-profile-modal', () => {
+      openEditProfileModal('input-ice');
+    });
+  });
   on('btnEditIceFromModal', 'click', () => {
     switchSheetDialog('ice-directory-modal', 'edit-profile-modal', () => {
       openEditProfileModal('input-ice');

@@ -167,20 +167,7 @@ function renderProfileData() {
 
 function updateProfileCompletenessCard() {
   const card = document.getElementById('profile-completeness-card');
-  if (!card || !currentUser || typeof computeProfileCompletenessPure !== 'function') return;
-  const info = computeProfileCompletenessPure(currentUser);
-  const isComplete = info.percent >= 100 || !info.firstMissing;
-  card.classList.toggle('hidden', isComplete);
-  if (isComplete) return;
-  const labelEl = document.getElementById('profile-completeness-label');
-  const fillEl = document.getElementById('profile-completeness-fill');
-  const ctaEl = document.getElementById('profile-completeness-cta');
-  if (labelEl) labelEl.textContent = `Hồ sơ đạt ${info.percent}% (${info.doneCount}/${info.total})`;
-  if (fillEl) fillEl.style.transform = `scaleX(${(info.percent / 100).toFixed(2)})`;
-  if (ctaEl && info.firstMissing) {
-    ctaEl.textContent = `Bổ sung ${info.firstMissing.label}`;
-    ctaEl.dataset.focusField = info.firstMissing.fieldId;
-  }
+  if (card) card.classList.add('hidden');
 }
 
 function applyStatusBadgeStyle() {
@@ -193,12 +180,15 @@ function applyStatusBadgeStyle() {
   const tone = low.includes('bận') ? 'busy' : (low.includes('nghỉ') ? 'off' : 'ready');
   if (pill) pill.dataset.tone = tone;
 
-  const rowDot = document.getElementById('display-status-dot');
-  const rowTxt = document.getElementById('display-status-text');
-  if (rowDot) rowDot.className = `status-dot-sm is-${tone}`;
-  if (rowTxt) {
-    rowTxt.textContent = tone === 'busy' ? 'Đang bận / Trực ca' : (tone === 'off' ? 'Nghỉ ngơi / Tạm dừng' : 'Sẵn sàng nhận ca');
+  const fullText = tone === 'busy' ? 'Đang trực ca' : (tone === 'off' ? 'Nghỉ ngơi' : 'Sẵn sàng nhận ca');
+  const rowDot = document.getElementById('display-status-dot') || document.getElementById('field-status-dot');
+  const rowTxt = document.getElementById('display-status-text') || document.getElementById('field-status-txt');
+  if (rowDot) {
+    rowDot.className = tone === 'busy'
+      ? 'w-2 h-2 rounded-full bg-amber-500'
+      : (tone === 'off' ? 'w-2 h-2 rounded-full bg-slate-400' : 'w-2 h-2 rounded-full bg-emerald-500');
   }
+  if (rowTxt) rowTxt.textContent = fullText;
 }
 
 function selectCardStatus(next, closeDropdown = true) {
@@ -256,25 +246,40 @@ function openIceDirectoryModal() {
     const cards = [];
     const personalIce = String(currentUser.ice || '').trim();
     const iceDigits = extractPhoneDigits(personalIce || currentUser.sdt);
-    cards.push(el('div', { className: 'ice-contact-card' }, [
-      el('div', {}, [
-        el('div', { style: 'font-size:13px;font-weight:700;color:var(--text-primary);' }, 'Liên hệ khẩn cá nhân (ICE)'),
-        el('div', { className: 'font-mono', style: 'font-size:12px;color:var(--text-secondary);margin-top:2px;' }, personalIce || currentUser.sdt || 'Chưa cập nhật')
-      ]),
-      iceDigits
-        ? el('a', { href: `tel:${iceDigits}`, className: 'btn-mini btn-mini-primary', style: 'text-decoration:none;' }, 'Gọi ngay')
-        : el('span', { style: 'font-size:11.5px;color:var(--text-muted);' }, 'Trống')
-    ]));
-    admins.slice(0, 4).forEach((adm) => {
+    admins.slice(0, 3).forEach((adm) => {
       const tel = extractPhoneDigits(adm.sdt);
-      cards.push(el('div', { className: 'ice-contact-card' }, [
-        el('div', {}, [
-          el('div', { style: 'font-size:13px;font-weight:700;color:var(--text-primary);' }, `${adm.hoTen} (${adm.chucVu || 'Ban Điều Hành'})`),
-          el('div', { className: 'font-mono', style: 'font-size:12px;color:var(--text-secondary);margin-top:2px;' }, adm.sdt)
+      cards.push(el('div', { className: 'p-4 rounded-2xl bg-gradient-to-r from-sky-500/10 via-sky-50/70 to-white border border-sky-200/70 flex items-center justify-between shadow-sm' }, [
+        el('div', { className: 'flex items-center gap-3 min-w-0' }, [
+          el('div', { className: 'w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-md', 'aria-hidden': 'true' },
+            svgEl('svg', { className: 'w-5 h-5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', viewBox: '0 0 24 24' },
+              svgEl('path', { d: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z' })
+            )
+          ),
+          el('div', { className: 'min-w-0' }, [
+            el('h4', { className: 'text-[13.5px] font-bold text-slate-900 truncate' }, `${adm.hoTen} (${adm.chucVu || 'BCN'})`),
+            el('p', { className: 'text-[11px] text-slate-500 font-mono' }, adm.sdt)
+          ])
         ]),
-        el('a', { href: `tel:${tel}`, className: 'btn-mini btn-mini-soft', style: 'text-decoration:none;' }, 'Gọi BCN')
+        el('a', { href: `tel:${tel}`, className: 'spring-tap shrink-0 text-[12px] font-bold text-white bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5' }, 'Gọi BCN')
       ]));
     });
+    cards.push(el('div', { className: 'p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50/60 to-white border border-amber-200/70 flex items-center justify-between shadow-sm' }, [
+      el('div', { className: 'flex items-center gap-3 min-w-0' }, [
+        el('div', { className: 'w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md', 'aria-hidden': 'true' },
+          svgEl('svg', { className: 'w-5 h-5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', viewBox: '0 0 24 24' },
+            svgEl('path', { d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' }),
+            svgEl('circle', { cx: '12', cy: '7', r: '4' })
+          )
+        ),
+        el('div', { className: 'min-w-0' }, [
+          el('h4', { className: 'text-[13.5px] font-bold text-slate-900 truncate' }, 'Liên hệ gia đình (ICE)'),
+          el('p', { className: 'text-[11px] text-slate-500 font-mono truncate' }, personalIce || currentUser.sdt || 'Chưa cập nhật')
+        ])
+      ]),
+      iceDigits
+        ? el('a', { href: `tel:${iceDigits}`, className: 'spring-tap shrink-0 text-[12px] font-bold text-amber-900 bg-amber-200/80 hover:bg-amber-300 border border-amber-300/80 px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5' }, 'Gọi ngay')
+        : el('span', { className: 'text-[11px] text-slate-400 shrink-0' }, 'Trống')
+    ]));
     mount(listEl, cards);
   }
   openSheetDialog('ice-directory-modal');

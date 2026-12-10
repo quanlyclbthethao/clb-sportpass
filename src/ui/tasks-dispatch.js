@@ -11,14 +11,17 @@ function updatePendingBadges() {
   const leavesCount = (currentLeaves || []).filter(l => l.status === 'pending').length;
   const total = swapsCount + leavesCount;
 
-  safeSetText('approve-btn-label', `Duyệt ca (${total})`);
+  safeSetText('approve-btn-label', 'Duyệt ca');
   safeSetText('approve-header-count', `${total} đơn mới`);
   safeSetText('tab-count-swap', String(swapsCount));
   safeSetText('tab-count-leave', String(leavesCount));
   safeSetText('approve-all-btn-label', total > 0 ? `Duyệt tất cả (${total} yêu cầu)` : 'Không có đơn chờ duyệt');
 
   const dot = document.getElementById('approve-corner-dot');
-  if (dot) dot.classList.toggle('hidden', total === 0);
+  if (dot) {
+    dot.textContent = String(total);
+    dot.classList.toggle('hidden', total === 0);
+  }
 
   const btnAll = document.getElementById('btnApproveAllRequests');
   if (btnAll) btnAll.disabled = total === 0;

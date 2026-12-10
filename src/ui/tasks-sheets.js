@@ -629,21 +629,47 @@ function renderActivityScheduleList(filter = activeScheduleFilter) {
     const occ = getTaskOccupancy(t, currentUser ? currentUser.id : '');
     const isAct = (t.category || 'shift') === 'activity';
     const joined = occ.isMine;
-    return el('div', { className: 'schedule-item-card' }, [
-      el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;' }, [
-        el('span', { className: 'role-pill-badge' }, isAct ? 'Sinh hoạt' : 'Ca trực'),
-        el('span', { className: 'font-mono', style: 'font-size:11.5px;color:var(--text-secondary);' }, `${occ.occupied.length}/${occ.quota} nhân sự`)
+    const deptCount = Array.isArray(t.deptQuotas) && t.deptQuotas.length > 0 ? t.deptQuotas.length : 1;
+    const occStr = `${String(occ.occupied.length).padStart(2, '0')}/${String(occ.quota).padStart(2, '0')}`;
+    const cardBorder = isAct
+      ? 'border-teal-100/90 shadow-[0_2px_12px_rgba(13,148,136,0.06)]'
+      : 'border-sky-100/90 shadow-[0_2px_12px_rgba(2,132,199,0.06)]';
+    const badgeCls = isAct
+      ? 'text-[10.5px] font-bold text-teal-700 bg-teal-100 px-2.5 py-0.5 rounded-full font-mono'
+      : 'text-[10.5px] font-bold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full font-mono';
+    const countCls = isAct ? 'text-teal-700 font-mono' : 'text-sky-700 font-mono';
+    const actionEl = currentUser && currentUser.isAdmin
+      ? el('button', {
+          type: 'button',
+          className: 'spring-tap text-[11px] font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-500 px-3 py-1 rounded-lg shadow-xs',
+          onClick: () => switchSheetDialog('activity-schedule-modal', 'approve-shift-modal', () => switchApproveTab('shifts'))
+        }, 'Điều phối')
+      : joined
+        ? el('span', { className: 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg' }, 'Đã nhận ca')
+        : el('button', {
+            type: 'button',
+            className: isAct
+              ? 'spring-tap text-[11px] font-semibold text-white bg-gradient-to-r from-teal-600 to-cyan-500 px-3 py-1 rounded-lg shadow-xs'
+              : 'spring-tap text-[11px] font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-500 px-3 py-1 rounded-lg shadow-xs',
+            onClick: () => switchSheetDialog('activity-schedule-modal', 'task-mission-modal', () => openTaskMissionModal('shifts'))
+          }, isAct ? 'Đăng ký' : 'Nhận ca');
+
+    return el('div', { className: `schedule-item-card p-3.5 rounded-2xl bg-white/95 border ${cardBorder} space-y-2` }, [
+      el('div', { className: 'flex items-center justify-between gap-2' }, [
+        el('span', { className: badgeCls }, isAct ? 'Ca sinh hoạt' : 'Ca trực'),
+        el('span', { className: 'text-[11px] font-mono font-semibold text-slate-500' }, `${t.date || 'Linh hoạt'} • ${t.time || ''}`)
       ]),
-      el('div', { style: 'font-size:13.5px;font-weight:700;color:var(--text-primary);' }, t.title || 'Ca hoạt động'),
-      el('div', { style: 'font-size:12px;color:var(--text-secondary);' }, `${t.date || 'Linh hoạt'} · ${t.time || ''} · ${t.location || 'Sân CLB'}`),
-      el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:2px;' }, [
-        currentUser && currentUser.isAdmin
-          ? el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('activity-schedule-modal', 'approve-shift-modal', () => switchApproveTab('shifts')) }, 'Điều phối')
-          : el('button', {
-              type: 'button',
-              className: joined ? 'btn-mini btn-mini-soft' : 'btn-mini btn-mini-primary',
-              onClick: () => switchSheetDialog('activity-schedule-modal', 'task-mission-modal', () => openTaskMissionModal('shifts'))
-            }, joined ? 'Đã tham gia' : 'Đăng ký')
+      el('div', {}, [
+        el('h4', { className: 'text-[13.5px] font-bold text-slate-900' }, t.title || 'Ca hoạt động'),
+        el('p', { className: 'text-[11.5px] text-slate-500 mt-0.5' }, `${t.location || 'Sân CLB'}${t.leaderName ? ` • Phụ trách: ${t.leaderName}` : ''}`)
+      ]),
+      el('div', { className: 'flex items-center justify-between pt-2 border-t border-slate-100' }, [
+        el('span', { className: 'text-[11px] font-medium text-slate-600' }, [
+          `${deptCount} ban • `,
+          el('strong', { className: countCls }, occStr),
+          ' người'
+        ]),
+        actionEl
       ])
     ]);
   });

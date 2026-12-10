@@ -108,13 +108,25 @@ function adjustMemberShiftCount(memberId, delta, metric = 'shift') {
 }
 
 function renderMembersModalList() {
-  const filterBar = document.getElementById('membersDeptFilterBar');
+  const filterBar = document.getElementById('membersDeptFilterBar') || document.getElementById('members-dept-filter');
   const container = document.getElementById('membersModalList');
   if (filterBar) {
-    mount(filterBar, buildDeptFilterChips(currentDirDeptFilter, (d) => {
-      currentDirDeptFilter = d;
-      renderMembersModalList();
-    }));
+    const depts = ['ALL', ...ALL_DEPARTMENTS];
+    const chips = depts.map((d) => {
+      const active = d === currentDirDeptFilter;
+      return el('button', {
+        type: 'button',
+        className: active
+          ? 'spring-tap shrink-0 h-8 px-3 rounded-full text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-[0_2px_8px_rgba(2,132,199,0.28)] border border-transparent transition-gpu'
+          : 'spring-tap shrink-0 h-8 px-3 rounded-full text-[11.5px] font-semibold whitespace-nowrap bg-white/95 text-slate-700 border border-sky-200/80 hover:border-sky-300 shadow-[0_1px_4px_rgba(2,132,199,0.06)] transition-gpu',
+        'aria-selected': String(active),
+        onClick: () => {
+          currentDirDeptFilter = d;
+          renderMembersModalList();
+        }
+      }, d === 'ALL' ? 'Tất cả' : d);
+    });
+    mount(filterBar, chips);
   }
   if (!container) return;
 
@@ -147,17 +159,24 @@ function renderMembersModalList() {
   });
 
   safeSetText('membersCountBadge', `${visible.length} / ${uniqueList.length}`);
+  safeSetText('members-count-subtitle', `${visible.length} thành viên • ${ALL_DEPARTMENTS.length} ban`);
 
   if (visible.length === 0) {
-    mount(container, el('div', { className: 'empty-card' },
-      el('div', { className: 'empty-card-title' }, 'Không tìm thấy thành viên phù hợp'),
-      el('div', { className: 'empty-card-sub' }, q ? `Thử xóa bộ lọc hoặc từ khóa "${q}".` : 'Chưa có thành viên thuộc ban này.')
+    mount(container, el('div', { className: 'p-5 rounded-2xl border border-sky-100 bg-white/90 text-center text-[12px] text-slate-500' },
+      q ? `Không tìm thấy thành viên phù hợp với "${q}".` : 'Không tìm thấy thành viên phù hợp.'
     ));
     return;
   }
 
   const isAdmin = Boolean(currentUser && currentUser.isAdmin);
-  const cards = visible.map((m) => {
+  const avatarPalette = [
+    'bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400',
+    'bg-indigo-600',
+    'bg-teal-600',
+    'bg-amber-500',
+    'bg-sky-700'
+  ];
+  const cards = visible.map((m, idx) => {
     const isMe = currentUser && m.id === currentUser.id;
     const isRoot = m.id === 'DMC0806';
     const mStats = computeMemberStats(m);
@@ -165,9 +184,10 @@ function renderMembersModalList() {
     const idLine = mCode ? `ID: ${m.id} · MSSV: ${mCode}` : `ID: ${m.id}`;
     const isExpanded = isAdmin && expandedAdminMemberId === m.id;
     const deptText = Array.isArray(m.cacBan) && m.cacBan.length > 1 ? m.cacBan.join(' · ') : (m.boMon || 'CLB');
+    const avBg = isMe ? avatarPalette[0] : avatarPalette[idx % avatarPalette.length];
 
     const adminDrawer = isExpanded
-      ? el('div', { className: 'member-admin-drawer mini-action-grid' },
+      ? el('div', { className: 'member-admin-drawer pt-2 border-t border-slate-100 flex flex-wrap gap-1.5' },
           !isMe
             ? el('button', {
                 type: 'button',
@@ -194,31 +214,23 @@ function renderMembersModalList() {
         )
       : null;
 
-    return el('div', { className: 'member-pill-row', dataset: { memberId: m.id } },
-      el('div', { className: 'member-card-head' },
-        el('div', { className: 'member-card-ident' },
-          el('div', { className: `avatar-initials-circle${isMe ? ' solid' : ''}` }, getSportPassInitials(m.hoTen)),
-          el('div', { style: { minWidth: '0', flex: '1' } },
-            el('div', { className: 'member-card-name' }, `${m.hoTen}${isMe ? ' (Bạn)' : ''}`),
-            el('div', { className: 'font-mono member-card-id' }, idLine),
-            el('div', { className: 'member-card-meta-wrap' },
-              el('span', { className: 'member-meta-tag' }, m.chucVu || 'Thành viên'),
-              el('span', { className: 'member-meta-tag' }, m.lop || 'UHD'),
-              el('span', { className: 'member-meta-tag accent' }, deptText)
-            )
+    return el('div', { className: `member-pill-row p-3 rounded-2xl border ${isMe ? 'border-sky-200/80 bg-white/95' : 'border-sky-100 bg-white/90'} shadow-sm space-y-2`, dataset: { memberId: m.id } },
+      el('div', { className: 'flex items-start justify-between gap-2' },
+        el('div', { className: 'flex items-center gap-2.5 min-w-0' },
+          el('div', { className: `w-9 h-9 shrink-0 rounded-xl ${avBg} text-white font-bold flex items-center justify-center text-[12px] shadow-sm` }, getSportPassInitials(m.hoTen)),
+          el('div', { className: 'min-w-0' },
+            el('span', { className: 'text-[13px] font-bold text-slate-900 block truncate' }, `${m.hoTen}${isMe ? ' (Bạn)' : ''}`),
+            el('div', { className: 'text-[11px] text-slate-600 truncate' },
+              el('span', { className: 'font-semibold text-sky-700' }, deptText),
+              ` • ${m.chucVu || 'Thành viên'}`
+            ),
+            el('div', { className: 'font-mono text-[10.5px] text-slate-500 truncate' }, `${idLine} · ${m.lop || 'UHD'}`)
           )
-        ),
-        el('span', { className: 'ready-badge-pill' }, m.status || 'Sẵn sàng')
-      ),
-      el('div', { className: 'member-stats-strip' },
-        el('div', { className: 'member-stat-badges' },
-          el('span', { className: 'member-stat-pill sky' }, `${mStats.shiftsCount} ca trực`),
-          el('span', { className: 'member-stat-pill teal' }, `${mStats.activitiesCount} ca sinh hoạt`)
         ),
         isAdmin
           ? el('button', {
               type: 'button',
-              className: 'btn-mini btn-mini-soft',
+              className: 'spring-tap h-7 px-2.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-700 text-[10.5px] font-semibold shrink-0 inline-flex items-center gap-1',
               'aria-expanded': String(isExpanded),
               onClick: () => {
                 expandedAdminMemberId = isExpanded ? null : m.id;
@@ -226,10 +238,32 @@ function renderMembersModalList() {
               }
             },
             el('span', {}, isExpanded ? 'Thu gọn' : 'Quản lý'),
-            svgEl('svg', { className: 'member-manage-chevron', width: '12', height: '12', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+            svgEl('svg', { className: 'member-manage-chevron', width: '11', height: '11', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
               svgEl('path', { d: 'm6 9 6 6 6-6' })
             ))
-          : null
+          : el('span', { className: 'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-semibold shrink-0' }, m.status || 'Sẵn sàng')
+      ),
+      el('div', { className: 'grid grid-cols-2 gap-2 pt-2 border-t border-slate-100' },
+        el('div', { className: 'flex items-center justify-between bg-sky-50/70 border border-sky-200/60 rounded-xl px-2 py-1' },
+          el('span', { className: 'text-[10.5px] font-semibold text-slate-600' }, 'Trực:'),
+          isAdmin
+            ? el('div', { className: 'flex items-center gap-1' },
+                el('button', { type: 'button', className: 'spring-tap w-6 h-6 rounded-md bg-white border border-sky-200 text-sky-700 font-bold text-xs flex items-center justify-center', onClick: () => adjustMemberShiftCount(m.id, -1, 'shift'), 'aria-label': `Giảm ca trực ${m.hoTen}` }, '−'),
+                el('span', { className: 'text-[12px] font-bold font-mono text-slate-900 w-5 text-center' }, String(mStats.shiftsCount).padStart(2, '0')),
+                el('button', { type: 'button', className: 'spring-tap w-6 h-6 rounded-md bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white font-bold text-xs flex items-center justify-center', onClick: () => adjustMemberShiftCount(m.id, 1, 'shift'), 'aria-label': `Tăng ca trực ${m.hoTen}` }, '+')
+              )
+            : el('span', { className: 'text-[11.5px] font-bold font-mono text-slate-900' }, `${mStats.shiftsCount} ca trực`)
+        ),
+        el('div', { className: 'flex items-center justify-between bg-teal-50/70 border border-teal-200/60 rounded-xl px-2 py-1' },
+          el('span', { className: 'text-[10.5px] font-semibold text-slate-600' }, 'SH:'),
+          isAdmin
+            ? el('div', { className: 'flex items-center gap-1' },
+                el('button', { type: 'button', className: 'spring-tap w-6 h-6 rounded-md bg-white border border-teal-200 text-teal-700 font-bold text-xs flex items-center justify-center', onClick: () => adjustMemberShiftCount(m.id, -1, 'activity'), 'aria-label': `Giảm ca sinh hoạt ${m.hoTen}` }, '−'),
+                el('span', { className: 'text-[12px] font-bold font-mono text-slate-900 w-5 text-center' }, String(mStats.activitiesCount).padStart(2, '0')),
+                el('button', { type: 'button', className: 'spring-tap w-6 h-6 rounded-md bg-teal-600 text-white font-bold text-xs flex items-center justify-center', onClick: () => adjustMemberShiftCount(m.id, 1, 'activity'), 'aria-label': `Tăng ca sinh hoạt ${m.hoTen}` }, '+')
+              )
+            : el('span', { className: 'text-[11.5px] font-bold font-mono text-slate-900' }, `${mStats.activitiesCount} ca sinh hoạt`)
+        )
       ),
       adminDrawer
     );
