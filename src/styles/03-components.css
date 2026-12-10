@@ -578,6 +578,12 @@ html[data-theme="dark"] .varsity-topbar {
   text-align: center;
 }
 
+.stats-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+}
+
 .stat-cell {
   padding: 6px 12px;
   min-height: 54px;
@@ -941,23 +947,63 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
   text-wrap: balance;
 }
 
-.login-wave-pattern {
-  opacity: 0.08;
+.login-crest-live-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: #10b981;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.45);
 }
 
-.login-ocean-card {
+.login-club-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.login-club-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #0ea5e9;
+}
+
+.login-stitch-card {
   position: relative;
   border-radius: 26px;
-  padding: 20px;
-  background-color: #09335a;
-  background-image: linear-gradient(155deg, #072a4d 0%, #0a457a 48%, #0369a1 86%, #0284c7 100%);
-  border: 1px solid rgba(125, 211, 252, 0.35);
-  box-shadow: 0 22px 46px rgba(3, 105, 161, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  padding: 22px;
+  background-color: var(--surface-glass-strong);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.login-forgot-link {
+  min-height: 44px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .login-card-inner {
@@ -969,11 +1015,9 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
 }
 
 .login-field-label {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #e0f2fe;
-  font-family: var(--sp-font-mono);
+  color: var(--text-secondary);
 }
 
 .login-glass-input-wrap {
@@ -987,9 +1031,9 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
   min-height: 46px;
   padding: 10px 42px;
   border-radius: 14px;
-  background-color: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(186, 230, 253, 0.28);
-  color: #ffffff;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-input);
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
   outline: none;
@@ -997,18 +1041,18 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
 }
 
 .login-glass-input::placeholder {
-  color: rgba(224, 242, 254, 0.78);
+  color: var(--text-muted);
 }
 
 .login-glass-input:focus {
-  background-color: rgba(255, 255, 255, 0.2);
-  border-color: #7dd3fc;
+  background-color: var(--surface);
+  border-color: var(--accent-sky);
 }
 
 .login-input-icon {
   position: absolute;
   left: 14px;
-  color: #bae6fd;
+  color: var(--text-muted);
   pointer-events: none;
   display: flex;
 }
@@ -1021,7 +1065,7 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
   border-radius: 10px;
   border: 0;
   background: transparent;
-  color: #e0f2fe;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1052,30 +1096,31 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
   gap: 8px;
   min-height: 44px;
   font-size: 12.5px;
-  color: #e0f2fe;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
 .login-remember-label input {
   width: 16px;
   height: 16px;
-  accent-color: #38bdf8;
+  accent-color: var(--accent);
 }
 
 .login-white-cta {
   height: 48px;
   width: 100%;
   border-radius: 16px;
-  background-color: #ffffff;
-  color: #072a4d;
-  border: 1px solid #ffffff;
+  background-color: #0058bc;
+  background-image: linear-gradient(135deg, #0058bc 0%, #0284c7 55%, #06b6d4 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   font-size: 14.5px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.32);
 }
 
 .login-white-cta:disabled,
@@ -1092,16 +1137,16 @@ html[data-theme="dark"] .tile-amber { background-color: rgba(245, 158, 11, 0.18)
   gap: 6px;
   padding-top: 2px;
   font-size: 12.5px;
-  color: #e0f2fe;
+  color: var(--text-secondary);
 }
 
 .login-register-btn {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 9999px;
-  border: 1px solid rgba(186, 230, 253, 0.4);
-  background-color: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-tint);
+  color: var(--accent-text);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -2758,4 +2803,152 @@ html[data-theme="dark"] .btn-dashed-add {
     background-color: var(--accent);
     color: #ffffff;
   }
+}
+
+/* ==================== STITCH V12 PARITY: STATUS POPOVER, SCHEDULE BAR, ICE & FITNESS ==================== */
+.status-micro-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 214px;
+  padding: 6px;
+  border-radius: 16px;
+  background-color: var(--surface-sheet);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sheet);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status-popover-head {
+  padding: 6px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.status-popover-item {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .status-popover-item:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+.status-dot-sm {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.status-dot-sm.is-ready { background-color: #10b981; }
+.status-dot-sm.is-busy { background-color: #f59e0b; }
+.status-dot-sm.is-off { background-color: #94a3b8; }
+
+.btn-schedule-bar {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  padding-inline: 14px;
+}
+
+.schedule-bar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.schedule-bar-right {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.tile-rose {
+  background-color: rgba(255, 228, 230, 0.85);
+  color: #e11d48;
+}
+
+.profile-status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #047857;
+}
+
+.profile-fitness-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: #047857;
+}
+
+.profile-row-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-ice-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-ice-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: #e11d48;
+}
+
+.profile-ice-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e11d48;
+}
+
+.ice-contact-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.schedule-item-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }

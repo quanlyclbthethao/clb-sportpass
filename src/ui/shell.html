@@ -48,7 +48,7 @@
 
   <div class="varsity-shell">
 
-    <!-- ==================== VIEW 1: OCEAN LOGIN PORTAL (STREAMLINED V8.8) ==================== -->
+    <!-- ==================== VIEW 1: STITCH AQUAMORPHIC LOGIN PORTAL ==================== -->
     <section id="viewLoginContainer" class="login-shell-wrap" aria-label="Cổng Thẻ Số Thể Thao">
       <div class="login-hero-head">
         <div class="login-crest-wrap">
@@ -58,24 +58,17 @@
               <path d="m9 12 2 2 4-4"/>
             </svg>
           </div>
+          <span class="login-crest-live-dot" aria-hidden="true"></span>
         </div>
-        <h2 class="login-portal-title">Cổng Thẻ Số Thể Thao</h2>
-        <p class="login-sub-copy">Đăng nhập để truy cập thẻ định danh &amp; điều phối ca trực</p>
+        <span class="login-club-pill"><span class="login-club-pill-dot" aria-hidden="true"></span>CLB Thể Thao • 2024–25</span>
+        <h2 class="login-portal-title">Varsity Pass</h2>
+        <p class="login-sub-copy">Xác thực thẻ thành viên • Ca trực &amp; Sinh hoạt</p>
       </div>
 
-      <form id="login-form" class="login-ocean-card">
-        <div class="card-wave-pattern login-wave-pattern" aria-hidden="true">
-          <svg fill="none" preserveAspectRatio="none" stroke="currentColor" viewBox="0 0 400 320">
-            <path d="M-20 38 C 90 18, 160 88, 260 54 C 340 28, 380 76, 440 48" stroke-dasharray="3 3" stroke-width="1.1"/>
-            <path d="M-20 264 C 80 232, 200 296, 320 258 C 390 234, 420 278, 450 260" stroke-width="1.2"/>
-            <circle cx="348" cy="56" r="46" stroke-width="0.9"/>
-            <circle cx="348" cy="56" r="76" stroke-dasharray="2 4" stroke-width="0.7"/>
-          </svg>
-        </div>
-
+      <form id="login-form" class="login-stitch-card">
         <div class="login-card-inner">
           <div class="field-group">
-            <label class="login-field-label" for="iptUser">MÃ ID, MSSV HOẶC SỐ ĐIỆN THOẠI</label>
+            <label class="login-field-label" for="iptUser">Mã ID, MSSV hoặc Số điện thoại</label>
             <div class="login-glass-input-wrap">
               <span class="login-input-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect height="18" rx="2" width="18" x="3" y="3"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/></svg>
@@ -85,7 +78,10 @@
           </div>
 
           <div class="field-group">
-            <label class="login-field-label" for="iptPass">MẬT KHẨU TRUY CẬP</label>
+            <div class="field-head-split">
+              <label class="login-field-label" for="iptPass">Mật khẩu truy cập</label>
+              <button id="loginForgotHelpBtn" type="button" class="login-forgot-link">Quên mật khẩu?</button>
+            </div>
             <div class="login-glass-input-wrap">
               <span class="login-input-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -107,7 +103,7 @@
           </div>
 
           <button id="btnLoginSubmit" type="submit" class="login-white-cta water-ripple-target spring-press">
-            <span>Đăng nhập ngay</span>
+            <span>Đăng Nhập Ngay</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
 
@@ -185,9 +181,9 @@
 
               <div class="hero-top-row">
                 <span class="hero-club-label">CLB THỂ THAO</span>
-                <div class="hero-badges-group">
+                <div class="hero-badges-group" style="position:relative;">
                   <span class="year-pill">2024–25</span>
-                  <button id="hero-status-pill" type="button" class="status-pill-btn" data-morph-trigger="status-pill" data-tone="ready" aria-label="Đổi trạng thái hoạt động">
+                  <button id="hero-status-pill" type="button" class="status-pill-btn" data-morph-trigger="status-pill" data-tone="ready" aria-expanded="false" aria-controls="status-dropdown" aria-label="Đổi trạng thái hoạt động">
                     <span class="status-ping-wrap" aria-hidden="true">
                       <span class="ping-ring"></span>
                       <span class="status-ping-dot"></span>
@@ -195,6 +191,12 @@
                     <span id="hero-status-text">Sẵn sàng</span>
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </button>
+                  <div id="status-dropdown" class="status-micro-popover hidden" role="menu" aria-label="Chọn trạng thái hoạt động">
+                    <div class="status-popover-head">Chọn trạng thái</div>
+                    <button type="button" class="status-popover-item" data-status-val="Sẵn sàng" role="menuitem"><span class="status-dot-sm is-ready"></span><span>Sẵn sàng nhận ca</span></button>
+                    <button type="button" class="status-popover-item" data-status-val="Đang bận" role="menuitem"><span class="status-dot-sm is-busy"></span><span>Đang bận / Trực ca</span></button>
+                    <button type="button" class="status-popover-item" data-status-val="Tạm nghỉ" role="menuitem"><span class="status-dot-sm is-off"></span><span>Nghỉ ngơi / Tạm dừng</span></button>
+                  </div>
                 </div>
               </div>
 
@@ -230,7 +232,7 @@
             </section>
           </div>
 
-          <!-- BLOCK 3A: QUICK ACTIONS (ADMIN MODE) -->
+          <!-- BLOCK 3A: QUICK ACTIONS (ADMIN MODE — STITCH 4+1 LAYOUT) -->
           <section id="quick-actions-admin" aria-label="Thao tác điều phối" class="anim-stagger-2 quick-actions-grid">
             <button id="admin-create-shift-btn" type="button" class="btn-aqua-primary water-ripple-target spring-press">
               <div class="btn-aqua-badge" aria-hidden="true">
@@ -248,17 +250,34 @@
                   <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
                 </svg>
               </div>
-              <span id="approve-btn-label" style="position:relative;z-index:10;">Duyệt ca (3)</span>
+              <span id="approve-btn-label" style="position:relative;z-index:10;">Duyệt ca (0)</span>
             </button>
 
-            <button id="admin-quick-scan-btn" type="button" class="btn-aqua-glass btn-pareto-scan water-ripple-target spring-press">
+            <button id="admin-create-activity-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
+              <div class="btn-glass-badge sky" aria-hidden="true">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              </div>
+              <span style="position:relative;z-index:10;">Ca sinh hoạt</span>
+            </button>
+
+            <button id="admin-quick-scan-btn" type="button" class="btn-aqua-glass water-ripple-target spring-press">
               <div class="btn-glass-badge sky" aria-hidden="true">
                 <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
                   <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
                   <rect width="7" height="7" x="8.5" y="8.5" rx="1"/>
                 </svg>
               </div>
-              <span style="position:relative;z-index:10;">Quét QR điểm danh nhanh</span>
+              <span style="position:relative;z-index:10;">Điểm danh QR</span>
+            </button>
+
+            <button id="schedule-hub-btn" type="button" class="btn-aqua-glass btn-schedule-bar water-ripple-target spring-press">
+              <span class="schedule-bar-left">
+                <span class="btn-glass-badge" aria-hidden="true">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24"><use href="#sp-sym-2"/></svg>
+                </span>
+                <span>Lịch hoạt động CLB</span>
+              </span>
+              <span class="schedule-bar-right">Trực &amp; Sinh hoạt ›</span>
             </button>
           </section>
 
@@ -277,6 +296,16 @@
               </div>
               <span style="position:relative;z-index:10;">Xin đổi ca</span>
             </button>
+
+            <button id="member-schedule-hub-btn" type="button" class="btn-aqua-glass btn-schedule-bar water-ripple-target spring-press">
+              <span class="schedule-bar-left">
+                <span class="btn-glass-badge" aria-hidden="true">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24"><use href="#sp-sym-2"/></svg>
+                </span>
+                <span>Lịch hoạt động CLB</span>
+              </span>
+              <span class="schedule-bar-right">Trực &amp; Sinh hoạt ›</span>
+            </button>
           </section>
         </div>
 
@@ -288,16 +317,20 @@
             <button id="sync-banner-action-btn" type="button" class="btn-mini btn-mini-soft">Thử lại</button>
           </div>
 
-          <!-- BLOCK 2: PERFORMANCE STATS SECTION -->
+          <!-- BLOCK 2: PERFORMANCE STATS SECTION (3-COLUMN STITCH) -->
           <section id="stats-card-root" aria-label="Thống kê tham gia" class="anim-stagger-1 stats-glass-card">
-            <div class="stats-grid-2">
+            <div class="stats-grid-3">
               <div class="stat-cell">
                 <span id="stat-shifts" class="stat-anim-1 stat-val stat-val-sky">0</span>
-                <span class="stat-lbl">Số ca hoàn thành</span>
+                <span class="stat-lbl">Ca trực</span>
               </div>
               <div class="stat-cell">
                 <span id="stat-activities" class="stat-anim-2 stat-val stat-val-teal">0</span>
-                <span class="stat-lbl">Số ca sinh hoạt</span>
+                <span class="stat-lbl">Ca sinh hoạt</span>
+              </div>
+              <div class="stat-cell">
+                <span id="stat-punctuality" class="stat-anim-2 stat-val stat-val-sky">100%</span>
+                <span class="stat-lbl">Đúng giờ</span>
               </div>
             </div>
           </section>
@@ -426,13 +459,43 @@
 
             <div class="profile-row">
               <div class="profile-row-left">
-                <div class="profile-icon-tile tile-amber" aria-hidden="true">
+                <div class="profile-icon-tile tile-sky" aria-hidden="true">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
+                <span class="profile-row-label">Trạng thái</span>
+              </div>
+              <span class="profile-status-inline"><span id="display-status-dot" class="status-dot-sm is-ready"></span><span id="display-status-text">Sẵn sàng nhận ca</span></span>
+            </div>
+
+            <div class="profile-divider"></div>
+
+            <div class="profile-row">
+              <div class="profile-row-left">
+                <div class="profile-icon-tile tile-emerald" aria-hidden="true">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </div>
+                <span class="profile-row-label">Chứng nhận thể lực</span>
+              </div>
+              <span id="display-fitness" class="profile-fitness-val">✓ Đạt chuẩn</span>
+            </div>
+
+            <div class="profile-divider"></div>
+
+            <button id="ice-modal-trigger" type="button" class="profile-row profile-row-btn" aria-label="Mở danh bạ liên hệ khẩn cấp ICE">
+              <div class="profile-row-left">
+                <div class="profile-icon-tile tile-rose" aria-hidden="true">
                   <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                 </div>
-                <span class="profile-row-label">Liên hệ khẩn (ICE)</span>
+                <div class="profile-ice-labels">
+                  <span class="profile-row-label">Liên hệ khẩn (ICE)</span>
+                  <span class="profile-ice-sub">Nhấn xem danh bạ cứu hộ</span>
+                </div>
               </div>
-              <a id="display-ice" class="profile-phone-link font-mono" href="#display-ice">Chưa cập nhật</a>
-            </div>
+              <span class="profile-ice-right">
+                <span id="display-ice" class="profile-ice-val font-mono">Chưa cập nhật</span>
+                <span aria-hidden="true">›</span>
+              </span>
+            </button>
             </div>
           </div>
         </section>
@@ -1191,6 +1254,64 @@
         <button id="btnCancelDeleteMember" type="button" class="btn-sheet-muted water-ripple-target spring-press" style="border-radius:9999px;">Hủy</button>
         <button id="btnConfirmDeleteMember" type="button" class="btn-sheet-danger water-ripple-target spring-press" style="border-radius:9999px;">
           <span>Xóa vĩnh viễn</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== MODAL 14: LỊCH HOẠT ĐỘNG CLB (STITCH) ==================== -->
+  <dialog id="activity-schedule-modal" class="sp-sheet-dialog" closedby="any" aria-labelledby="schedule-modal-title">
+    <div class="sheet-panel">
+      <div class="sheet-drag-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <div class="sheet-icon-badge" aria-hidden="true">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><use href="#sp-sym-2"/></svg>
+          </div>
+          <div>
+            <h3 id="schedule-modal-title" class="sheet-title-h3">Lịch Hoạt Động CLB</h3>
+            <p class="sheet-sub">Tách bạch ca trực &amp; ca sinh hoạt 5 ban</p>
+          </div>
+        </div>
+        <button id="schedule-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-sym-1"/></svg>
+        </button>
+      </div>
+
+      <div class="filter-chips-scroller" id="schedule-filter-chips" role="tablist" aria-label="Lọc loại lịch">
+        <button type="button" class="filter-chip is-active" data-schedule-filter="all" role="tab" aria-selected="true">Tất cả</button>
+        <button type="button" class="filter-chip" data-schedule-filter="shift" role="tab" aria-selected="false">Ca trực</button>
+        <button type="button" class="filter-chip" data-schedule-filter="activity" role="tab" aria-selected="false">Sinh hoạt</button>
+      </div>
+
+      <div id="activity-schedule-list" class="sheet-scroll-body"></div>
+    </div>
+  </dialog>
+
+  <!-- ==================== MODAL 15: DANH BẠ KHẨN CẤP ICE (STITCH) ==================== -->
+  <dialog id="ice-directory-modal" class="sp-sheet-dialog" closedby="any" aria-labelledby="ice-modal-title">
+    <div class="sheet-panel">
+      <div class="sheet-drag-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <div class="sheet-icon-badge" style="background-color:#fff1f2;color:#e11d48;border-color:#fecdd3;" aria-hidden="true">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <div>
+            <h3 id="ice-modal-title" class="sheet-title-h3">Danh Bạ Khẩn Cấp (ICE)</h3>
+            <p class="sheet-sub">Liên hệ khẩn cấp gia đình và Ban Chủ Nhiệm</p>
+          </div>
+        </div>
+        <button id="ice-modal-close" type="button" class="sheet-close-btn water-ripple-target spring-press" data-morph-close aria-label="Đóng">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-sym-1"/></svg>
+        </button>
+      </div>
+
+      <div id="ice-directory-list" class="sheet-scroll-body"></div>
+
+      <div class="sheet-footer">
+        <button id="btnEditIceFromModal" type="button" class="btn-sheet-primary water-ripple-target spring-press">
+          <span>Cập nhật SĐT khẩn cấp cá nhân</span>
         </button>
       </div>
     </div>

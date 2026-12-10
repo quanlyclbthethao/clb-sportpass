@@ -85,7 +85,7 @@ class TestSportPassV88Architecture(unittest.TestCase):
         h1_matches = re.findall(r'<h1\b', markup, re.I)
         self.assertEqual(len(h1_matches), 1, f'Expected exactly 1 <h1>, found {len(h1_matches)}')
         dialogs = re.findall(r'<dialog\b[^>]*>', markup, re.I)
-        self.assertEqual(len(dialogs), 13)
+        self.assertEqual(len(dialogs), 15)
         for d in dialogs:
             self.assertIn('closedby="any"', d)
             self.assertNotIn('role="dialog"', d)

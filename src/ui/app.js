@@ -18,6 +18,9 @@ function bindUiListeners() {
   // Login Gateway & Registration
   on('login-form', 'submit', handleLoginSubmit);
   on('btnTogglePass', 'click', togglePasswordVisibility);
+  on('loginForgotHelpBtn', 'click', () => {
+    showToast('Liên hệ Ban Chủ Nhiệm / Quản trị viên để cấp lại mật khẩu mặc định.');
+  });
   on('btnOpenRegisterModal', 'click', openRegisterModal);
   on('register-modal-close', 'click', closeRegisterModal);
   on('reg-fullname', 'input', updateRegisterPreviewId);
@@ -30,8 +33,22 @@ function bindUiListeners() {
   on('members-trigger', 'click', openMembersModal);
   on('settings-trigger', 'click', openSettingsModal);
 
-  // Hero Card & QR
+  // Hero Card & QR & Status Popover
   on('hero-status-pill', 'click', cycleStatus);
+  document.querySelectorAll('#status-dropdown .status-popover-item').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectCardStatus(btn.dataset.statusVal || 'Sẵn sàng', true);
+    });
+  });
+  document.addEventListener('click', (e) => {
+    const dd = document.getElementById('status-dropdown');
+    const pill = document.getElementById('hero-status-pill');
+    if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && (!pill || !pill.contains(e.target))) {
+      dd.classList.add('hidden');
+      if (pill) pill.setAttribute('aria-expanded', 'false');
+    }
+  });
   on('hero-avatar-btn', 'click', (e) => {
     e.stopPropagation();
     document.getElementById('hero-avatar-input')?.click();
@@ -49,10 +66,27 @@ function bindUiListeners() {
 
   // Role-Locked Quick Actions
   on('admin-create-shift-btn', 'click', () => openCreateShiftModal(null));
+  on('admin-create-activity-btn', 'click', () => {
+    openCreateShiftModal(null);
+    setTaskCategoryUI('activity');
+  });
   on('admin-approve-btn', 'click', () => openApproveShiftModal('swap'));
   on('admin-quick-scan-btn', 'click', () => openApproveShiftModal('scanner'));
+  on('schedule-hub-btn', 'click', () => openActivityScheduleModal('all'));
   on('member-register-btn', 'click', () => openTaskMissionModal('shifts'));
   on('member-swap-btn', 'click', () => openTaskMissionModal('swap'));
+  on('member-schedule-hub-btn', 'click', () => openActivityScheduleModal('all'));
+  on('schedule-modal-close', 'click', closeActivityScheduleModal);
+  document.querySelectorAll('#schedule-filter-chips .filter-chip').forEach((chip) => {
+    chip.addEventListener('click', () => renderActivityScheduleList(chip.dataset.scheduleFilter || 'all'));
+  });
+  on('ice-modal-trigger', 'click', openIceDirectoryModal);
+  on('ice-modal-close', 'click', closeIceDirectoryModal);
+  on('btnEditIceFromModal', 'click', () => {
+    switchSheetDialog('ice-directory-modal', 'edit-profile-modal', () => {
+      openEditProfileModal('input-ice');
+    });
+  });
 
   // Zeigarnik Profile Completeness CTA & Tesler/Postel Form Helpers
   on('profile-completeness-cta', 'click', (e) => {
@@ -108,12 +142,6 @@ function bindUiListeners() {
     if (e.currentTarget && e.currentTarget.dataset.needsEdit === '1') {
       e.preventDefault();
       openEditProfileModal('input-phone');
-    }
-  });
-  on('display-ice', 'click', (e) => {
-    if (e.currentTarget && e.currentTarget.dataset.needsEdit === '1') {
-      e.preventDefault();
-      openEditProfileModal('input-ice');
     }
   });
 

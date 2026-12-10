@@ -129,9 +129,14 @@ function renderProfileData() {
   if (iceEl) {
     iceEl.textContent = iceText;
     const iceDigits = extractPhoneDigits(iceText);
-    iceEl.setAttribute('href', iceDigits ? `tel:${iceDigits}` : '#edit-profile-modal');
     iceEl.dataset.needsEdit = iceDigits ? '0' : '1';
   }
+  const fitnessEl = document.getElementById('display-fitness');
+  if (fitnessEl) {
+    const rawFit = String(currentUser.yTe || '').trim();
+    fitnessEl.textContent = (!rawFit || rawFit === 'Bình thường') ? '✓ Đạt chuẩn' : rawFit;
+  }
+  safeSetText('stat-punctuality', '100%');
 
   const settingsAvatar = document.getElementById('settings-avatar');
   if (settingsAvatar) {
@@ -184,22 +189,24 @@ function applyStatusBadgeStyle() {
   const pill = document.getElementById('hero-status-pill');
   const txt = document.getElementById('hero-status-text');
   if (txt) txt.textContent = st;
-  if (pill) {
-    const low = st.toLowerCase();
-    pill.dataset.tone = low.includes('bận') ? 'busy' : (low.includes('nghỉ') ? 'off' : 'ready');
+  const low = st.toLowerCase();
+  const tone = low.includes('bận') ? 'busy' : (low.includes('nghỉ') ? 'off' : 'ready');
+  if (pill) pill.dataset.tone = tone;
+
+  const rowDot = document.getElementById('display-status-dot');
+  const rowTxt = document.getElementById('display-status-text');
+  if (rowDot) rowDot.className = `status-dot-sm is-${tone}`;
+  if (rowTxt) {
+    rowTxt.textContent = tone === 'busy' ? 'Đang bận / Trực ca' : (tone === 'off' ? 'Nghỉ ngơi / Tạm dừng' : 'Sẵn sàng nhận ca');
   }
 }
 
-function cycleStatus(ev) {
-  if (ev && ev.stopPropagation) ev.stopPropagation();
-  if (!currentUser) return;
+function selectCardStatus(next, closeDropdown = true) {
+  if (!currentUser || !next) return;
   const pill = document.getElementById('hero-status-pill');
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const beforeRect = pill && !reduce ? pill.getBoundingClientRect() : null;
 
-  const states = ['Sẵn sàng', 'Đang bận', 'Tạm nghỉ'];
-  const cur = currentUser.status || 'Sẵn sàng';
-  const next = states[(states.indexOf(cur) + 1) % states.length];
   currentUser.status = next;
   saveMemberOverride(currentUser.id, { status: next });
   persistUserSession(currentUser);
@@ -219,8 +226,62 @@ function cycleStatus(ev) {
     }
   }
 
+  if (closeDropdown) {
+    const dd = document.getElementById('status-dropdown');
+    if (dd) dd.classList.add('hidden');
+    if (pill) pill.setAttribute('aria-expanded', 'false');
+  }
   if (document.getElementById('members-modal')?.open) renderMembersModalList();
   showToast(`Trạng thái: ${next}`);
+}
+
+function cycleStatus(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (!currentUser) return;
+  const states = ['Sẵn sàng', 'Đang bận', 'Tạm nghỉ'];
+  const cur = currentUser.status || 'Sẵn sàng';
+  const next = states[(states.indexOf(cur) + 1) % states.length];
+  selectCardStatus(next, false);
+  const dd = document.getElementById('status-dropdown');
+  const pill = document.getElementById('hero-status-pill');
+  if (dd) dd.classList.remove('hidden');
+  if (pill) pill.setAttribute('aria-expanded', 'true');
+}
+
+function openIceDirectoryModal() {
+  if (!currentUser) return;
+  const listEl = document.getElementById('ice-directory-list');
+  if (listEl) {
+    const admins = (membersDirectory || []).filter(m => m && m.isAdmin && extractPhoneDigits(m.sdt));
+    const cards = [];
+    const personalIce = String(currentUser.ice || '').trim();
+    const iceDigits = extractPhoneDigits(personalIce || currentUser.sdt);
+    cards.push(el('div', { className: 'ice-contact-card' }, [
+      el('div', {}, [
+        el('div', { style: 'font-size:13px;font-weight:700;color:var(--text-primary);' }, 'Liên hệ khẩn cá nhân (ICE)'),
+        el('div', { className: 'font-mono', style: 'font-size:12px;color:var(--text-secondary);margin-top:2px;' }, personalIce || currentUser.sdt || 'Chưa cập nhật')
+      ]),
+      iceDigits
+        ? el('a', { href: `tel:${iceDigits}`, className: 'btn-mini btn-mini-primary', style: 'text-decoration:none;' }, 'Gọi ngay')
+        : el('span', { style: 'font-size:11.5px;color:var(--text-muted);' }, 'Trống')
+    ]));
+    admins.slice(0, 4).forEach((adm) => {
+      const tel = extractPhoneDigits(adm.sdt);
+      cards.push(el('div', { className: 'ice-contact-card' }, [
+        el('div', {}, [
+          el('div', { style: 'font-size:13px;font-weight:700;color:var(--text-primary);' }, `${adm.hoTen} (${adm.chucVu || 'Ban Điều Hành'})`),
+          el('div', { className: 'font-mono', style: 'font-size:12px;color:var(--text-secondary);margin-top:2px;' }, adm.sdt)
+        ]),
+        el('a', { href: `tel:${tel}`, className: 'btn-mini btn-mini-soft', style: 'text-decoration:none;' }, 'Gọi BCN')
+      ]));
+    });
+    mount(listEl, cards);
+  }
+  openSheetDialog('ice-directory-modal');
+}
+
+function closeIceDirectoryModal() {
+  return closeSheetDialog('ice-directory-modal');
 }
 
 async function handleAvatarFileSelect(event) {

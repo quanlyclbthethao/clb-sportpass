@@ -604,3 +604,57 @@ async function submitMemberRequest(kind) {
 
 function submitMemberSwapRequest() { return submitMemberRequest('swap'); }
 function submitMemberLeaveRequest() { return submitMemberRequest('leave'); }
+
+let activeScheduleFilter = 'all';
+
+function renderActivityScheduleList(filter = activeScheduleFilter) {
+  activeScheduleFilter = filter || 'all';
+  document.querySelectorAll('#schedule-filter-chips .filter-chip').forEach((chip) => {
+    const active = chip.dataset.scheduleFilter === activeScheduleFilter;
+    chip.classList.toggle('is-active', active);
+    chip.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const container = document.getElementById('activity-schedule-list');
+  if (!container) return;
+  const list = (currentTasks || []).filter((t) => {
+    if (!t) return false;
+    if (activeScheduleFilter === 'all') return true;
+    return (t.category || 'shift') === activeScheduleFilter;
+  });
+  if (list.length === 0) {
+    mount(container, el('div', { className: 'empty-box' }, 'Chưa có lịch ca trực hoặc sinh hoạt nào trong mục này.'));
+    return;
+  }
+  const nodes = list.map((t) => {
+    const occ = getTaskOccupancy(t, currentUser ? currentUser.id : '');
+    const isAct = (t.category || 'shift') === 'activity';
+    const joined = occ.isMine;
+    return el('div', { className: 'schedule-item-card' }, [
+      el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;' }, [
+        el('span', { className: 'role-pill-badge' }, isAct ? 'Sinh hoạt' : 'Ca trực'),
+        el('span', { className: 'font-mono', style: 'font-size:11.5px;color:var(--text-secondary);' }, `${occ.occupied.length}/${occ.quota} nhân sự`)
+      ]),
+      el('div', { style: 'font-size:13.5px;font-weight:700;color:var(--text-primary);' }, t.title || 'Ca hoạt động'),
+      el('div', { style: 'font-size:12px;color:var(--text-secondary);' }, `${t.date || 'Linh hoạt'} · ${t.time || ''} · ${t.location || 'Sân CLB'}`),
+      el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:2px;' }, [
+        currentUser && currentUser.isAdmin
+          ? el('button', { type: 'button', className: 'btn-mini btn-mini-soft', onClick: () => switchSheetDialog('activity-schedule-modal', 'approve-shift-modal', () => switchApproveTab('shifts')) }, 'Điều phối')
+          : el('button', {
+              type: 'button',
+              className: joined ? 'btn-mini btn-mini-soft' : 'btn-mini btn-mini-primary',
+              onClick: () => switchSheetDialog('activity-schedule-modal', 'task-mission-modal', () => openTaskMissionModal('shifts'))
+            }, joined ? 'Đã tham gia' : 'Đăng ký')
+      ])
+    ]);
+  });
+  mount(container, nodes);
+}
+
+function openActivityScheduleModal(filter = 'all') {
+  renderActivityScheduleList(filter);
+  openSheetDialog('activity-schedule-modal');
+}
+
+function closeActivityScheduleModal() {
+  return closeSheetDialog('activity-schedule-modal');
+}
