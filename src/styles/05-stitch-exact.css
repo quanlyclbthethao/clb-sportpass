@@ -204,8 +204,9 @@ html[data-theme="dark"] .bg-white\/70 {
 .pl-9 { padding-left: 2.25rem; }
 .pr-8 { padding-right: 2rem; }
 .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#hero-status-pill, #display-studentId, #display-phone, #display-ice {
+#hero-status-pill, #qr-modal-trigger, #display-studentId, #display-phone, #display-ice {
   min-height: 28px;
+  min-width: 28px;
   display: inline-flex;
   align-items: center;
 }
@@ -372,3 +373,67 @@ html[data-theme="dark"] .member-card {
 }
 .empty-card-title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
 .empty-card-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+.whitespace-nowrap { white-space: nowrap; }
+.schedule-item-card, .member-item-card, .dispatch-card, .ice-contact-card {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(186, 230, 253, 0.85);
+  box-shadow: 0 3px 12px rgba(2, 132, 199, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-theme="dark"] .schedule-item-card,
+html[data-theme="dark"] .member-item-card,
+html[data-theme="dark"] .dispatch-card,
+html[data-theme="dark"] .ice-contact-card {
+  background: rgba(19, 28, 46, 0.94);
+  border-color: rgba(56, 189, 248, 0.24);
+}
+.role-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 700;
+}
+.btn-mini {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.btn-mini-primary, .btn-mini-sky { background: #0369a1; color: #ffffff; }
+.btn-mini-soft { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.filter-chip.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+.empty-box {
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px dashed #bae6fd;
+  text-align: center;
+  font-size: 12.5px;
+  color: #475569;
+}
