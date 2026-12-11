@@ -684,3 +684,117 @@ function openActivityScheduleModal(filter = 'all') {
 function closeActivityScheduleModal() {
   return closeSheetDialog('activity-schedule-modal');
 }
+
+// ==================== STITCH V14 DEDICATED CA SINH HOẠT MODAL ====================
+let activeSinhHoatDept = 'Ban Nhân Sự';
+let activeSinhHoatCapacity = 20;
+
+function renderSinhHoatDeptChips() {
+  const box = document.getElementById('sh-dept-selector');
+  if (!box) return;
+  const chips = ALL_DEPARTMENTS.map((dept) => {
+    const active = dept === activeSinhHoatDept;
+    return el('button', {
+      type: 'button',
+      className: active
+        ? 'spring-tap h-8 px-3 rounded-full text-[11.5px] font-bold bg-gradient-to-r from-teal-600 to-cyan-500 text-white shadow-[0_2px_8px_rgba(13,148,136,0.28)] border border-transparent transition-gpu'
+        : 'spring-tap h-8 px-3 rounded-full text-[11.5px] font-semibold bg-white/95 text-slate-700 border border-teal-200/80 hover:border-teal-300 shadow-[0_1px_4px_rgba(13,148,136,0.06)] transition-gpu',
+      onClick: () => selectSinhHoatDept(dept)
+    }, dept);
+  });
+  mount(box, chips);
+}
+
+function selectSinhHoatDept(dept) {
+  activeSinhHoatDept = dept || ALL_DEPARTMENTS[0] || 'Ban Nhân Sự';
+  safeSetText('sh-active-dept-badge', activeSinhHoatDept);
+  safeSetText('sh-scope-note', `Mở đăng ký riêng cho ${activeSinhHoatDept}`);
+  safeSetText('btn-submit-sinhhoat', `+ Mở Ca Sinh Hoạt • ${activeSinhHoatDept}`);
+  renderSinhHoatDeptChips();
+}
+
+function adjustSinhHoatCapacity(delta) {
+  activeSinhHoatCapacity = Math.max(2, Math.min(100, activeSinhHoatCapacity + Number(delta || 0)));
+  safeSetText('sh-capacity', String(activeSinhHoatCapacity));
+}
+
+function openSinhHoatModal() {
+  if (!currentUser || !currentUser.isAdmin) {
+    showToast('Chỉ Admin mới có quyền mở ca sinh hoạt.', 'error');
+    return;
+  }
+  activeSinhHoatDept = currentUser.boMon || ALL_DEPARTMENTS[0] || 'Ban Nhân Sự';
+  activeSinhHoatCapacity = 20;
+  safeSetValue('sh-name', '');
+  safeSetValue('sh-location', 'Sân Thể Thao UHD');
+  safeSetValue('sh-time', '17:30 - 19:30');
+  safeSetValue('sh-pic', currentUser.hoTen || 'Ban Chủ Nhiệm');
+  safeSetText('sh-pic-avatar', getSportPassInitials(currentUser.hoTen || 'PT'));
+  safeSetText('sh-capacity', String(activeSinhHoatCapacity));
+  selectSinhHoatDept(activeSinhHoatDept);
+  openSheetDialog('sinhhoat-modal');
+}
+
+function closeSinhHoatModal() {
+  return closeSheetDialog('sinhhoat-modal');
+}
+
+async function submitSinhHoatSession() {
+  if (!currentUser || !currentUser.isAdmin) {
+    showToast('Chỉ Admin mới có quyền mở ca sinh hoạt.', 'error');
+    return;
+  }
+  return withSubmitLock('btn-submit-sinhhoat', async () => {
+    const title = (document.getElementById('sh-name')?.value || '').trim();
+    const location = (document.getElementById('sh-location')?.value || '').trim() || 'Sân Thể Thao UHD';
+    const timeStr = (document.getElementById('sh-time')?.value || '').trim() || '17:30 - 19:30';
+    const pic = (document.getElementById('sh-pic')?.value || '').trim() || currentUser.hoTen || 'Ban Chủ Nhiệm';
+    if (!title) {
+      showToast('Vui lòng nhập nội dung / tên ca sinh hoạt.', 'error');
+      document.getElementById('sh-name')?.focus();
+      return;
+    }
+    const now = new Date();
+    const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    const newId = `SH_${Date.now().toString(36).toUpperCase()}`;
+    const taskObj = {
+      id: newId,
+      title,
+      category: 'activity',
+      date: dateStr,
+      time: timeStr,
+      location,
+      quota: activeSinhHoatCapacity,
+      leaderId: currentUser.id,
+      leaderName: pic,
+      deptQuotas: [{ dept: activeSinhHoatDept, count: activeSinhHoatCapacity }],
+      joinedMembers: [],
+      assignedMembers: [],
+      checkedInMembers: [],
+      waitlistMembers: [],
+      status: 'open'
+    };
+    currentTasks = deduplicateTasks([taskObj, ...(currentTasks || [])]);
+    saveLocalState();
+    renderDispatchHub();
+    dispatchBackendMutation('CREATE_TASK', {
+      taskId: newId,
+      title,
+      category: 'activity',
+      date: dateStr,
+      time: timeStr,
+      location,
+      quota: activeSinhHoatCapacity,
+      leaderId: currentUser.id,
+      leaderName: pic,
+      deptQuotas: JSON.stringify(taskObj.deptQuotas),
+      adminActorId: currentUser.id
+    });
+    await closeSinhHoatModal();
+    openSuccessCelebration({
+      kicker: '• CA SINH HOẠT RIÊNG BAN',
+      title: 'Đã mở ca sinh hoạt!',
+      descNodes: ['Đã phát hành ', el('strong', {}, title), ` cho ${activeSinhHoatDept} (${activeSinhHoatCapacity} nhân sự).`]
+    });
+  });
+}

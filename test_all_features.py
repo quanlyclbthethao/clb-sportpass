@@ -65,7 +65,7 @@ class TestSportPassV88Architecture(unittest.TestCase):
             'selTaskLeader', 'scannerCheckedInList', 'memberMyRequestsList', 'password-form',
             'qr-modal', 'notification-modal', 'members-modal', 'settings-modal',
             'edit-profile-modal', 'create-shift-modal', 'approve-shift-modal', 'task-mission-modal',
-            'settings-pwd-drawer', 'ice-directory-modal', 'activity-schedule-modal', 'success-celebration-modal', 'register-modal', 'add-member-modal', 'confirm-delete-modal',
+            'password-modal', 'sinhhoat-modal', 'stats-history-modal', 'logout-confirm-modal', 'forgot-password-modal', 'ice-directory-modal', 'activity-schedule-modal', 'success-celebration-modal', 'register-modal', 'add-member-modal', 'confirm-delete-modal',
             'btnSubmitRegister', 'btnSubmitAddMember', 'btnConfirmDeleteMember', 'logout-btn'
         ]
         for eid in required_ids:
@@ -85,7 +85,7 @@ class TestSportPassV88Architecture(unittest.TestCase):
         h1_matches = re.findall(r'<h1\b', markup, re.I)
         self.assertEqual(len(h1_matches), 1, f'Expected exactly 1 <h1>, found {len(h1_matches)}')
         dialogs = re.findall(r'<dialog\b[^>]*>', markup, re.I)
-        self.assertEqual(len(dialogs), 14)
+        self.assertEqual(len(dialogs), 19)
         for d in dialogs:
             self.assertIn('closedby="any"', d)
             self.assertNotIn('role="dialog"', d)

@@ -38,16 +38,66 @@ async function compressImage(fileOrDataUrl, maxWidth = 320, maxHeight = 320, qua
   });
 }
 
-function applyAccountRoleUI() {
-  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
+let adminPreviewRoleMode = 'admin';
+let adminPreviewUserId = '';
+
+function setAdminRolePreview(mode) {
+  if (!currentUser || !currentUser.isAdmin) return;
+  adminPreviewRoleMode = mode === 'member' ? 'member' : 'admin';
+  adminPreviewUserId = currentUser.id || '';
+  const isMemberView = adminPreviewRoleMode === 'member';
   const adminActions = document.getElementById('quick-actions-admin');
   const memberActions = document.getElementById('quick-actions-member');
-  if (adminActions) adminActions.classList.toggle('hidden', !isAdmin);
-  if (memberActions) memberActions.classList.toggle('hidden', isAdmin);
+  if (adminActions) adminActions.classList.toggle('hidden', isMemberView);
+  if (memberActions) memberActions.classList.toggle('hidden', !isMemberView);
+
+  const pill = document.getElementById('pill-indicator');
+  const btnMem = document.getElementById('toggle-role-member');
+  const btnAdm = document.getElementById('toggle-role-admin');
+  if (pill) {
+    pill.style.left = isMemberView ? '4px' : '88px';
+    pill.style.width = isMemberView ? '84px' : '70px';
+  }
+  if (btnMem) {
+    btnMem.classList.toggle('text-white', isMemberView);
+    btnMem.classList.toggle('text-slate-600', !isMemberView);
+    btnMem.style.backgroundColor = isMemberView ? '#0369a1' : 'transparent';
+    btnMem.style.backgroundImage = isMemberView ? 'linear-gradient(to right, #2563eb, #0ea5e9)' : 'none';
+  }
+  if (btnAdm) {
+    btnAdm.classList.toggle('text-white', !isMemberView);
+    btnAdm.classList.toggle('text-slate-600', isMemberView);
+    btnAdm.style.backgroundColor = !isMemberView ? '#0369a1' : 'transparent';
+    btnAdm.style.backgroundImage = !isMemberView ? 'linear-gradient(to right, #2563eb, #0ea5e9)' : 'none';
+  }
+  const roleBadge = document.getElementById('role-badge');
+  if (roleBadge) {
+    roleBadge.textContent = isMemberView ? 'MEMBER' : 'ADMIN';
+  }
+}
+
+function applyAccountRoleUI() {
+  const isAdmin = Boolean(currentUser && currentUser.isAdmin);
+  const toggleWrap = document.getElementById('role-view-toggle');
+  if (toggleWrap) toggleWrap.classList.toggle('hidden', !isAdmin);
+
+  if (!isAdmin) {
+    adminPreviewRoleMode = 'member';
+    adminPreviewUserId = currentUser ? (currentUser.id || '') : '';
+    const adminActions = document.getElementById('quick-actions-admin');
+    const memberActions = document.getElementById('quick-actions-member');
+    if (adminActions) adminActions.classList.add('hidden');
+    if (memberActions) memberActions.classList.remove('hidden');
+  } else {
+    if (adminPreviewUserId !== (currentUser.id || '')) {
+      adminPreviewRoleMode = 'admin';
+    }
+    setAdminRolePreview(adminPreviewRoleMode === 'member' ? 'member' : 'admin');
+  }
 
   const roleBadge = document.getElementById('role-badge');
   if (roleBadge && currentUser) {
-    roleBadge.textContent = isAdmin ? 'ADMIN' : 'THÀNH VIÊN';
+    roleBadge.textContent = isAdmin ? (adminPreviewRoleMode === 'member' ? 'MEMBER' : 'ADMIN') : 'THÀNH VIÊN';
     roleBadge.classList.toggle('hidden', !isAdmin);
   }
 
@@ -502,22 +552,118 @@ function closeNotificationModal() {
 }
 
 function openChangePasswordModal() {
-  const drawer = document.getElementById('settings-pwd-drawer');
-  if (!drawer) return;
-  const willOpen = drawer.classList.contains('hidden');
-  drawer.classList.toggle('hidden', !willOpen);
-  if (willOpen) {
+  switchSheetDialog('settings-modal', 'password-modal', () => {
     safeSetValue('iptCurrentPassword', '');
     safeSetValue('iptNewPassword', '');
     safeSetValue('iptConfirmPassword', '');
     requestAnimationFrame(() => document.getElementById('iptCurrentPassword')?.focus());
-  }
+  });
 }
 
 function closeChangePasswordModal() {
-  const drawer = document.getElementById('settings-pwd-drawer');
-  if (drawer) drawer.classList.add('hidden');
-  return closeSheetDialog('settings-modal');
+  return closeSheetDialog('password-modal');
+}
+
+let activeStatsHistoryFilter = 'all';
+
+function renderStatsHistoryList(filter = activeStatsHistoryFilter) {
+  activeStatsHistoryFilter = filter || 'all';
+  document.querySelectorAll('#stats-history-filter .filter-chip').forEach((chip) => {
+    const isAct = chip.dataset.statsFilter === activeStatsHistoryFilter;
+    chip.classList.toggle('is-active', isAct);
+    chip.setAttribute('aria-selected', String(isAct));
+  });
+  const listEl = document.getElementById('stats-history-list');
+  if (!listEl || !currentUser) return;
+  const uid = currentUser.id;
+  const mine = (currentTasks || []).filter((t) => {
+    if (!t) return false;
+    const occ = getTaskOccupancy(t, uid);
+    const inChecked = Array.isArray(t.checkedInMembers) && t.checkedInMembers.includes(uid);
+    if (!occ.isMine && !inChecked) return false;
+    if (activeStatsHistoryFilter === 'all') return true;
+    return (t.category || 'shift') === activeStatsHistoryFilter;
+  });
+  if (mine.length === 0) {
+    mount(listEl, el('div', { className: 'empty-box' }, 'Chưa có lịch sử ca tham gia trong mục này.'));
+    return;
+  }
+  const nodes = mine.map((t) => {
+    const isAct = (t.category || 'shift') === 'activity';
+    const checkedIn = Array.isArray(t.checkedInMembers) && t.checkedInMembers.includes(uid);
+    return el('div', { className: `p-3 rounded-2xl bg-white/70 backdrop-blur-md border ${isAct ? 'border-teal-100/90' : 'border-sky-100/90'} shadow-xs flex items-center justify-between gap-2` }, [
+      el('div', { className: 'min-w-0' }, [
+        el('div', { className: 'flex items-center gap-1.5 mb-0.5' }, [
+          el('span', { className: isAct ? 'text-[10px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-full font-mono' : 'text-[10px] font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full font-mono' }, isAct ? 'Ca sinh hoạt' : 'Ca trực'),
+          el('span', { className: 'text-[10.5px] font-mono text-slate-500' }, `${t.date || 'Linh hoạt'} • ${t.time || ''}`)
+        ]),
+        el('h4', { className: 'text-[13px] font-bold text-slate-900 truncate' }, t.title || 'Ca hoạt động'),
+        el('p', { className: 'text-[11px] text-slate-500 truncate' }, `${t.location || 'Sân CLB'} • ${checkedIn ? 'Điểm danh QR' : 'Đã đăng ký'}`)
+      ]),
+      el('span', { className: checkedIn ? 'shrink-0 text-[10.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-lg' : 'shrink-0 text-[10.5px] font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded-lg' }, checkedIn ? 'Đúng giờ' : 'Sắp tới')
+    ]);
+  });
+  mount(listEl, nodes);
+}
+
+function openStatsHistoryModal(filter = 'all') {
+  if (!currentUser) return;
+  const stats = computeMemberStats(currentUser);
+  safeSetText('stats-modal-shifts', String(stats.shiftsCount));
+  safeSetText('stats-modal-activities', String(stats.activitiesCount));
+  safeSetText('stats-modal-punctuality', '100%');
+  renderStatsHistoryList(filter);
+  openSheetDialog('stats-history-modal');
+}
+
+function closeStatsHistoryModal() {
+  return closeSheetDialog('stats-history-modal');
+}
+
+function openLogoutConfirmModal() {
+  if (!currentUser) {
+    executeLogoutAction();
+    return;
+  }
+  const av = document.getElementById('logout-user-avatar');
+  if (av) av.src = resolveAvatarUrl(currentUser);
+  safeSetText('logout-user-name', currentUser.hoTen || 'Thành viên CLB');
+  const code = getDisplayStudentCode(currentUser);
+  safeSetText('logout-user-meta', code ? `MSSV: ${code} • v14.0` : `ID: ${currentUser.id} • v14.0`);
+  if (document.getElementById('settings-modal')?.open) {
+    switchSheetDialog('settings-modal', 'logout-confirm-modal');
+  } else {
+    openSheetDialog('logout-confirm-modal');
+  }
+}
+
+function closeLogoutConfirmModal() {
+  return closeSheetDialog('logout-confirm-modal');
+}
+
+function openForgotPasswordModal() {
+  safeSetValue('fp-mssv', (document.getElementById('iptUser')?.value || '').trim());
+  safeSetValue('fp-email', '');
+  openSheetDialog('forgot-password-modal');
+}
+
+async function submitForgotPasswordAction() {
+  const idVal = (document.getElementById('fp-mssv')?.value || '').trim();
+  const contactVal = (document.getElementById('fp-email')?.value || '').trim();
+  if (!idVal) {
+    showToast('Vui lòng nhập Mã ID CLB hoặc MSSV để gửi yêu cầu.', 'error');
+    return;
+  }
+  await closeSheetDialog('forgot-password-modal');
+  openSuccessCelebration({
+    kicker: '• HỖ TRỢ TÀI KHOẢN CLB',
+    title: 'Đã ghi nhận yêu cầu!',
+    descNodes: [
+      'Ban Chủ Nhiệm sẽ kiểm tra và đặt lại mật khẩu cho ',
+      el('strong', {}, idVal),
+      contactVal ? ` (liên hệ: ${contactVal}). Mật khẩu mặc định là 123456.` : '. Mật khẩu mặc định là 123456.'
+    ]
+  });
 }
 
 async function submitChangePassword(ev) {

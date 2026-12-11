@@ -18,9 +18,9 @@ function bindUiListeners() {
   // Login Gateway & Registration
   on('login-form', 'submit', handleLoginSubmit);
   on('btnTogglePass', 'click', togglePasswordVisibility);
-  on('loginForgotHelpBtn', 'click', () => {
-    showToast('Liên hệ Ban Chủ Nhiệm / Quản trị viên để cấp lại mật khẩu mặc định.');
-  });
+  on('loginForgotHelpBtn', 'click', openForgotPasswordModal);
+  on('forgot-modal-close', 'click', () => closeSheetDialog('forgot-password-modal'));
+  on('btn-submit-forgot', 'click', submitForgotPasswordAction);
   on('btnOpenRegisterModal', 'click', openRegisterModal);
   on('register-modal-close', 'click', closeRegisterModal);
   on('reg-fullname', 'input', updateRegisterPreviewId);
@@ -64,12 +64,24 @@ function bindUiListeners() {
     updateQrPassDisplay();
   });
 
+  // Interactive Stats Strip & Admin Preview Toggle
+  on('stat-btn-shifts', 'click', () => openStatsHistoryModal('shift'));
+  on('stat-btn-activities', 'click', () => openStatsHistoryModal('activity'));
+  on('stat-btn-punctuality', 'click', () => openStatsHistoryModal('all'));
+  on('stats-modal-close', 'click', closeStatsHistoryModal);
+  document.querySelectorAll('#stats-history-filter .filter-chip').forEach((chip) => {
+    chip.addEventListener('click', () => renderStatsHistoryList(chip.dataset.statsFilter || 'all'));
+  });
+  on('toggle-role-member', 'click', () => setAdminRolePreview('member'));
+  on('toggle-role-admin', 'click', () => setAdminRolePreview('admin'));
+
   // Role-Locked Quick Actions
   on('admin-create-shift-btn', 'click', () => openCreateShiftModal(null));
-  on('admin-create-activity-btn', 'click', () => {
-    openCreateShiftModal(null);
-    setTaskCategoryUI('activity');
-  });
+  on('admin-create-activity-btn', 'click', openSinhHoatModal);
+  on('sinhhoat-modal-close', 'click', closeSinhHoatModal);
+  on('btn-sh-cap-minus', 'click', () => adjustSinhHoatCapacity(-2));
+  on('btn-sh-cap-plus', 'click', () => adjustSinhHoatCapacity(2));
+  on('btn-submit-sinhhoat', 'click', submitSinhHoatSession);
   on('admin-approve-btn', 'click', () => openApproveShiftModal('swap'));
   on('admin-quick-scan-btn', 'click', () => {
     if (document.getElementById('qr-modal')?.open) {
@@ -79,6 +91,8 @@ function bindUiListeners() {
     }
   });
   on('member-qr-btn', 'click', () => openQrModal());
+  on('member-activity-btn', 'click', () => openActivityScheduleModal('activity'));
+  on('member-history-btn', 'click', () => openStatsHistoryModal('all'));
   on('profile-status-row', 'click', cycleStatus);
   on('schedule-hub-btn', 'click', () => openActivityScheduleModal('all'));
   on('member-register-btn', 'click', () => openTaskMissionModal('shifts'));
@@ -209,9 +223,13 @@ function bindUiListeners() {
   on('theme-btn-dark', 'click', (e) => { e.stopPropagation(); setColorScheme('dark', true); });
   on('theme-btn-system', 'click', (e) => { e.stopPropagation(); setColorScheme('system', true); });
   on('security-password-row', 'click', openChangePasswordModal);
-  on('logout-btn', 'click', executeLogoutAction);
+  on('logout-btn', 'click', openLogoutConfirmModal);
+  on('logout-modal-close', 'click', closeLogoutConfirmModal);
+  on('btn-cancel-logout', 'click', closeLogoutConfirmModal);
+  on('btn-confirm-logout', 'click', executeLogoutAction);
 
-  // Change Password Inline Drawer inside Settings
+  // Dedicated Change Password Modal
+  on('password-modal-close', 'click', closeChangePasswordModal);
   bindFormSubmit('password-form', submitChangePassword);
   on('btnSavePassword', 'click', submitChangePassword);
 

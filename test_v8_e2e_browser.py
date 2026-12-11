@@ -213,6 +213,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
             page.click('#settings-trigger')
             page.wait_for_timeout(240)
             page.click('#logout-btn')
+            page.wait_for_selector('#logout-confirm-modal[open]')
+            page.click('#btn-confirm-logout')
             page.wait_for_selector('#viewLoginContainer:not(.hidden)')
 
         # 2. Verify regular member #input-role is locked and does NOT elevate scanner or Admin rights
@@ -260,6 +262,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#settings-trigger')
         page.wait_for_timeout(220)
         page.click('#logout-btn')
+        page.wait_for_selector('#logout-confirm-modal[open]')
+        page.click('#btn-confirm-logout')
         page.wait_for_selector('#viewLoginContainer:not(.hidden)')
         page.fill('#iptUser', '2210990407')
         page.fill('#iptPass', '123456')
@@ -376,6 +380,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#settings-trigger')
         page.wait_for_timeout(120)
         page.click('#logout-btn')
+        page.wait_for_selector('#logout-confirm-modal[open]')
+        page.click('#btn-confirm-logout')
         page.wait_for_selector('#viewLoginContainer:not(.hidden)')
         page.fill('#iptUser', '+84912345678')
         page.fill('#iptPass', 'pass999')
@@ -385,6 +391,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#settings-trigger')
         page.wait_for_timeout(120)
         page.click('#logout-btn')
+        page.wait_for_selector('#logout-confirm-modal[open]')
+        page.click('#btn-confirm-logout')
         page.wait_for_selector('#viewLoginContainer:not(.hidden)')
 
         # 2. Admin login -> Add member -> Expand Manage drawer -> Delete newly registered member
@@ -439,6 +447,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#settings-trigger')
         page.wait_for_timeout(100)
         page.click('#logout-btn')
+        page.wait_for_selector('#logout-confirm-modal[open]')
+        page.click('#btn-confirm-logout')
         page.wait_for_selector('#viewLoginContainer:not(.hidden)')
         page.fill('#iptUser', 'LDH0912')
         page.fill('#iptPass', '123456')
@@ -636,6 +646,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#settings-trigger')
         page.wait_for_timeout(120)
         page.click('#logout-btn')
+        page.wait_for_selector('#logout-confirm-modal[open]')
+        page.click('#btn-confirm-logout')
         page.wait_for_selector('#viewLoginContainer:not(.hidden)')
 
         page.fill('#iptUser', 'NDA0407')
@@ -671,6 +683,8 @@ class TestSportPassV88BrowserE2E(unittest.TestCase):
         page.click('#settings-trigger')
         page.wait_for_timeout(160)
         page.click('#logout-btn')
+        page.wait_for_selector('#logout-confirm-modal[open]')
+        page.click('#btn-confirm-logout')
         page.wait_for_selector('#viewLoginContainer:not(.hidden)')
         page.fill('#iptUser', 'DMC0806')
         page.fill('#iptPass', '123456')
