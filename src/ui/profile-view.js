@@ -38,66 +38,16 @@ async function compressImage(fileOrDataUrl, maxWidth = 320, maxHeight = 320, qua
   });
 }
 
-let adminPreviewRoleMode = 'admin';
-let adminPreviewUserId = '';
-
-function setAdminRolePreview(mode) {
-  if (!currentUser || !currentUser.isAdmin) return;
-  adminPreviewRoleMode = mode === 'member' ? 'member' : 'admin';
-  adminPreviewUserId = currentUser.id || '';
-  const isMemberView = adminPreviewRoleMode === 'member';
-  const adminActions = document.getElementById('quick-actions-admin');
-  const memberActions = document.getElementById('quick-actions-member');
-  if (adminActions) adminActions.classList.toggle('hidden', isMemberView);
-  if (memberActions) memberActions.classList.toggle('hidden', !isMemberView);
-
-  const pill = document.getElementById('pill-indicator');
-  const btnMem = document.getElementById('toggle-role-member');
-  const btnAdm = document.getElementById('toggle-role-admin');
-  if (pill) {
-    pill.style.left = isMemberView ? '4px' : '88px';
-    pill.style.width = isMemberView ? '84px' : '70px';
-  }
-  if (btnMem) {
-    btnMem.classList.toggle('text-white', isMemberView);
-    btnMem.classList.toggle('text-slate-600', !isMemberView);
-    btnMem.style.backgroundColor = isMemberView ? '#0369a1' : 'transparent';
-    btnMem.style.backgroundImage = isMemberView ? 'linear-gradient(to right, #2563eb, #0ea5e9)' : 'none';
-  }
-  if (btnAdm) {
-    btnAdm.classList.toggle('text-white', !isMemberView);
-    btnAdm.classList.toggle('text-slate-600', isMemberView);
-    btnAdm.style.backgroundColor = !isMemberView ? '#0369a1' : 'transparent';
-    btnAdm.style.backgroundImage = !isMemberView ? 'linear-gradient(to right, #2563eb, #0ea5e9)' : 'none';
-  }
-  const roleBadge = document.getElementById('role-badge');
-  if (roleBadge) {
-    roleBadge.textContent = isMemberView ? 'MEMBER' : 'ADMIN';
-  }
-}
-
 function applyAccountRoleUI() {
   const isAdmin = Boolean(currentUser && currentUser.isAdmin);
-  const toggleWrap = document.getElementById('role-view-toggle');
-  if (toggleWrap) toggleWrap.classList.toggle('hidden', !isAdmin);
-
-  if (!isAdmin) {
-    adminPreviewRoleMode = 'member';
-    adminPreviewUserId = currentUser ? (currentUser.id || '') : '';
-    const adminActions = document.getElementById('quick-actions-admin');
-    const memberActions = document.getElementById('quick-actions-member');
-    if (adminActions) adminActions.classList.add('hidden');
-    if (memberActions) memberActions.classList.remove('hidden');
-  } else {
-    if (adminPreviewUserId !== (currentUser.id || '')) {
-      adminPreviewRoleMode = 'admin';
-    }
-    setAdminRolePreview(adminPreviewRoleMode === 'member' ? 'member' : 'admin');
-  }
+  const adminActions = document.getElementById('quick-actions-admin');
+  const memberActions = document.getElementById('quick-actions-member');
+  if (adminActions) adminActions.classList.toggle('hidden', !isAdmin);
+  if (memberActions) memberActions.classList.toggle('hidden', isAdmin);
 
   const roleBadge = document.getElementById('role-badge');
   if (roleBadge && currentUser) {
-    roleBadge.textContent = isAdmin ? (adminPreviewRoleMode === 'member' ? 'MEMBER' : 'ADMIN') : 'THÀNH VIÊN';
+    roleBadge.textContent = isAdmin ? 'ADMIN' : 'THÀNH VIÊN';
     roleBadge.classList.toggle('hidden', !isAdmin);
   }
 
@@ -315,7 +265,7 @@ function openIceDirectoryModal() {
     });
     cards.push(el('div', { className: 'p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50/60 to-white border border-amber-200/70 flex items-center justify-between shadow-sm' }, [
       el('div', { className: 'flex items-center gap-3 min-w-0' }, [
-        el('div', { className: 'w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md', 'aria-hidden': 'true' },
+        el('div', { className: 'w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md', 'aria-hidden': 'true' },
           svgEl('svg', { className: 'w-5 h-5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', viewBox: '0 0 24 24' },
             svgEl('path', { d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' }),
             svgEl('circle', { cx: '12', cy: '7', r: '4' })

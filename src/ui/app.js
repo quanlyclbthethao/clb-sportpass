@@ -64,7 +64,7 @@ function bindUiListeners() {
     updateQrPassDisplay();
   });
 
-  // Interactive Stats Strip & Admin Preview Toggle
+  // Interactive Stats Strip
   on('stat-btn-shifts', 'click', () => openStatsHistoryModal('shift'));
   on('stat-btn-activities', 'click', () => openStatsHistoryModal('activity'));
   on('stat-btn-punctuality', 'click', () => openStatsHistoryModal('all'));
@@ -72,8 +72,6 @@ function bindUiListeners() {
   document.querySelectorAll('#stats-history-filter .filter-chip').forEach((chip) => {
     chip.addEventListener('click', () => renderStatsHistoryList(chip.dataset.statsFilter || 'all'));
   });
-  on('toggle-role-member', 'click', () => setAdminRolePreview('member'));
-  on('toggle-role-admin', 'click', () => setAdminRolePreview('admin'));
 
   // Role-Locked Quick Actions
   on('admin-create-shift-btn', 'click', () => openCreateShiftModal(null));
