@@ -1,10 +1,10 @@
 /**
- * CLB Thể Thao PWA Service Worker (v14.0.0-varsity)
+ * CLB Thể Thao PWA Service Worker (v14.2.0-varsity)
  * Trường Đại học Hải Dương (UHD) - SportPass PWA
- * Hỗ trợ: Push Notifications, Offline Caching, Background Sync, Auto Cache Cleanup
+ * Hỗ trợ: Push Notifications, Network-First Navigation, Offline Fallback, Auto Cache Cleanup
  */
 
-const CACHE_VERSION = 'clb-sportpass-v14.1.0-varsity';
+const CACHE_VERSION = 'clb-sportpass-v14.2.0-varsity';
 const META_CACHE = 'clb-sportpass-meta';
 const STATIC_ASSETS = [
   './',
@@ -53,17 +53,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
+  if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('/') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        const netFetch = fetch(req).then((networkRes) => {
-          if (networkRes && networkRes.ok) {
-            caches.open(CACHE_VERSION).then((cache) => cache.put(req, networkRes.clone())).catch(() => {});
-          }
-          return networkRes;
-        }).catch(() => cached || caches.match('./index.html'));
-        return cached || netFetch;
-      })
+      fetch(req).then((networkRes) => {
+        if (networkRes && networkRes.ok) {
+          caches.open(CACHE_VERSION).then((cache) => cache.put(req, networkRes.clone())).catch(() => {});
+        }
+        return networkRes;
+      }).catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
     );
     return;
   }

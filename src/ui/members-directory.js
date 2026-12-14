@@ -5,29 +5,6 @@ let pendingDeleteMemberId = null;
 let isAddMemberIdManual = false;
 let membersSearchDebounceTimer = 0;
 
-function buildDeptFilterChips(activeDept, onSelectFn) {
-  const chips = [
-    el('button', {
-      type: 'button',
-      className: `filter-chip${activeDept === 'ALL' ? ' active' : ''}`,
-      'aria-pressed': String(activeDept === 'ALL'),
-      onClick: () => onSelectFn('ALL')
-    }, 'Tất cả')
-  ];
-  for (const d of ALL_DEPARTMENTS) {
-    const isAct = activeDept === d;
-    chips.push(
-      el('button', {
-        type: 'button',
-        className: `filter-chip${isAct ? ' active' : ''}`,
-        'aria-pressed': String(isAct),
-        onClick: () => onSelectFn(d)
-      }, d.replace(/^Ban\s+/i, ''))
-    );
-  }
-  return chips;
-}
-
 function scheduleRenderMembersModalList() {
   if (membersSearchDebounceTimer) clearTimeout(membersSearchDebounceTimer);
   membersSearchDebounceTimer = setTimeout(() => {
@@ -108,7 +85,7 @@ function adjustMemberShiftCount(memberId, delta, metric = 'shift') {
 }
 
 function renderMembersModalList() {
-  const filterBar = document.getElementById('membersDeptFilterBar') || document.getElementById('members-dept-filter');
+  const filterBar = document.getElementById('members-dept-filter');
   const container = document.getElementById('membersModalList');
   if (filterBar) {
     const depts = ['ALL', ...ALL_DEPARTMENTS];

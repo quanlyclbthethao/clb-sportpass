@@ -163,6 +163,8 @@ function openQrModal(preferredTaskId = null) {
   if (preferredTaskId && typeof preferredTaskId === 'string') {
     activeQrTaskId = preferredTaskId;
   }
+  const scanBtn = document.getElementById('admin-quick-scan-btn');
+  if (scanBtn) scanBtn.classList.toggle('hidden', !Boolean(currentUser && currentUser.isAdmin));
   startQrCountdown();
   openSheetDialog('qr-modal');
 }

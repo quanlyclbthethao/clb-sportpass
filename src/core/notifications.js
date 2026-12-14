@@ -88,9 +88,9 @@ function autoEnableBackgroundNotifications() {
 }
 
 function renderPushPermissionBanner() {
-  const banner = document.getElementById('notif-push-banner');
-  const titleEl = document.getElementById('notif-push-title');
-  const descEl = document.getElementById('notif-push-desc');
+  const banner = document.getElementById('push-notif-banner');
+  const titleEl = document.getElementById('push-notif-title');
+  const descEl = document.getElementById('push-notif-desc');
   const btnEnable = document.getElementById('btnEnablePushNotif');
   const btnTest = document.getElementById('btnTestPushNotif');
   if (!banner || !titleEl || !descEl || !btnEnable || !btnTest) return;

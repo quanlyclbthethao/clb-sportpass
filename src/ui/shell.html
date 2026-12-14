@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F0F6FF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Varsity Pass">
+  <meta name="format-detection" content="telephone=no">
   <script>
     try {
       var savedMode = localStorage.getItem('sportpass-theme-mode');
@@ -103,7 +110,7 @@
 
     <footer class="pt-2 pb-1 text-center space-y-1">
       <p class="text-[11px] text-slate-600">Hỗ trợ kỹ thuật: <span class="font-semibold text-sky-700">Ban Chủ Nhiệm CLB</span></p>
-      <p class="text-[10px] font-mono text-slate-600 uppercase tracking-widest">Varsity Pass • Phiên bản 14.0</p>
+      <p class="text-[10px] font-mono text-slate-600 uppercase tracking-widest">Varsity Pass • Phiên bản 14.2</p>
     </footer>
   </section>
 
@@ -584,12 +591,16 @@
               <button type="button" class="preset-time-btn px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-mono font-semibold text-sky-700" data-time="18:00 - 21:00">18:00 - 21:00</button>
             </div>
           </div>
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="iptTaskNotes">Ghi chú ca trực (tùy chọn)</label>
+            <input id="iptTaskNotes" type="text" class="w-full bg-transparent border-0 p-0 text-[12px] font-medium text-slate-800 focus:outline-none focus:ring-0" placeholder="VD: Mang theo còi, áo lưới, hộp y tế...">
+          </div>
         </div>
 
         <div id="area-cards-container" class="flex flex-wrap gap-1.5"></div>
 
         <div class="bg-white/95 rounded-2xl border border-sky-100/90 px-3.5 py-2.5 shadow-[0_2px_10px_rgba(2,132,199,0.05)] flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white font-bold text-[12px] flex items-center justify-center flex-shrink-0 shadow-sm" aria-hidden="true">PT</div>
+          <div id="leaderPickAvatar" class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white font-bold text-[12px] flex items-center justify-center flex-shrink-0 shadow-sm" aria-hidden="true">PT</div>
           <div class="flex-1 min-w-0">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-1" for="selTaskLeader">Người phụ trách</label>
             <select id="selTaskLeader" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
@@ -656,16 +667,17 @@
               <span>Nhấn "Bật Camera" để quét</span>
             </div>
           </div>
+          <div id="qrScannerStatus" class="text-[11.5px] font-medium text-sky-700 bg-sky-50/90 border border-sky-200/70 rounded-xl px-3 py-1.5 w-full">Sẵn sàng quét mã QR thẻ thành viên</div>
           <div class="flex flex-wrap justify-center gap-2">
-            <button id="btnStartCameraScan" type="button" class="px-3.5 py-2 rounded-xl bg-sky-700 text-white text-[12px] font-bold">Bật Camera</button>
-            <button id="btnSwitchCameraScan" type="button" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-[12px] font-semibold">Đổi Camera</button>
-            <button id="btnTorchCameraScan" type="button" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-[12px] font-semibold">Đèn Pin</button>
+            <button id="btnStartCameraScan" type="button" class="spring-tap px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white text-[12px] font-bold shadow-xs" style="background-color:#0369a1">Bật Camera</button>
+            <button id="btnSwitchCameraScan" type="button" class="spring-tap px-3 py-2 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-[12px] font-semibold">Đổi Camera</button>
+            <button id="btnTorchCameraScan" type="button" class="spring-tap px-3 py-2 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-[12px] font-semibold">Đèn Pin</button>
           </div>
           <label for="iptQrFileUpload" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-sky-300 bg-sky-50/70 text-sky-800 text-[12px] font-semibold cursor-pointer">↑ Chọn ảnh QR từ thiết bị</label>
           <input id="iptQrFileUpload" type="file" accept="image/*" class="hidden">
           <div class="w-full flex gap-2">
             <input id="iptManualCheckinId" type="text" class="flex-1 px-3 py-2 rounded-xl bg-white border border-sky-200 text-[12.5px] font-mono" placeholder="Nhập Mã ID (vd: DMC0806)">
-            <button id="btnManualCheckin" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-[12px] font-bold">Điểm danh</button>
+            <button id="btnManualCheckin" type="button" class="spring-tap px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-500 text-white text-[12px] font-bold shadow-xs" style="background-color:#0f766e">Điểm danh</button>
           </div>
         </div>
         <div id="scannerCheckedInList" class="space-y-1.5"></div>
@@ -695,6 +707,17 @@
       </div>
 
       <form id="profile-form" class="py-3.5 space-y-2.5 overflow-y-auto flex-1 pr-0.5" onsubmit="return false;">
+        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-gradient-to-r from-sky-500/10 via-sky-50/70 to-white border border-sky-200/70 shadow-xs">
+          <div class="flex items-center gap-3 min-w-0">
+            <img id="edit-avatar-preview" width="48" height="48" alt="Ảnh đại diện hồ sơ" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-sky-200/80 shadow-xs shrink-0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+            <div class="min-w-0">
+              <div class="text-[12.5px] font-bold text-slate-900">Ảnh đại diện thẻ</div>
+              <div class="text-[11px] text-slate-500">Tự nén nhỏ gọn để đồng bộ</div>
+            </div>
+          </div>
+          <button id="btnTriggerEditAvatar" type="button" class="spring-tap shrink-0 px-3 py-1.5 rounded-xl bg-white/95 border border-sky-200 text-sky-700 text-[11.5px] font-bold shadow-xs">Đổi ảnh</button>
+          <input id="edit-avatar-input" type="file" accept="image/*" class="hidden">
+        </div>
         <div>
           <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-fullname">Họ và tên</label>
           <input id="input-fullname" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[13px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
@@ -734,7 +757,10 @@
           </div>
         </div>
         <div>
-          <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-ice">Liên hệ khẩn (ICE)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[12px] font-semibold text-slate-600" for="input-ice">Liên hệ khẩn (ICE)</label>
+            <button id="btnCopyPhoneToIce" type="button" class="text-[11px] font-semibold text-sky-700 hover:text-sky-800 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200/70">Dùng SĐT trên</button>
+          </div>
           <input id="input-ice" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-rose-200/80 text-[13px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="VD: 0988 123 456 (Mẹ)">
         </div>
       </form>
@@ -896,8 +922,20 @@
         <div id="mission-shifts-list" class="space-y-2.5"></div>
       </div>
       <div id="mission-panel-swap" class="py-3 space-y-3 overflow-y-auto flex-1 hidden">
-        <select id="selSwapTask" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px]"></select>
-        <textarea id="iptMissionReason" rows="3" class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-[12.5px]" placeholder="Lý do xin đổi hoặc vắng ca..."></textarea>
+        <div class="bg-white/95 rounded-2xl border border-sky-100/90 divide-y divide-slate-100 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1" for="selMissionTaskId">Chọn ca đã đăng ký</label>
+            <select id="selMissionTaskId" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+          </div>
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1" for="selMissionTargetMember">Người nhận thay (nếu đổi ca)</label>
+            <select id="selMissionTargetMember" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+          </div>
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1" for="iptMissionReason">Lý do xin đổi hoặc vắng ca</label>
+            <textarea id="iptMissionReason" rows="2" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-medium text-slate-900 focus:outline-none focus:ring-0" placeholder="Nhập lý do cụ thể..."></textarea>
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <button id="btnSubmitMemberSwap" type="button" class="spring-tap h-11 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white font-bold text-[12.5px] shadow-sm" style="background-color:#0369a1">Gửi đơn đổi ca</button>
           <button id="btnSubmitMemberLeave" type="button" class="spring-tap h-11 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 text-white font-bold text-[12.5px] shadow-sm" style="background-color:#e11d48">Xin rút / vắng</button>
@@ -969,6 +1007,7 @@
           <select id="add-role" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px]"></select>
         </div>
         <input id="add-phone" type="tel" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px] font-mono" placeholder="Số điện thoại...">
+        <input id="add-password" type="password" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Mật khẩu khởi tạo (mặc định 123456)">
       </form>
       <button id="btnSubmitAddMember" type="button" class="spring-tap w-full h-11 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white font-semibold text-[13px]">Lưu Thành Viên</button>
     </div>

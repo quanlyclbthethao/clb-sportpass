@@ -131,10 +131,11 @@ function renderProfileData() {
     const iceDigits = extractPhoneDigits(iceText);
     iceEl.dataset.needsEdit = iceDigits ? '0' : '1';
   }
-  const fitnessEl = document.getElementById('display-fitness');
+  const fitnessEl = document.getElementById('field-fitness');
   if (fitnessEl) {
     const rawFit = String(currentUser.yTe || '').trim();
-    fitnessEl.textContent = (!rawFit || rawFit === 'Bình thường') ? '✓ Đạt chuẩn' : rawFit;
+    const span = fitnessEl.querySelector('span');
+    if (span) span.textContent = (!rawFit || rawFit === 'Bình thường') ? 'Đạt chuẩn' : rawFit;
   }
   safeSetText('stat-punctuality', '100%');
 
@@ -181,8 +182,8 @@ function applyStatusBadgeStyle() {
   if (pill) pill.dataset.tone = tone;
 
   const fullText = tone === 'busy' ? 'Đang trực ca' : (tone === 'off' ? 'Nghỉ ngơi' : 'Sẵn sàng nhận ca');
-  const rowDot = document.getElementById('display-status-dot') || document.getElementById('field-status-dot');
-  const rowTxt = document.getElementById('display-status-text') || document.getElementById('field-status-txt');
+  const rowDot = document.getElementById('field-status-dot');
+  const rowTxt = document.getElementById('field-status-txt');
   if (rowDot) {
     rowDot.className = tone === 'busy'
       ? 'w-2 h-2 rounded-full bg-amber-500'
@@ -579,7 +580,7 @@ function openLogoutConfirmModal() {
   if (av) av.src = resolveAvatarUrl(currentUser);
   safeSetText('logout-user-name', currentUser.hoTen || 'Thành viên CLB');
   const code = getDisplayStudentCode(currentUser);
-  safeSetText('logout-user-meta', code ? `MSSV: ${code} • v14.0` : `ID: ${currentUser.id} • v14.0`);
+  safeSetText('logout-user-meta', code ? `MSSV: ${code} • v14.2` : `ID: ${currentUser.id} • v14.2`);
   if (document.getElementById('settings-modal')?.open) {
     switchSheetDialog('settings-modal', 'logout-confirm-modal');
   } else {
@@ -602,17 +603,54 @@ async function submitForgotPasswordAction() {
   const contactVal = (document.getElementById('fp-email')?.value || '').trim();
   if (!idVal) {
     showToast('Vui lòng nhập Mã ID CLB hoặc MSSV để gửi yêu cầu.', 'error');
+    document.getElementById('fp-mssv')?.focus();
     return;
   }
+  const qUpper = idVal.toUpperCase().replace(/\s+/g, '');
+  const qPhone = normalizePhoneVN(idVal);
+  const matched = (membersDirectory || []).find((m) => {
+    if (!m) return false;
+    const mid = String(m.id || '').trim().toUpperCase();
+    const mssv = getDisplayStudentCode(m).toUpperCase();
+    const sdt = normalizePhoneVN(m.sdt || '');
+    return mid === qUpper || (mssv && mssv === qUpper) || (qPhone && sdt && sdt === qPhone);
+  });
+  if (!matched) {
+    showToast('Không tìm thấy thành viên khớp với Mã ID, MSSV hoặc SĐT này.', 'error');
+    document.getElementById('fp-mssv')?.focus();
+    return;
+  }
+  const bcnAdmin = (membersDirectory || []).find(m => m && m.isAdmin && extractPhoneDigits(m.sdt));
+  const bcnPhone = bcnAdmin ? extractPhoneDigits(bcnAdmin.sdt) : '';
+  try {
+    localStorage.setItem('sportpass-last-recovery-req', JSON.stringify({
+      memberId: matched.id,
+      memberName: matched.hoTen,
+      contact: contactVal || matched.sdt || '',
+      requestedAt: new Date().toISOString()
+    }));
+  } catch (e) {}
   await closeSheetDialog('forgot-password-modal');
+  const descNodes = [
+    'Đã xác thực thành viên ',
+    el('strong', {}, `${matched.hoTen} (${matched.id})`),
+    contactVal ? ` · Liên hệ: ${contactVal}. ` : '. ',
+    'Mật khẩu mặc định là ',
+    el('strong', {}, '123456'),
+    '. Nếu đã đổi mật khẩu riêng, hãy liên hệ BCN để đặt lại.'
+  ];
+  if (bcnPhone) {
+    descNodes.push(el('div', { className: 'mt-2' },
+      el('a', {
+        href: `tel:${bcnPhone}`,
+        className: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 font-bold text-[12px]'
+      }, `Gọi hỗ trợ BCN (${bcnAdmin.sdt})`)
+    ));
+  }
   openSuccessCelebration({
     kicker: '• HỖ TRỢ TÀI KHOẢN CLB',
     title: 'Đã ghi nhận yêu cầu!',
-    descNodes: [
-      'Ban Chủ Nhiệm sẽ kiểm tra và đặt lại mật khẩu cho ',
-      el('strong', {}, idVal),
-      contactVal ? ` (liên hệ: ${contactVal}). Mật khẩu mặc định là 123456.` : '. Mật khẩu mặc định là 123456.'
-    ]
+    descNodes
   });
 }
 

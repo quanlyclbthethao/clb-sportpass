@@ -54,7 +54,6 @@ function bindUiListeners() {
     document.getElementById('hero-avatar-input')?.click();
   });
   on('hero-avatar-input', 'change', handleAvatarFileSelect);
-  on('btnAvatarThumbTrigger', 'click', () => document.getElementById('edit-avatar-input')?.click());
   on('btnTriggerEditAvatar', 'click', () => document.getElementById('edit-avatar-input')?.click());
   on('edit-avatar-input', 'change', handleAvatarFileSelect);
   on('qr-modal-trigger', 'click', () => openQrModal());
@@ -107,21 +106,8 @@ function bindUiListeners() {
       openEditProfileModal('input-ice');
     });
   });
-  on('btnEditIceFromModal', 'click', () => {
-    switchSheetDialog('ice-directory-modal', 'edit-profile-modal', () => {
-      openEditProfileModal('input-ice');
-    });
-  });
 
-  // Zeigarnik Profile Completeness CTA & Tesler/Postel Form Helpers
-  on('profile-completeness-cta', 'click', (e) => {
-    const fieldId = e.currentTarget?.dataset?.focusField || null;
-    if (fieldId === 'btnTriggerEditAvatar') {
-      openEditProfileModal('btnTriggerEditAvatar');
-    } else {
-      openEditProfileModal(fieldId);
-    }
-  });
+  // Tesler/Postel Form Helpers
   on('btnCopyPhoneToIce', 'click', () => {
     const phoneInput = document.getElementById('input-phone');
     const iceInput = document.getElementById('input-ice');
