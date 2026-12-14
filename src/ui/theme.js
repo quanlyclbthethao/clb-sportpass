@@ -49,17 +49,6 @@ function syncThemeControlUI(mode) {
   if (segGroup && activeBtn) {
     syncSlidingTabPill(segGroup, activeBtn, document.getElementById('settings-modal')?.open);
   }
-
-  const desc = document.getElementById('theme-mode-desc');
-  if (desc) {
-    if (active === 'system') {
-      desc.textContent = `Theo hệ thống (${effective === 'dark' ? 'đang tối' : 'đang sáng'})`;
-    } else if (active === 'dark') {
-      desc.textContent = 'Đang bật chế độ tối Aquamorphic';
-    } else {
-      desc.textContent = 'Đang bật chế độ sáng Frosted Sky';
-    }
-  }
 }
 
 function setColorScheme(mode = 'system', animate = true) {

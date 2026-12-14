@@ -88,13 +88,10 @@ function bindUiListeners() {
     }
   });
   on('member-qr-btn', 'click', () => openQrModal());
-  on('member-activity-btn', 'click', () => openActivityScheduleModal('activity'));
-  on('member-history-btn', 'click', () => openStatsHistoryModal('all'));
-  on('profile-status-row', 'click', cycleStatus);
+  on('member-activity-btn', 'click', () => openActivityScheduleModal('all'));
   on('schedule-hub-btn', 'click', () => openActivityScheduleModal('all'));
   on('member-register-btn', 'click', () => openTaskMissionModal('shifts'));
   on('member-swap-btn', 'click', () => openTaskMissionModal('swap'));
-  on('member-schedule-hub-btn', 'click', () => openActivityScheduleModal('all'));
   on('schedule-modal-close', 'click', closeActivityScheduleModal);
   document.querySelectorAll('#schedule-filter-chips .filter-chip').forEach((chip) => {
     chip.addEventListener('click', () => renderActivityScheduleList(chip.dataset.scheduleFilter || 'all'));

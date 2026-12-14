@@ -4,7 +4,7 @@
  * Hỗ trợ: Push Notifications, Network-First Navigation, Offline Fallback, Auto Cache Cleanup
  */
 
-const CACHE_VERSION = 'clb-sportpass-v14.2.0-varsity';
+const CACHE_VERSION = 'clb-sportpass-v14.3.0-varsity';
 const META_CACHE = 'clb-sportpass-meta';
 const STATIC_ASSETS = [
   './',

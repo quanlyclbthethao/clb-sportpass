@@ -138,37 +138,14 @@ function renderProfileData() {
     if (span) span.textContent = (!rawFit || rawFit === 'Bình thường') ? 'Đạt chuẩn' : rawFit;
   }
   safeSetText('stat-punctuality', '100%');
-
-  const settingsAvatar = document.getElementById('settings-avatar');
-  if (settingsAvatar) {
-    settingsAvatar.src = avatarSrc;
-    settingsAvatar.alt = currentUser.hoTen || 'Avatar';
-  }
-  safeSetText('settings-role-kicker', isAdmin ? 'ĐIỀU PHỐI VIÊN' : String(currentUser.boMon || 'HỘI VIÊN CLB').toUpperCase());
   safeSetText('settings-name', currentUser.hoTen || 'Thành viên CLB');
-  const submetaEl = document.getElementById('settings-submeta');
-  if (submetaEl) {
-    const chips = [
-      el('span', { className: 'settings-meta-chip font-mono' }, currentUser.id || 'SP0000'),
-      studentCode ? el('span', { className: 'settings-meta-chip font-mono' }, `MSSV ${studentCode}`) : null,
-      el('span', { className: 'settings-meta-chip' }, currentUser.lop || 'UHD')
-    ].filter(Boolean);
-    mount(submetaEl, chips);
-  }
-  safeSetText('settings-grade-badge', `${stats.shiftsCount} ca · ${stats.activitiesCount} SH`);
   safeSetText('password-status-desc', hasCustomMemberPassword(currentUser) ? 'Đã thiết lập mật khẩu riêng' : 'Đang dùng mật khẩu mặc định (123456)');
 
   applyStatusBadgeStyle();
   applyAccountRoleUI();
-  updateProfileCompletenessCard();
   if (document.getElementById('qr-modal')?.open) {
     updateQrPassDisplay();
   }
-}
-
-function updateProfileCompletenessCard() {
-  const card = document.getElementById('profile-completeness-card');
-  if (card) card.classList.add('hidden');
 }
 
 function applyStatusBadgeStyle() {
@@ -180,16 +157,6 @@ function applyStatusBadgeStyle() {
   const low = st.toLowerCase();
   const tone = low.includes('bận') ? 'busy' : (low.includes('nghỉ') ? 'off' : 'ready');
   if (pill) pill.dataset.tone = tone;
-
-  const fullText = tone === 'busy' ? 'Đang trực ca' : (tone === 'off' ? 'Nghỉ ngơi' : 'Sẵn sàng nhận ca');
-  const rowDot = document.getElementById('field-status-dot');
-  const rowTxt = document.getElementById('field-status-txt');
-  if (rowDot) {
-    rowDot.className = tone === 'busy'
-      ? 'w-2 h-2 rounded-full bg-amber-500'
-      : (tone === 'off' ? 'w-2 h-2 rounded-full bg-slate-400' : 'w-2 h-2 rounded-full bg-emerald-500');
-  }
-  if (rowTxt) rowTxt.textContent = fullText;
 }
 
 function selectCardStatus(next, closeDropdown = true) {
@@ -580,7 +547,7 @@ function openLogoutConfirmModal() {
   if (av) av.src = resolveAvatarUrl(currentUser);
   safeSetText('logout-user-name', currentUser.hoTen || 'Thành viên CLB');
   const code = getDisplayStudentCode(currentUser);
-  safeSetText('logout-user-meta', code ? `MSSV: ${code} • v14.2` : `ID: ${currentUser.id} • v14.2`);
+  safeSetText('logout-user-meta', code ? `MSSV: ${code} • v14.3` : `ID: ${currentUser.id} • v14.3`);
   if (document.getElementById('settings-modal')?.open) {
     switchSheetDialog('settings-modal', 'logout-confirm-modal');
   } else {

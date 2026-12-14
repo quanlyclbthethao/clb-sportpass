@@ -110,7 +110,7 @@
 
     <footer class="pt-2 pb-1 text-center space-y-1">
       <p class="text-[11px] text-slate-600">Hỗ trợ kỹ thuật: <span class="font-semibold text-sky-700">Ban Chủ Nhiệm CLB</span></p>
-      <p class="text-[10px] font-mono text-slate-600 uppercase tracking-widest">Varsity Pass • Phiên bản 14.2</p>
+      <p class="text-[10px] font-mono text-slate-600 uppercase tracking-widest">Varsity Pass • Phiên bản 14.3</p>
     </footer>
   </section>
 
@@ -273,7 +273,7 @@
           </button>
         </div>
 
-        <!-- Member Action Bar (Exact Stitch V14 member-action-bar) -->
+        <!-- Member Action Bar (Refined 2x2 Grid — No Duplicate History Button) -->
         <div id="quick-actions-member" class="space-y-2.5 hidden">
           <div class="grid grid-cols-2 gap-2.5">
             <button id="member-qr-btn" type="button" class="spring-tap h-12 px-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 hover:from-blue-700 hover:to-sky-700 text-white text-[13px] font-semibold flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(2,132,199,0.28)]">
@@ -294,28 +294,15 @@
               <span class="w-6 h-6 rounded-lg bg-teal-100/90 text-teal-700 flex items-center justify-center shrink-0" aria-hidden="true">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
               </span>
-              <span>Ca sinh hoạt ban</span>
+              <span>Lịch &amp; Sinh hoạt</span>
             </button>
-            <button id="member-history-btn" type="button" class="spring-tap h-11 px-3 rounded-2xl bg-white/75 hover:bg-white/90 backdrop-blur-xl text-slate-900 border border-white/85 ring-1 ring-sky-200/65 text-[12.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(2,132,199,0.07),inset_0_1px_0_rgba(255,255,255,0.9)]">
-              <span class="w-6 h-6 rounded-lg bg-sky-100/90 text-sky-700 flex items-center justify-center shrink-0" aria-hidden="true">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-              </span>
-              <span>Lịch sử của tôi</span>
-            </button>
-          </div>
-          <button id="member-swap-btn" type="button" class="spring-tap w-full h-11 px-3.5 rounded-2xl bg-white/75 hover:bg-white/90 backdrop-blur-xl text-slate-900 border border-white/85 ring-1 ring-sky-200/65 text-[12.5px] font-semibold flex items-center justify-between shadow-[0_4px_14px_rgba(2,132,199,0.07),inset_0_1px_0_rgba(255,255,255,0.9)]">
-            <span class="flex items-center gap-2">
+            <button id="member-swap-btn" type="button" class="spring-tap h-11 px-3 rounded-2xl bg-white/75 hover:bg-white/90 backdrop-blur-xl text-slate-900 border border-white/85 ring-1 ring-sky-200/65 text-[12.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(2,132,199,0.07),inset_0_1px_0_rgba(255,255,255,0.9)]">
               <span class="w-6 h-6 rounded-lg bg-sky-100/90 text-sky-700 flex items-center justify-center shrink-0" aria-hidden="true">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"></path></svg>
               </span>
               <span>Xin đổi / vắng ca</span>
-            </span>
-            <span class="text-[11px] font-semibold text-sky-700 flex items-center gap-1">
-              <span>Gửi Ban Điều Phối</span>
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </span>
-          </button>
-          <button id="member-schedule-hub-btn" type="button" class="hidden" tabindex="-1" aria-hidden="true"></button>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -329,12 +316,7 @@
           </button>
         </div>
 
-        <!-- Hidden compatibility hooks (never shown visually to stay 100% Stitch exact) -->
-        <div id="profile-completeness-card" class="hidden" aria-hidden="true">
-          <span id="profile-completeness-label"></span>
-          <div id="profile-completeness-fill"></div>
-          <button id="profile-completeness-cta" type="button" tabindex="-1"></button>
-        </div>
+        <!-- Hidden compatibility hooks -->
         <span id="display-memberId" class="hidden"></span>
         <span id="display-dob" class="hidden"></span>
         <span id="display-role" class="hidden"></span>
@@ -398,18 +380,6 @@
               </div>
               <a id="display-phone" href="#" class="font-mono text-[13px] font-semibold text-sky-700">Chưa cập nhật</a>
             </div>
-            <div id="profile-status-row" class="profile-row-item flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-sky-50/50">
-              <div class="flex items-center gap-3">
-                <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center" aria-hidden="true">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                </div>
-                <span class="text-[13px] text-slate-600 font-medium">Trạng thái</span>
-              </div>
-              <span id="field-status" class="text-[12.5px] font-semibold text-emerald-700 flex items-center gap-1.5 transition-colors duration-200">
-                <span id="field-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span id="field-status-txt">Sẵn sàng nhận ca</span>
-              </span>
-            </div>
             <div class="profile-row-item flex items-center justify-between px-4 py-3">
               <div class="flex items-center gap-3">
                 <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center" aria-hidden="true">
@@ -448,7 +418,7 @@
   <!-- 1. MODAL SETTINGS (EXACT STITCH) -->
   <dialog id="settings-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="settings-modal-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -459,19 +429,10 @@
             <p id="settings-name" class="text-[12px] text-slate-500">Bảo mật, thông báo và thiết bị</p>
           </div>
         </div>
-        <button id="settings-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="settings-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
       <div class="py-3.5 space-y-4 overflow-y-auto flex-1 pr-1">
-        <!-- Hidden identity hooks for JS -->
-        <div class="hidden" aria-hidden="true">
-          <img id="settings-avatar" width="44" height="44" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-          <span id="settings-role-kicker"></span>
-          <span id="settings-submeta"></span>
-          <span id="settings-grade-badge"></span>
-          <span id="theme-mode-desc"></span>
-        </div>
-
         <div class="space-y-1.5">
           <div class="px-1 text-[11.5px] font-semibold text-slate-500">Tài khoản &amp; Bảo mật</div>
           <div class="bg-white/80 rounded-2xl border border-sky-100 divide-y divide-slate-100 shadow-sm overflow-hidden">
@@ -515,7 +476,7 @@
   <!-- 2. MODAL ICE (EXACT STITCH) -->
   <dialog id="ice-directory-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="ice-modal-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-rose-100/80">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-600 to-amber-500 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -526,7 +487,7 @@
             <p class="text-[12px] text-rose-600 font-medium">Liên hệ khẩn cấp gia đình và Ban Chủ Nhiệm</p>
           </div>
         </div>
-        <button id="ice-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="ice-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div id="ice-directory-list" class="py-3.5 space-y-2.5 overflow-y-auto flex-1"></div>
       <button id="ice-edit-personal-btn" type="button" class="spring-tap w-full h-11 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white font-semibold text-[13px] shadow-sm">Cập nhật SĐT khẩn cấp cá nhân</button>
@@ -547,7 +508,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Điều phối lịch trực &amp; phân bổ nhân sự 5 ban</p>
           </div>
         </div>
-        <button id="create-shift-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="create-shift-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
       <div class="py-3.5 space-y-3.5 overflow-y-auto flex-1 pr-0.5">
@@ -627,7 +588,7 @@
   <!-- 4. MODAL APPROVE DISPATCH (EXACT STITCH + CAMERA SCANNER) -->
   <dialog id="approve-shift-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="approve-shift-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -638,7 +599,7 @@
             <p id="approve-header-count" class="text-[12px] text-slate-500">0 đơn mới</p>
           </div>
         </div>
-        <button id="approve-shift-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="approve-shift-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
       <div class="grid grid-cols-4 gap-1 p-1 mt-3 rounded-2xl bg-sky-50/90 border border-sky-200/70 sheet-seg-tabs relative" role="tablist">
@@ -692,7 +653,7 @@
   <!-- 5. MODAL EDIT PROFILE (EXACT STITCH) -->
   <dialog id="edit-profile-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="edit-modal-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -703,10 +664,10 @@
             <p class="text-[12px] text-slate-500">Đồng bộ thông tin trên thẻ thành viên</p>
           </div>
         </div>
-        <button id="edit-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="edit-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
-      <form id="profile-form" class="py-3.5 space-y-2.5 overflow-y-auto flex-1 pr-0.5" onsubmit="return false;">
+      <form id="profile-form" class="py-3.5 space-y-3 overflow-y-auto flex-1 pr-0.5" onsubmit="return false;">
         <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-gradient-to-r from-sky-500/10 via-sky-50/70 to-white border border-sky-200/70 shadow-xs">
           <div class="flex items-center gap-3 min-w-0">
             <img id="edit-avatar-preview" width="48" height="48" alt="Ảnh đại diện hồ sơ" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-sky-200/80 shadow-xs shrink-0" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
@@ -718,50 +679,52 @@
           <button id="btnTriggerEditAvatar" type="button" class="spring-tap shrink-0 px-3 py-1.5 rounded-xl bg-white/95 border border-sky-200 text-sky-700 text-[11.5px] font-bold shadow-xs">Đổi ảnh</button>
           <input id="edit-avatar-input" type="file" accept="image/*" class="hidden">
         </div>
-        <div>
-          <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-fullname">Họ và tên</label>
-          <input id="input-fullname" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[13px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-memberId">Mã ID CLB</label>
-            <input id="input-memberId" type="text" readonly class="w-full px-3.5 py-2.5 bg-slate-100/90 rounded-2xl border border-slate-200 text-[13px] font-mono font-medium text-slate-500">
+        <div class="bg-white/90 rounded-2xl border border-sky-100/90 divide-y divide-slate-100 shadow-[0_2px_12px_rgba(2,132,199,0.05)] overflow-hidden">
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-fullname">Họ và tên</label>
+            <input id="input-fullname" type="text" class="w-full bg-transparent border-0 p-0 text-[13.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0">
           </div>
-          <div>
-            <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-studentId">Mã số sinh viên</label>
-            <input id="input-studentId" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[13px] font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5 bg-slate-50/60">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-memberId">Mã ID CLB</label>
+              <input id="input-memberId" type="text" readonly class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-500 focus:outline-none focus:ring-0">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-studentId">Mã số sinh viên</label>
+              <input id="input-studentId" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Chưa cập nhật">
+            </div>
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-phone">Số điện thoại</label>
-            <input id="input-phone" type="tel" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[13px] font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-phone">Số điện thoại</label>
+              <input id="input-phone" type="tel" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-dob">Ngày sinh</label>
+              <input id="input-dob" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="DD/MM/YYYY">
+            </div>
           </div>
-          <div>
-            <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-dob">Ngày sinh</label>
-            <input id="input-dob" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[13px] font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="DD/MM/YYYY">
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-faculty">Khoa / Khóa</label>
+            <input id="input-faculty" type="text" class="w-full bg-transparent border-0 p-0 text-[13px] font-semibold text-slate-900 focus:outline-none focus:ring-0">
           </div>
-        </div>
-        <div>
-          <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-faculty">Khoa / Khóa</label>
-          <input id="input-faculty" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[13px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-dutyArea">Ban / Khu vực trực</label>
-            <select id="input-dutyArea" class="w-full px-3 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[12.5px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-dutyArea">Ban / Khu vực trực</label>
+              <select id="input-dutyArea" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="input-role">Chức vụ</label>
+              <select id="input-role" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+            </div>
           </div>
-          <div>
-            <label class="block text-[12px] font-semibold text-slate-600 mb-1" for="input-role">Chức vụ</label>
-            <select id="input-role" class="w-full px-3 py-2.5 bg-white/80 rounded-2xl border border-sky-200/80 text-[12.5px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+          <div class="px-3.5 py-2.5 bg-rose-50/30">
+            <div class="flex items-center justify-between mb-0.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-rose-500" for="input-ice">Liên hệ khẩn (ICE)</label>
+              <button id="btnCopyPhoneToIce" type="button" class="text-[10.5px] font-bold text-sky-700 hover:text-sky-800 px-1.5 py-0.5 rounded-md bg-white/90 border border-sky-200/70">Dùng SĐT trên</button>
+            </div>
+            <input id="input-ice" type="text" class="w-full bg-transparent border-0 p-0 text-[13px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="VD: 0988 123 456 (Mẹ)">
           </div>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-[12px] font-semibold text-slate-600" for="input-ice">Liên hệ khẩn (ICE)</label>
-            <button id="btnCopyPhoneToIce" type="button" class="text-[11px] font-semibold text-sky-700 hover:text-sky-800 px-1.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200/70">Dùng SĐT trên</button>
-          </div>
-          <input id="input-ice" type="text" class="w-full px-3.5 py-2.5 bg-white/80 rounded-2xl border border-rose-200/80 text-[13px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="VD: 0988 123 456 (Mẹ)">
         </div>
       </form>
       <button id="edit-modal-save" type="button" class="spring-tap mt-3 w-full h-11 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 hover:from-blue-700 hover:to-sky-700 text-white font-semibold text-[13px] shadow-[0_6px_20px_rgba(2,132,199,0.35)]">Lưu Thay Đổi Hồ Sơ</button>
@@ -771,7 +734,7 @@
   <!-- 6. MODAL NOTIFICATIONS (EXACT STITCH) -->
   <dialog id="notification-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="notif-modal-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -782,7 +745,7 @@
             <p class="text-[12px] text-slate-500">Cập nhật điều phối và lịch trực mới</p>
           </div>
         </div>
-        <button id="notification-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="notification-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div class="py-3.5 space-y-2.5 overflow-y-auto flex-1">
         <div id="push-notif-banner" class="p-3 rounded-2xl bg-gradient-to-r from-sky-500/10 via-sky-50/70 to-white border border-sky-200/80 flex items-center justify-between gap-2 shadow-xs">
@@ -792,7 +755,7 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btnEnablePushNotif" type="button" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white text-[11px] font-bold shadow-xs" style="background-color:#0369a1">Bật</button>
-            <button id="btnTestPushNotif" type="button" class="px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 text-[11px] font-semibold">Thử</button>
+            <button id="btnTestPushNotif" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 text-[11px] font-semibold">Thử</button>
           </div>
         </div>
         <div id="notification-list" class="space-y-2.5"></div>
@@ -803,7 +766,7 @@
   <!-- 7. MODAL MEMBERS (EXACT STITCH) -->
   <dialog id="members-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="members-modal-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -814,7 +777,7 @@
             <p id="members-count-subtitle" class="text-[12px] text-slate-500">0 thành viên</p>
           </div>
         </div>
-        <button id="members-modal-close-x" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="members-modal-close-x" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
       <div class="pt-3 shrink-0 space-y-2.5">
@@ -822,7 +785,7 @@
           <div class="relative flex items-center flex-1 min-w-0">
             <svg class="w-4 h-4 text-sky-600 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
             <input id="iptSearchMembers" type="text" class="w-full h-9 pl-9 pr-8 rounded-xl bg-white/95 border border-sky-200/80 text-[12.5px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-400 shadow-[0_1px_4px_rgba(2,132,199,0.05)]" placeholder="Tìm nhanh theo tên, ID, SĐT...">
-            <button id="members-search-clear" type="button" class="hidden absolute right-2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-[11px] font-bold flex items-center justify-center" aria-label="Xóa tìm kiếm">✕</button>
+            <button id="members-search-clear" type="button" class="hidden absolute right-2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-[11px] font-bold flex items-center justify-center" aria-label="Xóa tìm kiếm"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
           </div>
           <button id="admin-add-member-btn" type="button" class="spring-tap shrink-0 h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white text-[12px] font-bold shadow-[0_2px_8px_rgba(2,132,199,0.28)] whitespace-nowrap">+ Thêm</button>
         </div>
@@ -847,7 +810,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Tách bạch ca trực &amp; ca sinh hoạt 5 ban</p>
           </div>
         </div>
-        <button id="schedule-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="schedule-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div id="schedule-filter-chips" class="flex items-center gap-1.5 pt-3 pb-1 shrink-0" role="tablist" aria-label="Lọc loại lịch">
         <button type="button" class="filter-chip is-active spring-tap shrink-0 h-8 px-3.5 rounded-full text-[11.5px] font-bold whitespace-nowrap transition-gpu" data-schedule-filter="all" aria-selected="true">Tất cả</button>
@@ -872,7 +835,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Quét mã tại điểm trực hoặc sinh hoạt</p>
           </div>
         </div>
-        <button id="qr-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="qr-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
       <div class="py-3.5 space-y-3.5 overflow-y-auto flex-1">
@@ -900,7 +863,7 @@
   <!-- 10. MODAL MEMBER TASK MISSION -->
   <dialog id="task-mission-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="task-mission-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[88vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3.5 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -911,7 +874,7 @@
             <p class="text-[12px] text-slate-500">Đăng ký ca trực hoặc gửi đơn đổi/vắng</p>
           </div>
         </div>
-        <button id="task-mission-close-x" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="task-mission-close-x" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div class="grid grid-cols-2 gap-1.5 p-1 mt-3 rounded-2xl bg-sky-50/90 border border-sky-200/70 sheet-seg-tabs relative" role="tablist">
         <span class="morph-pill-thumb" aria-hidden="true"></span>
@@ -948,7 +911,7 @@
   <!-- 11. MODAL REGISTER NEW MEMBER -->
   <dialog id="register-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="register-modal-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[90vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -959,21 +922,53 @@
             <p class="text-[11.5px] text-slate-500">Tạo thẻ định danh SportPass CLB</p>
           </div>
         </div>
-        <button id="register-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="register-modal-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <form id="register-form" class="py-3 space-y-2.5 overflow-y-auto flex-1" onsubmit="return false;">
-        <div class="p-2.5 rounded-xl bg-gradient-to-r from-sky-500/10 via-sky-50/70 to-white border border-sky-200/80 flex items-center justify-between shadow-xs">
+        <div class="p-2.5 rounded-2xl bg-gradient-to-r from-sky-500/10 via-sky-50/70 to-white border border-sky-200/80 flex items-center justify-between shadow-xs">
           <span class="text-[11.5px] font-semibold text-slate-600">Mã ID dự kiến:</span>
           <span id="reg-preview-id" class="font-mono text-[13px] font-bold text-sky-700">SP0000</span>
         </div>
-        <input id="reg-fullname" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Họ và tên đầy đủ...">
-        <input id="reg-dob" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px] font-mono" placeholder="Ngày sinh (DD/MM/YYYY)...">
-        <input id="reg-studentId" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px] font-mono" placeholder="Mã số sinh viên (MSSV)...">
-        <select id="reg-department" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]"></select>
-        <input id="reg-faculty" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Khoa / Khóa (VD: K16.GDTC)...">
-        <input id="reg-phone" type="tel" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px] font-mono" placeholder="Số điện thoại...">
-        <input id="reg-password" type="password" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Mật khẩu (mặc định 123456)">
-        <input id="reg-confirm-password" type="password" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Xác nhận mật khẩu...">
+        <div class="bg-white/90 rounded-2xl border border-sky-100/90 divide-y divide-slate-100 shadow-[0_2px_12px_rgba(2,132,199,0.05)] overflow-hidden">
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-fullname">Họ và tên đầy đủ</label>
+            <input id="reg-fullname" type="text" class="w-full bg-transparent border-0 p-0 text-[13px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="VD: Nguyễn Văn An">
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-dob">Ngày sinh</label>
+              <input id="reg-dob" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="DD/MM/YYYY">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-studentId">Mã số sinh viên</label>
+              <input id="reg-studentId" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="MSSV">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-department">Ban sinh hoạt</label>
+              <select id="reg-department" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-faculty">Khoa / Khóa</label>
+              <input id="reg-faculty" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="VD: K16.GDTC">
+            </div>
+          </div>
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-phone">Số điện thoại</label>
+            <input id="reg-phone" type="tel" class="w-full bg-transparent border-0 p-0 text-[13px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="09xx xxx xxx">
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-password">Mật khẩu</label>
+              <input id="reg-password" type="password" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Mặc định 123456">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="reg-confirm-password">Xác nhận</label>
+              <input id="reg-confirm-password" type="password" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Nhập lại...">
+            </div>
+          </div>
+        </div>
       </form>
       <button id="btnSubmitRegister" type="button" class="spring-tap w-full h-11 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white font-semibold text-[13px]">Hoàn Tất Đăng Ký</button>
     </div>
@@ -982,7 +977,7 @@
   <!-- 12. MODAL ADMIN ADD MEMBER -->
   <dialog id="add-member-modal" class="sp-stitch-dialog" closedby="any" aria-labelledby="add-member-title">
     <div class="glass-sheet w-full max-w-[440px] rounded-t-[32px] p-5 sheet-transition relative max-h-[90vh] flex flex-col">
-      <div class="w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mb-3" aria-hidden="true"></div>
+      <div class="w-10 h-1 bg-slate-300/75 rounded-full mx-auto mb-3" aria-hidden="true"></div>
       <div class="flex items-center justify-between pb-3 border-b border-sky-100">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-sky-500 to-cyan-400 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
@@ -990,24 +985,55 @@
           </div>
           <h3 id="add-member-title" class="text-[16px] font-bold text-slate-900">Thêm Thành Viên Mới</h3>
         </div>
-        <button id="add-member-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="add-member-close" type="button" class="spring-tap w-11 h-11 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <form id="add-member-form" class="py-3 space-y-2.5 overflow-y-auto flex-1" onsubmit="return false;">
-        <input id="add-fullname" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Họ và tên...">
-        <div class="grid grid-cols-2 gap-2">
-          <input id="add-dob" type="text" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px] font-mono" placeholder="Ngày sinh DD/MM/YYYY">
-          <input id="add-memberId" type="text" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px] font-mono" placeholder="Mã ID tự động">
+        <div class="bg-white/90 rounded-2xl border border-sky-100/90 divide-y divide-slate-100 shadow-[0_2px_12px_rgba(2,132,199,0.05)] overflow-hidden">
+          <div class="px-3.5 py-2.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-fullname">Họ và tên</label>
+            <input id="add-fullname" type="text" class="w-full bg-transparent border-0 p-0 text-[13px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Nhập họ và tên...">
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-dob">Ngày sinh</label>
+              <input id="add-dob" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="DD/MM/YYYY">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-memberId">Mã ID CLB</label>
+              <input id="add-memberId" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Tự động">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-studentId">MSSV</label>
+              <input id="add-studentId" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Mã SV">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-faculty">Khoa / Khóa</label>
+              <input id="add-faculty" type="text" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="VD: K16.GDTC">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-department">Ban sinh hoạt</label>
+              <select id="add-department" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-role">Chức vụ</label>
+              <select id="add-role" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-phone">Số điện thoại</label>
+              <input id="add-phone" type="tel" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-mono font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="09xx...">
+            </div>
+            <div class="px-3.5 py-2.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5" for="add-password">Mật khẩu khởi tạo</label>
+              <input id="add-password" type="password" class="w-full bg-transparent border-0 p-0 text-[12.5px] font-semibold text-slate-900 focus:outline-none focus:ring-0" placeholder="Mặc định 123456">
+            </div>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="add-studentId" type="text" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px] font-mono" placeholder="MSSV">
-          <input id="add-faculty" type="text" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px]" placeholder="Khoa / Khóa">
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <select id="add-department" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px]"></select>
-          <select id="add-role" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-[12.5px]"></select>
-        </div>
-        <input id="add-phone" type="tel" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px] font-mono" placeholder="Số điện thoại...">
-        <input id="add-password" type="password" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sky-200 text-[13px]" placeholder="Mật khẩu khởi tạo (mặc định 123456)">
       </form>
       <button id="btnSubmitAddMember" type="button" class="spring-tap w-full h-11 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 text-white font-semibold text-[13px]">Lưu Thành Viên</button>
     </div>
@@ -1057,7 +1083,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Tổ chức sinh hoạt chuyên môn cho từng ban</p>
           </div>
         </div>
-        <button id="sinhhoat-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="sinhhoat-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
 
       <div class="py-3.5 space-y-3.5 overflow-y-auto flex-1 pr-0.5">
@@ -1135,7 +1161,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">CLB Thể Thao</p>
           </div>
         </div>
-        <button id="stats-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="stats-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div class="py-3.5 space-y-3 overflow-y-auto flex-1">
         <div class="grid grid-cols-3 gap-2">
@@ -1176,7 +1202,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Cập nhật mật khẩu đăng nhập Varsity Pass</p>
           </div>
         </div>
-        <button id="password-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="password-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <form id="password-form" class="py-3.5 space-y-3 overflow-y-auto flex-1" onsubmit="return false;">
         <div class="bg-white/70 backdrop-blur-md rounded-2xl border border-sky-100/90 shadow-[0_2px_12px_rgba(2,132,199,0.06)] divide-y divide-slate-100 overflow-hidden">
@@ -1216,7 +1242,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Xác nhận kết thúc phiên làm việc hiện tại</p>
           </div>
         </div>
-        <button id="logout-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="logout-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div class="py-4 space-y-3.5">
         <div class="p-3.5 rounded-2xl bg-white/70 backdrop-blur-md border border-rose-100/90 shadow-xs flex items-center justify-between gap-3">
@@ -1255,7 +1281,7 @@
             <p class="text-[11.5px] text-slate-500 mt-0.5">Hỗ trợ đặt lại mật khẩu từ Ban Chủ Nhiệm CLB</p>
           </div>
         </div>
-        <button id="forgot-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng">✕</button>
+        <button id="forgot-modal-close" type="button" class="spring-tap w-10 h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/85 shadow-[0_2px_8px_rgba(2,132,199,0.08)] flex items-center justify-center text-slate-600 hover:text-slate-900 text-sm" data-morph-close aria-label="Đóng"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
       </div>
       <div class="py-4 space-y-3">
         <div class="bg-white/70 backdrop-blur-md rounded-2xl border border-sky-100/90 shadow-[0_2px_12px_rgba(2,132,199,0.06)] divide-y divide-slate-100 overflow-hidden">
